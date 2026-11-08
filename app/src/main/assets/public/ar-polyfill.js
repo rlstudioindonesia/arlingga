@@ -1466,8 +1466,21 @@
   // di lantai nyata (lewat hook pada WebGLRenderer.render tiap modul).
   // Ukuran & lantai adegan diukur otomatis dari isi adegan, jadi tidak perlu
   // tahu koordinat internal tiap modul. Tanpa ARCore -> mode giroskop.
-  var ARC = { on: false, f: null, aid: -1, H: null, psi: 0, G: null, k: 1, saved: null, cam: null, scene: null, t: 0, hidden: [] };
-  var AR_REAL_WIDTH = 0.9;  // lebar diorama di lantai nyata (meter)
+  var ARC = { on: false, f: null, aid: -1, H: null, psi: 0, G: null, k: 1, w: 1, saved: null, cam: null, scene: null, t: 0, hidden: [] };
+  // Ukuran diorama di lantai nyata (meter, sisi terpanjang). Mode ARCore
+  // sengaja jauh lebih besar dari mode Pindai QR di buku: paling kecil
+  // sebesar meja, bisa diperbesar sampai kira-kira setinggi manusia.
+  var AR_SIZE_MIN = 1.2, AR_SIZE_MAX = 2.4, AR_SIZE_KEY = '__arcore_size';
+  ARC.size = AR_SIZE_MIN;
+  try { var sv = parseFloat(localStorage.getItem(AR_SIZE_KEY)); if (sv >= AR_SIZE_MIN && sv <= AR_SIZE_MAX) ARC.size = sv; } catch (e) {}
+  function arSetSize(m) {
+    m = Math.max(AR_SIZE_MIN, Math.min(AR_SIZE_MAX, m));
+    ARC.size = m;
+    if (ARC.G) ARC.k = ARC.w / m;
+    try { localStorage.setItem(AR_SIZE_KEY, String(m.toFixed(2))); } catch (e) {}
+    arCtlUpdate();
+  }
+  window.__arcoreSetSize = arSetSize;
   function arcoreSupported() {
     try { return !!(window.AndroidBridge && window.AndroidBridge.arcoreAvailable && window.AndroidBridge.arcoreAvailable()); } catch (e) { return false; }
   }
@@ -1479,19 +1492,135 @@
   }
   window.__arcoreActive = function() { return ARC.on; };
   window.__arcoreDebug = function() { return { on: ARC.on, G: ARC.G, k: ARC.k, psi: ARC.psi, hidden: ARC.hidden.length, aid: ARC.aid }; };
-  function arHint(show, text) {
+  // Petunjuk penempatan: teks + tombol "Taruh di sini" (hanya bila ARCore
+  // sudah memastikan bidang datar di titik bidik).
+  function arHint(show, text, canPlace, searching) {
     var el = document.getElementById('ar-core-hint');
-    if (!show) { if (el) el.style.display = 'none'; return; }
+    if (!show) { document.documentElement.removeAttribute('data-arcore-place'); if (el) el.style.display = 'none'; return; }
     if (!el) {
       el = document.createElement('div');
       el.id = 'ar-core-hint';
       el.className = 'ar-ui-keep';
-      el.innerHTML = '<div class="ar-core-ring"></div><div class="ar-core-text"></div>';
+      el.innerHTML = '<div class="ar-core-ring"></div><div class="ar-core-bottom ar-ui-keep">' +
+        '<div class="ar-core-text"></div>' +
+        '<button type="button" class="ar-core-place ar-ui-keep">Taruh di sini</button></div>';
       document.body.appendChild(el);
+      el.querySelector('.ar-core-place').addEventListener('click', function(ev) {
+        ev.stopPropagation();
+        try { window.AndroidBridge.arcoreRequestHit(0.5, 0.5); } catch (e) {}
+      });
     }
     el.querySelector('.ar-core-text').textContent = text;
+    el.querySelector('.ar-core-ring').style.display = searching ? '' : 'none';
+    document.documentElement.setAttribute('data-arcore-place', '1');
+    var b = el.querySelector('.ar-core-place');
+    b.disabled = !canPlace;
+    b.style.display = canPlace === null ? 'none' : '';
     el.style.display = '';
   }
+  // Lingkaran bidik yang rebah mendatar di permukaan (digambar dengan
+  // proyeksi kamera ARCore, jadi tampak miring sesuai sudut pandang).
+  function arReticle(f) {
+    var cv = document.getElementById('ar-core-reticle');
+    var show = f && f.tr === 1 && f.v && f.p && f.r && !f.a;
+    if (!show) { if (cv) cv.style.display = 'none'; return; }
+    if (!cv) {
+      cv = document.createElement('canvas');
+      cv.id = 'ar-core-reticle';
+      cv.className = 'ar-ui-keep';
+      document.body.appendChild(cv);
+    }
+    var W = window.innerWidth, Hh = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(Hh * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); }
+    cv.style.display = '';
+    var g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, Hh);
+    var v = f.v, P = f.p, r = f.r;
+    function proj(x, y, z) {
+      var dx = x - v[12], dy = y - v[13], dz = z - v[14];
+      var cx = v[0] * dx + v[1] * dy + v[2] * dz, cy = v[4] * dx + v[5] * dy + v[6] * dz, cz = v[8] * dx + v[9] * dy + v[10] * dz;
+      var w = P[3] * cx + P[7] * cy + P[11] * cz + P[15];
+      if (w <= 1e-4) return null;
+      var nx = (P[0] * cx + P[4] * cy + P[8] * cz + P[12]) / w, ny = (P[1] * cx + P[5] * cy + P[9] * cz + P[13]) / w;
+      return [(nx + 1) / 2 * W, (1 - ny) / 2 * Hh];
+    }
+    function ring(rad) {
+      g.beginPath();
+      for (var i = 0; i <= 48; i++) {
+        var t = i / 48 * Math.PI * 2, q = proj(r[0] + rad * Math.cos(t), r[1], r[2] + rad * Math.sin(t));
+        if (!q) return false;
+        if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]);
+      }
+      g.closePath();
+      return true;
+    }
+    var ok = f.rs === 2, col = ok ? '#22c55e' : '#f59e0b';
+    var pulse = 1 + 0.06 * Math.sin(Date.now() / 220);
+    g.lineJoin = 'round';
+    if (ring(0.16 * pulse)) {
+      g.fillStyle = ok ? 'rgba(34,197,94,0.22)' : 'rgba(245,158,11,0.16)'; g.fill();
+      g.setLineDash(ok ? [] : [10, 8]);
+      g.lineWidth = 7; g.strokeStyle = 'rgba(0,0,0,0.35)'; g.stroke();
+      g.lineWidth = 4; g.strokeStyle = col; g.stroke();
+      g.setLineDash([]);
+    }
+    if (ring(0.025)) { g.fillStyle = '#fff'; g.fill(); }
+    // empat garis arah di atas bidang
+    g.lineWidth = 3; g.strokeStyle = '#fff';
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function(d) {
+      var a = proj(r[0] + d[0] * 0.06, r[1], r[2] + d[1] * 0.06), b = proj(r[0] + d[0] * 0.11, r[1], r[2] + d[1] * 0.11);
+      if (a && b) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+    });
+  }
+  // Kontrol setelah objek ditaruh: ukuran (Meja .. Manusia) & pindahkan.
+  function arCtl(show) {
+    var el = document.getElementById('ar-core-ctl');
+    if (!show) { if (el) el.style.display = 'none'; return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'ar-core-ctl';
+      el.className = 'ar-ui-keep';
+      el.innerHTML = '<button type="button" data-k="up" class="ar-ui-keep" aria-label="Perbesar">+</button>' +
+        '<div class="ar-core-size ar-ui-keep"></div>' +
+        '<button type="button" data-k="down" class="ar-ui-keep" aria-label="Perkecil">\u2212</button>' +
+        '<button type="button" data-k="move" class="ar-core-move ar-ui-keep">Pindah</button>';
+      document.body.appendChild(el);
+      el.addEventListener('click', function(ev) {
+        var b = ev.target && ev.target.closest && ev.target.closest('button'); if (!b) return;
+        ev.stopPropagation();
+        var k = b.getAttribute('data-k');
+        if (k === 'up') arSetSize(ARC.size + 0.3);
+        else if (k === 'down') arSetSize(ARC.size - 0.3);
+        else if (k === 'move') { try { window.AndroidBridge.arcoreResetAnchor(); } catch (e) {} }
+      });
+    }
+    el.style.display = '';
+    arCtlUpdate();
+  }
+  function arCtlUpdate() {
+    var el = document.getElementById('ar-core-ctl'); if (!el) return;
+    var m = ARC.size, lab = m <= AR_SIZE_MIN + 0.01 ? 'Meja' : (m >= AR_SIZE_MAX - 0.01 ? 'Manusia' : m.toFixed(1).replace('.', ',') + ' m');
+    el.querySelector('.ar-core-size').textContent = lab;
+    el.querySelector('[data-k="up"]').disabled = m >= AR_SIZE_MAX - 0.01;
+    el.querySelector('[data-k="down"]').disabled = m <= AR_SIZE_MIN + 0.01;
+  }
+  // Cubit dua jari pada layar = ubah ukuran objek (setelah ditaruh)
+  var arPinch = { pts: {}, d0: 0, s0: 0 };
+  function pinchDist() { var k = Object.keys(arPinch.pts); if (k.length < 2) return 0; var a = arPinch.pts[k[0]], b = arPinch.pts[k[1]]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+  document.addEventListener('pointerdown', function(ev) {
+    if (!ARC.on || !ARC.G || !ev.target || ev.target.tagName !== 'CANVAS') return;
+    arPinch.pts[ev.pointerId] = [ev.clientX, ev.clientY];
+    if (Object.keys(arPinch.pts).length === 2) { arPinch.d0 = pinchDist(); arPinch.s0 = ARC.size; }
+  }, true);
+  document.addEventListener('pointermove', function(ev) {
+    if (!arPinch.pts[ev.pointerId]) return;
+    arPinch.pts[ev.pointerId] = [ev.clientX, ev.clientY];
+    if (Object.keys(arPinch.pts).length === 2 && arPinch.d0 > 20) arSetSize(arPinch.s0 * pinchDist() / arPinch.d0);
+  }, true);
+  function pinchEnd(ev) { delete arPinch.pts[ev.pointerId]; if (Object.keys(arPinch.pts).length < 2) arPinch.d0 = 0; }
+  document.addEventListener('pointerup', pinchEnd, true);
+  document.addEventListener('pointercancel', pinchEnd, true);
   function measureScene(scene, vp) {
     scene.updateMatrixWorld();
     var boxes = [], hide = [];
@@ -1591,7 +1720,11 @@
       var anchored = tracking && f.a;
       if (!anchored) {
         scene.visible = false;
-        arHint(true, tracking ? 'Arahkan kamera ke lantai, gerakkan HP perlahan…' : 'Menyiapkan AR… gerakkan HP perlahan ke kiri-kanan');
+        arCtl(false);
+        if (!tracking) arHint(true, 'Menyiapkan AR… gerakkan HP perlahan ke kiri-kanan', null, true);
+        else if (f.rs === 2) arHint(true, 'Bidang datar ditemukan. Ketuk "Taruh di sini" atau arahkan ke tempat lain.', true, false);
+        else if (f.r) arHint(true, 'Permukaan ini belum dipastikan datar… gerakkan HP perlahan di atasnya', false, false);
+        else arHint(true, f.np > 0 ? 'Arahkan titik bidik ke lantai atau meja yang datar' : 'Arahkan kamera ke lantai/meja datar, gerakkan HP perlahan…', false, true);
         return;
       }
       // Jangkar baru (pertama kali / ketuk 2x): ukur adegan & hadapkan ke siswa
@@ -1600,7 +1733,7 @@
         ARC.hidden.forEach(function(o) { o.visible = o.userData.__arWasVisible !== false; });
         var m = measureScene(scene, ARC.saved && ARC.saved.vp);
         if (!m) return;
-        ARC.G = m.G; ARC.k = m.width / AR_REAL_WIDTH; ARC.aid = f.aid; ARC.H = f.a.slice();
+        ARC.G = m.G; ARC.w = m.width; ARC.k = m.width / ARC.size; ARC.aid = f.aid; ARC.H = f.a.slice();
         ARC.hidden = m.hide;
         ARC.hidden.forEach(function(o) { o.userData.__arWasVisible = o.visible; o.visible = false; });
         ARC.psi = Math.atan2(f.v[12] - f.a[0], f.v[14] - f.a[2]);
@@ -1608,6 +1741,7 @@
       ARC.H = f.a.slice();                                   // ARCore menyempurnakan posisi jangkar
       scene.visible = true;
       arHint(false);
+      arCtl(true);
       var k = ARC.k, H = ARC.H, G = ARC.G, c = Math.cos(-ARC.psi), sN = Math.sin(-ARC.psi), v = f.v;
       // world -> adegan: p = G + k * Ry(-psi) (w - H)
       var dx = v[12] - H[0], dy = v[13] - H[1], dz = v[14] - H[2];
@@ -1631,9 +1765,10 @@
       if (want) {
         if (!ARC.on) { ARC.on = true; document.documentElement.setAttribute('data-arcore', '1'); }
         arcorePoll();
+        arReticle(ARC.f);
       } else if (ARC.on) {
         ARC.on = false; document.documentElement.removeAttribute('data-arcore');
-        arRestoreCamera(); arHint(false);
+        arRestoreCamera(); arHint(false); arReticle(null); arCtl(false);
       }
     } catch (e) {}
     requestAnimationFrame(arcoreLoop);

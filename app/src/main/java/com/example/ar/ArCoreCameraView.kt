@@ -28,7 +28,10 @@ import com.google.ar.core.Config
 import com.google.ar.core.Coordinates2d
 import com.google.ar.core.Frame
 import com.google.ar.core.Plane
+import com.google.ar.core.Point
+import com.google.ar.core.Pose
 import com.google.ar.core.Session
+import com.google.ar.core.Trackable
 import com.google.ar.core.TrackingState
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
@@ -151,6 +154,7 @@ private class ArCoreRenderer(
       var frameNo = 0L
       val view = FloatArray(16)
       val proj = FloatArray(16)
+      val probe = FloorProbe()
 
       while (running) {
         if (paused) {
@@ -198,14 +202,19 @@ private class ArCoreRenderer(
               anchor?.detach(); anchor = a; anchorId++
             }
           }
-          // Belum ada jangkar: taruh otomatis di lantai yang terlihat di tengah layar
-          if (anchor == null && frameNo % 6L == 0L) {
-            hitFloor(frame, w * 0.5f, h * 0.55f)?.let { a -> anchor = a; anchorId++ }
+          // Belum ada jangkar: siswa memilih sendiri bidang datarnya. Titik
+          // bidik di tengah layar diperiksa ARCore setiap 2 frame; hasilnya
+          // (posisi + status bidang) digambar web sebagai lingkaran mendatar.
+          if (anchor == null) {
+            if (frameNo % 2L == 0L) probe.update(session, frame, w * 0.5f, h * 0.5f)
+          } else {
+            probe.clear()
           }
           camera.getDisplayOrientedPose().toMatrix(view, 0)
           camera.getProjectionMatrix(proj, 0, 0.05f, 50f)
         }
-        ArCoreState.frameJson = buildJson(tracking, view, proj, anchor, anchorId)
+        if (!tracking) probe.clear()
+        ArCoreState.frameJson = buildJson(tracking, view, proj, anchor, anchorId, probe)
         ArCoreState.running = true
         egl.swap()
       }
@@ -222,20 +231,15 @@ private class ArCoreRenderer(
 
   private fun hitFloor(frame: Frame, x: Float, y: Float): Anchor? {
     for (hit in frame.hitTest(x, y)) {
-      val t = hit.trackable
-      if (t is Plane &&
-        t.type == Plane.Type.HORIZONTAL_UPWARD_FACING &&
-        t.trackingState == TrackingState.TRACKING &&
-        t.isPoseInPolygon(hit.hitPose)
-      ) {
-        return hit.createAnchor()
-      }
+      if (isFlatFloor(hit.trackable, hit.hitPose, hit.distance)) return hit.createAnchor()
     }
     return null
   }
 
-  private fun buildJson(tracking: Boolean, v: FloatArray, p: FloatArray, a: Anchor?, aid: Int): String {
-    val sb = StringBuilder(640)
+  private fun buildJson(
+    tracking: Boolean, v: FloatArray, p: FloatArray, a: Anchor?, aid: Int, probe: FloorProbe
+  ): String {
+    val sb = StringBuilder(720)
     sb.append("{\"tr\":").append(if (tracking) 1 else 0)
     if (tracking) {
       sb.append(",\"v\":"); appendArr(sb, v)
@@ -246,6 +250,14 @@ private class ArCoreRenderer(
       sb.append(",\"a\":[").append(pose.tx()).append(',').append(pose.ty()).append(',').append(pose.tz()).append(']')
     } else {
       sb.append(",\"a\":null")
+      // Titik bidik penempatan: rs 0 = belum ada bidang, 1 = ada permukaan
+      // tetapi belum dipastikan datar, 2 = bidang datar siap dipakai.
+      val r = probe.pos
+      if (tracking && r != null) {
+        sb.append(",\"r\":[").append(r[0]).append(',').append(r[1]).append(',').append(r[2]).append(']')
+      }
+      sb.append(",\"rs\":").append(if (tracking) probe.state else 0)
+      sb.append(",\"np\":").append(if (tracking) probe.planes else 0)
     }
     sb.append(",\"aid\":").append(aid).append('}')
     return sb.toString()
@@ -262,6 +274,59 @@ private class ArCoreRenderer(
   }
 
   companion object { private const val TAG = "ArCore" }
+}
+
+/** Jarak maksimum titik lantai yang boleh dipakai (meter). */
+private const val MAX_FLOOR_DISTANCE = 6f
+
+/** Bidang mendatar menghadap ke atas, terlacak, dan titiknya di dalam bidang. */
+private fun isFlatFloor(t: Trackable, pose: Pose, distance: Float): Boolean =
+  t is Plane &&
+    t.type == Plane.Type.HORIZONTAL_UPWARD_FACING &&
+    t.trackingState == TrackingState.TRACKING &&
+    t.subsumedBy == null &&
+    t.isPoseInPolygon(pose) &&
+    distance in 0.1f..MAX_FLOOR_DISTANCE
+
+/**
+ * Memeriksa permukaan di titik bidik (tengah layar) sebelum objek ditaruh.
+ * Hanya dipakai di thread render ARCore.
+ */
+private class FloorProbe {
+  /** Posisi titik bidik di dunia (meter) atau null bila tidak mengenai apa pun. */
+  var pos: FloatArray? = null
+    private set
+  /** 0 = tidak ada permukaan, 1 = permukaan belum pasti datar, 2 = bidang datar. */
+  var state = 0
+    private set
+  /** Jumlah bidang mendatar yang sudah dikenali ARCore. */
+  var planes = 0
+    private set
+
+  fun update(session: Session, frame: Frame, x: Float, y: Float) {
+    planes = session.getAllTrackables(Plane::class.java).count {
+      it.trackingState == TrackingState.TRACKING &&
+        it.subsumedBy == null &&
+        it.type == Plane.Type.HORIZONTAL_UPWARD_FACING
+    }
+    var best: FloatArray? = null
+    var bestState = 0
+    for (hit in frame.hitTest(x, y)) {
+      val t = hit.trackable
+      val p = hit.hitPose
+      if (isFlatFloor(t, p, hit.distance)) {
+        best = floatArrayOf(p.tx(), p.ty(), p.tz()); bestState = 2
+        break
+      }
+      if (best == null && hit.distance <= MAX_FLOOR_DISTANCE && (t is Plane || t is Point)) {
+        best = floatArrayOf(p.tx(), p.ty(), p.tz()); bestState = 1
+      }
+    }
+    pos = best
+    state = bestState
+  }
+
+  fun clear() { pos = null; state = 0 }
 }
 
 /** Konteks EGL sederhana yang menggambar ke SurfaceTexture milik TextureView. */
