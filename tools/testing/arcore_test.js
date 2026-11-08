@@ -44,7 +44,7 @@ const OUT=(process.env.OUT||'/tmp/ar-shots')+'/'; require('fs').mkdirSync(OUT,{r
     for (const [i,s] of shots.entries()) { await p.evaluate(([s,A])=>{window.__fake.v=window.__pose(s[0],s[1],s[2],A)},[s,A]); await p.waitForTimeout(1500); await p.screenshot({path:OUT+m+'_'+(i+1)+'.png'}); }
     // Perbesar sampai ukuran manusia
     await p.evaluate(A=>{window.__fake.v=window.__pose(0,2.6,1.4,A)},A);
-    for (let i=0;i<5;i++) await p.evaluate(()=>document.querySelector('#ar-core-ctl [data-k=up]').click());
+    for (let i=0;i<5;i++) await p.evaluate(()=>document.querySelector("#ar-core-ctl [data-k=up]").click());
     await p.waitForTimeout(1200); await p.screenshot({path:OUT+m+'_5big.png'});
     const size=await p.evaluate(()=>document.querySelector('#ar-core-ctl .ar-core-size').textContent);
     console.log(m,'size',size);

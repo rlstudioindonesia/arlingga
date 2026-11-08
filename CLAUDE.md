@@ -55,7 +55,8 @@ tulis teks UI dalam Bahasa Indonesia.
     - giroskop 3DoF (bagian 9b);
     - riwayat `__arRecord`;
     - **ARCore** (bagian 12, `ARC` dan `window.__arRenderHook`): ukuran
-      diorama 1,2 m (meja) s.d. 2,4 m (manusia), tombol +/−/Pindah dan cubit;
+      diorama 1,2 m (meja) s.d. 2,4 m (manusia), tombol ⤢ (terbuka 4 dtk:
+      +/−/Pindah) dan cubit;
       objek bernama `arDeco` (pohon/hewan/semak dekorasi) tidak ikut mengukur
       diorama dan yang jauh disembunyikan saat AR;
     - **lantai rumput + tanah** (bagian 13): material tanah tiap modul

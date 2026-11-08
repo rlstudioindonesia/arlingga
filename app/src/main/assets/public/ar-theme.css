@@ -954,6 +954,12 @@ html[data-ar-module="refleksi"]:not([data-ar-cam="1"]) [class*="h-screen"][class
 #ar-core-ctl button:disabled { opacity: .45; }
 #ar-core-ctl .ar-core-move { width: auto; height: 34px; padding: 0 10px; border-radius: 999px; font-size: 13px; }
 #ar-core-ctl .ar-core-size { color: #fff; font: 700 12px/1.1 var(--ar-font); text-align: center; min-width: 52px; }
+#ar-core-ctl .ar-core-open { display: none; font-size: 22px; }
+#ar-core-ctl.is-collapsed { padding: 0; background: transparent; }
+#ar-core-ctl.is-collapsed > :not(.ar-core-open) { display: none; }
+#ar-core-ctl.is-collapsed .ar-core-open {
+  display: block; background: rgba(10, 50, 119, 0.88); color: #fff; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+}
 @keyframes ar-core-pulse { 0%, 100% { transform: scale(0.9); opacity: .7; } 50% { transform: scale(1.05); opacity: 1; } }
 /* Saat ARCore aktif, panel tetap tampil; lapisan 3D tidak digeser (kamera nyata) */
 html[data-arcore="1"] canvas { transform: none !important; }

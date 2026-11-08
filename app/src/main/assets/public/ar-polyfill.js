@@ -1581,15 +1581,21 @@
       el = document.createElement('div');
       el.id = 'ar-core-ctl';
       el.className = 'ar-ui-keep';
-      el.innerHTML = '<button type="button" data-k="up" class="ar-ui-keep" aria-label="Perbesar">+</button>' +
+      el.innerHTML = '<button type="button" data-k="open" class="ar-core-open ar-ui-keep" aria-label="Ukuran objek">\u2922</button>' +
+        '<button type="button" data-k="up" class="ar-ui-keep" aria-label="Perbesar">+</button>' +
         '<div class="ar-core-size ar-ui-keep"></div>' +
         '<button type="button" data-k="down" class="ar-ui-keep" aria-label="Perkecil">\u2212</button>' +
         '<button type="button" data-k="move" class="ar-core-move ar-ui-keep">Pindah</button>';
       document.body.appendChild(el);
+      el.classList.add('is-collapsed');
       el.addEventListener('click', function(ev) {
         var b = ev.target && ev.target.closest && ev.target.closest('button'); if (!b) return;
         ev.stopPropagation();
         var k = b.getAttribute('data-k');
+        // terbuka sementara; menutup sendiri agar tidak menutupi panel soal
+        el.classList.remove('is-collapsed');
+        clearTimeout(el.__arT); el.__arT = setTimeout(function() { el.classList.add('is-collapsed'); }, 4000);
+        if (k === 'move') el.classList.add('is-collapsed');
         if (k === 'up') arSetSize(ARC.size + 0.3);
         else if (k === 'down') arSetSize(ARC.size - 0.3);
         else if (k === 'move') { try { window.AndroidBridge.arcoreResetAnchor(); } catch (e) {} }

@@ -762,7 +762,7 @@ DILATASI_HELPERS = (
     'function __arDilModel({url:u,position:c,scale:e=1,ro:ro=0,grass:gr}){'
     'const g=qe.useRef(null);'
     'qe.useEffect(()=>{let dead=!1,inst=null;'
-    '__arDilLoad(u).then(gl=>{if(dead||!g.current)return;inst=gl.scene.clone(!0);inst.traverse(o=>{o.isMesh&&(o.castShadow=!gr,o.receiveShadow=!0)});g.current.add(inst)})'
+    '__arDilLoad(u).then(gl=>{if(dead||!g.current)return;inst=gl.scene.clone(!0);inst.traverse(o=>{o.isMesh&&(o.castShadow=!1,o.receiveShadow=!0)});g.current.add(inst)})'
     '.catch(err=>console.warn(u+" gagal dimuat",err));'
     'return()=>{dead=!0;try{inst&&g.current&&g.current.remove(inst)}catch(err){}}},[u]);'
     'ud(()=>{gr&&g.current&&(g.current.visible=!window.__arCameraActive&&!window.location.search.includes("marker=1"))});'
@@ -835,14 +835,14 @@ def patch_dilatasi_forest() -> None:
         old = "const P=1;for(let z=0;z<P;z++){const G=N(3);G&&y.push("
         if old in js:
             js = js.replace(old, "const P=0;for(let z=0;z<P;z++){const G=N(3);G&&y.push("); changed.append("menara dihapus")
-        # 16 semak/rumput (bukan 20) agar ringan
-        old = "const U=20;for(let z=0;z<U;z++){const G=N(1);G&&h.push("
-        if old in js:
-            js = js.replace(old, "const U=16;for(let z=0;z<U;z++){const G=N(1);G&&h.push("); changed.append("jumlah semak")
-        # 10 palem (bukan 14 pohon) agar tetap ringan di HP
-        old = "for(let z=0;z<14;z++){const G=N(3);G&&f.push("
-        if old in js:
-            js = js.replace(old, "for(let z=0;z<10;z++){const G=N(3);G&&f.push("); changed.append("jumlah pohon")
+        # 10 semak (bukan 20) agar ringan
+        for old in ("const U=20;for(let z=0;z<U;z++){const G=N(1);G&&h.push(", "const U=16;for(let z=0;z<U;z++){const G=N(1);G&&h.push("):
+            if old in js:
+                js = js.replace(old, "const U=10;for(let z=0;z<U;z++){const G=N(1);G&&h.push("); changed.append("jumlah semak")
+        # 8 palem (bukan 14 pohon) agar tetap ringan di HP
+        for old in ("for(let z=0;z<14;z++){const G=N(3);G&&f.push(", "for(let z=0;z<10;z++){const G=N(3);G&&f.push("):
+            if old in js:
+                js = js.replace(old, "for(let z=0;z<8;z++){const G=N(3);G&&f.push("); changed.append("jumlah pohon")
         if changed:
             with open(path, "w", encoding="utf-8") as fh:
                 fh.write(js)
@@ -1105,7 +1105,7 @@ def patch_bird_model() -> None:
 # bersarang pengecoh yang tampak sama persis. Burung mendarat di ketinggian
 # sarang bila jawabannya tepat. Rumput kerucut dihapus (lantai rumput), pohon
 # bulat -> semak "Blossom Bush", pohon kerucut -> kelapa (rotasi/Palm.glb, maks.
-# 12 pohon dekorasi agar ringan). Pemuat GLB statis memakai kelas three bawaan bundel
+# 8 pohon dekorasi agar ringan di HP). Pemuat GLB statis memakai kelas three bawaan bundel
 # (Mesh Oi, BufferGeometry ir, MeshStandardMaterial PO, Texture Ei, BufferAttribute Ni).
 BIRD_NEST_H = 1.2          # tinggi sarang (pohon diskalakan 1,3; sarang di y 0,9 model)
 BIRD_GLB_HELPER = (
@@ -1129,7 +1129,7 @@ BIRD_GLB_HELPER = (
     '.catch(err=>console.warn(u+" gagal dimuat",err));return()=>{dead=!0;try{inst&&g.current&&g.current.remove(inst)}catch(err){}}},[u]);'
     'MA(()=>{ha&&g.current&&(g.current.visible=!window.__arCameraActive&&!window.location.search.includes("marker=1"))});'
     'return K.jsxDEV("group",{ref:g,position:p,scale:s,rotation:[0,ro,0]},void 0,!1,void 0,this)}'
-    'function __ArBushB({position:r,scale:e}){return K.jsxDEV(__ArGlbInst,{url:"../rotasi/Bush.glb",position:r,scale:e*.62,rotation:r[0]*3.1+r[2]},void 0,!1,void 0,this)}'
+    'function __ArBushB({position:r,scale:e}){return K.jsxDEV(__ArGlbInst,{url:"../rotasi/Bush.glb",position:r,scale:e*.62,rotation:r[0]*3.1+r[2],shadow:!1},void 0,!1,void 0,this)}'
     'function __ArPalmB({position:r,scale:e}){return K.jsxDEV(__ArGlbInst,{url:"../rotasi/Palm.glb",position:r,scale:e*1.25,rotation:r[0]*2.7+r[2]*1.3},void 0,!1,void 0,this)}'
 )
 BIRD_PEAK_FN = (
@@ -1146,7 +1146,7 @@ BIRD_NEST_REPS = [
      'ay=(r,e,t,n,i=[])=>{const a=$U();let c=0;const f=(h,d)=>{Math.hypot(r-h,e-d)<=.6&&(c=%s)};' % BIRD_NEST_H),
     # pohon kecil & rumput selalu di tanah, tidak menempel di pohon bersarang
     ('t&&t.map((v,y)=>K.jsxDEV(Hpe,{position:[v.x,ay(v.x,v.z,r.x,r.z,e),v.z]',
-     't&&t.filter(v=>[r,...(e||[])].every(q=>!q||Math.hypot(v.x-q.x,v.z-q.z)>1.4)).slice(0,12).map((v,y)=>K.jsxDEV(Hpe,{position:[v.x,0,v.z]'),
+     't&&t.filter(v=>[r,...(e||[])].every(q=>!q||Math.hypot(v.x-q.x,v.z-q.z)>1.4)).slice(0,8).map((v,y)=>K.jsxDEV(Hpe,{position:[v.x,0,v.z]'),
     ('!h&&n&&n.map((v,y)=>K.jsxDEV(Vpe,{position:[v.x,ay(v.x,v.z,r.x,r.z,e),v.z]',
      '!h&&n&&n.filter(v=>[r,...(e||[])].every(q=>!q||Math.hypot(v.x-q.x,v.z-q.z)>1.2)).slice(0,16).map((v,y)=>K.jsxDEV(Vpe,{position:[v.x,0,v.z]'),
     # pohon bulat (tipe 1) -> semak Blossom Bush, pohon kerucut -> kelapa (Palm.glb)
