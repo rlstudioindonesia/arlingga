@@ -53,6 +53,26 @@
   }
   window.__arSetUiHidden = setUiHidden;
 
+  // Tombol mata diletakkan di atas panel soal bawah (tidak menutupi tombol
+  // di pojok panel pada layar kecil), tetapi tidak naik melewati header.
+  function placeToggle() {
+    var btn = document.getElementById('ar-ui-toggle');
+    if (!btn) return;
+    var H = window.innerHeight, top = H * 0.46;
+    var hd = document.getElementById('ar-head');
+    var minTop = hd ? hd.getBoundingClientRect().bottom + 8 : 8;
+    if (!document.documentElement.classList.contains('ar-hide-ui')) {
+      var ps = document.querySelectorAll('.ar-panel');
+      for (var i = 0; i < ps.length; i++) {
+        var r = ps[i].getBoundingClientRect();
+        if (r.height > 0 && r.bottom > H * 0.6 && r.top > H * 0.25) top = Math.min(top, r.top - 52);
+      }
+    }
+    top = Math.max(minTop, top);
+    var v = Math.round(top) + 'px';
+    if (btn.style.top !== v) btn.style.top = v;
+  }
+
   function installToggle() {
     if (document.getElementById('ar-ui-toggle') || !document.body) return;
     var btn = document.createElement('button');
@@ -549,6 +569,7 @@
         var hd = document.getElementById('ar-head');
         if (hd) document.documentElement.style.setProperty('--ar-head-h', Math.round(hd.getBoundingClientRect().bottom) + 'px');
       } catch (e) {}
+      try { placeToggle(); } catch (e) {}
       try { hideDuplicates(); } catch (e) {}
     });
   }

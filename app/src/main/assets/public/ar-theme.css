@@ -984,3 +984,8 @@ html[data-ar-module="bird"] .ar-panel [class*="font-mono"][class*="justify-betwe
   flex-wrap: wrap !important; row-gap: 2px !important; column-gap: 10px !important;
 }
 html[data-ar-module="bird"] .ar-panel [class*="font-mono"][class*="justify-between"] > div { white-space: nowrap !important; }
+/* Dilatasi: judul panduan awal tidak tertimpa tombol tutup (X) di layar kecil */
+html[data-ar-module="dilatasi"] .ar-pop :is(h1, h2, h3) {
+  white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+  padding-right: 44px !important; line-height: 1.25 !important;
+}
