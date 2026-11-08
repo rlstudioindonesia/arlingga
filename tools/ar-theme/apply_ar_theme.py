@@ -648,6 +648,44 @@ def patch_rotasi_palm() -> None:
             fh.write(js)
         print("[3d]   rotasi: pohon palem GLB dipasang")
 
+# --- Dilatasi: gajah kotak diganti model "Gentle Giant" (dilatasi/Elephant.glb) ---
+# 246 ribu -> 30 ribu segitiga (jahitan UV terjaga), 1 MB. Model diskalakan
+# agar keempat kakinya tepat berada di titik A, B, C, D (offset +-1 dari pusat),
+# sehingga perhitungan dilatasi tetap benar. Mendukung opasitas (gajah bayangan)
+# dan warna sorot saat jawaban benar.
+DILATASI_ELEPHANT_FN = (
+    'function vL({scaleFactor:c,targetPosition:e=[0,0,0],initialPosition:t,opacity:r=1,skinColor:a="#7A8B99",earColor:o="#697885"}){/*ar-elephant-glb*/'
+    'const d=qe.useRef(null),inner=qe.useRef(null),mats=qe.useRef([]);'
+    'qe.useEffect(()=>{d.current&&t&&d.current.position.set(...t)},[t]);'
+    'qe.useEffect(()=>{let dead=!1,inst=null;'
+    'const P=window.__arElephP||(window.__arElephP=new Promise((res,rej)=>new Q3().load("./Elephant.glb",gl=>res(gl.scene),void 0,rej)));'
+    'P.then(sc=>{if(dead||!inner.current)return;inst=sc.clone(!0);const ms=[];'
+    'inst.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.castShadow=!0;ms.push(m.material)}});'
+    'mats.current=ms;inner.current.add(inst);apply()}).catch(err=>console.warn("Elephant.glb gagal dimuat",err));'
+    'return()=>{dead=!0;try{inst&&inner.current&&inner.current.remove(inst)}catch(err){}}},[]);'
+    'const apply=()=>{const hi=a!=="#7A8B99";mats.current.forEach(m=>{m.transparent=r<1;m.opacity=r;m.depthWrite=r>=1;'
+    'm.color&&m.color.set(hi?a:"#ffffff");m.needsUpdate=!0})};'
+    'qe.useEffect(apply,[r,a]);'
+    'ud(()=>{d.current&&(mL.set(c,c,c),d.current.scale.lerp(mL,.1),gL.set(e[0],e[1],e[2]),d.current.position.lerp(gL,.1))});'
+    'return O.jsxDEV("group",{ref:d,children:O.jsxDEV("group",{ref:inner,scale:[4.6,3.9,3.2],position:[0,0,.727]},void 0,!1,void 0,this)},void 0,!1,void 0,this)}'
+)
+
+
+def patch_dilatasi_elephant() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "dilatasi", "assets", "index-*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        start = js.find('function vL({scaleFactor:c,targetPosition:e=[0,0,0],initialPosition:t,opacity:r=1,skinColor:a="#7A8B99"')
+        end = js.find("function ", start + 30)
+        if start < 0 or end < 0:
+            print("[3d]   dilatasi: PERINGATAN komponen gajah tidak ditemukan", file=sys.stderr); continue
+        if js[start:end] == DILATASI_ELEPHANT_FN:
+            print("[3d]   dilatasi: model gajah GLB sudah terpasang"); continue
+        js = js[:start] + DILATASI_ELEPHANT_FN + js[end:]
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(js)
+        print("[3d]   dilatasi: model gajah GLB dipasang")
+
 MODULES = ["bird", "refleksi", "translasi", "rotasi", "dilatasi"]
 
 
@@ -804,6 +842,7 @@ def main() -> int:
     patch_rotasi_forest()
     patch_rotasi_cottage()
     patch_rotasi_palm()
+    patch_dilatasi_elephant()
     return 0
 
 
