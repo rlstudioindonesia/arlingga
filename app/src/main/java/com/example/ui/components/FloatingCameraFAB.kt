@@ -74,7 +74,7 @@ fun FloatingCameraFAB(
       )
     } else {
       Brush.horizontalGradient(
-        listOf(Color(0xFF00F0FF), Color(0xFF10B981))
+        listOf(Color(0xFF42AFFF), Color(0xFF10B981))
       )
     }
 

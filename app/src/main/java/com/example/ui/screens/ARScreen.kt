@@ -83,11 +83,14 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.webkit.WebViewAssetLoader
+import com.example.data.ProgressRepository
 import com.example.model.ARModule
+import com.example.util.OfflineFontResolver
 import com.example.ui.components.ARLoadingScreen
 import com.example.ui.components.CameraPermissionBanner
 import com.example.ui.components.FloatingCameraFAB
 import com.example.ui.components.HelpDialog
+import com.example.ui.components.HistoryScreen
 import com.example.ui.components.HomeHubScreen
 import com.example.ui.components.NativeARCameraPreview
 import com.example.ui.components.PrivacyPolicyDialog
@@ -105,8 +108,15 @@ private val CORS_HEADERS = mapOf(
 
 class AndroidARBridge(
   private val onCameraStatusChanged: (Boolean) -> Unit,
-  private val onRequestCameraPermission: () -> Unit
+  private val onRequestCameraPermission: () -> Unit,
+  private val onRecordProgress: (String) -> Unit = {}
 ) {
+  /** Riwayat pengerjaan dari modul AR (disimpan offline di perangkat). */
+  @JavascriptInterface
+  fun recordProgress(json: String) {
+    onRecordProgress(json)
+  }
+
   @JavascriptInterface
   fun onCameraStatus(active: Boolean) {
     onCameraStatusChanged(active)
@@ -138,6 +148,7 @@ fun ARScreen() {
   var isLoadError by remember { mutableStateOf(false) }
   var showHelpDialog by remember { mutableStateOf(false) }
   var showPrivacyPolicy by remember { mutableStateOf(false) }
+  var showHistory by remember { mutableStateOf(false) }
   var showCameraNotice by remember { mutableStateOf(false) }
   var isCameraActive by remember { mutableStateOf(false) }
   var pendingPermissionRequest by remember { mutableStateOf<PermissionRequest?>(null) }
@@ -288,6 +299,9 @@ fun ARScreen() {
       currentModule != ARModule.HUB -> {
         selectModule(ARModule.HUB)
       }
+      showHistory -> {
+        showHistory = false
+      }
       isCameraActive -> {
         closeARCameraInternal()
       }
@@ -389,7 +403,8 @@ fun ARScreen() {
                             permissionLauncher.launch(Manifest.permission.CAMERA)
                           }
                         }
-                      }
+                      },
+                      onRecordProgress = { json -> ProgressRepository.record(ctx, json) }
                     ),
                     "AndroidBridge"
                   )
@@ -412,6 +427,8 @@ fun ARScreen() {
                     ): WebResourceResponse? {
                       val uri = request?.url ?: return null
                       val path = uri.path ?: return null
+                      OfflineFontResolver.intercept(ctx, uri)?.let { return it }
+                      OfflineFontResolver.blockExternal(uri)?.let { return it }
 
                       // Serve explicit /assets/ paths with proper 3D/WebXR MIME & CORS headers
                       if (path.startsWith("/assets/")) {
@@ -625,6 +642,7 @@ fun ARScreen() {
             onSelectModule = { module -> selectModule(module) },
             onStartWithCamera = { selectModule(ARModule.BARCODE) },
             onOpenPrivacyPolicy = { showPrivacyPolicy = true },
+            onOpenHistory = { showHistory = true },
             modifier = Modifier.fillMaxSize()
           )
         }
@@ -660,7 +678,7 @@ fun ARScreen() {
                 modifier = Modifier
                   .size(42.dp)
                   .clip(CircleShape)
-                  .background(Color(0xCC0F172A))
+                  .background(Color(0xD90A3277))
                   .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
                   .clickable { selectModule(ARModule.HUB) }
                   .testTag("btn_back_home"),
@@ -676,7 +694,7 @@ fun ARScreen() {
 
               Surface(
                 shape = RoundedCornerShape(22.dp),
-                color = Color(0xCC0F172A),
+                color = Color(0xD90A3277),
                 border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
                 shadowElevation = 4.dp
               ) {
@@ -714,7 +732,7 @@ fun ARScreen() {
                 modifier = Modifier
                   .size(40.dp)
                   .clip(CircleShape)
-                  .background(Color(0xCC0F172A))
+                  .background(Color(0xD90A3277))
                   .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
                   .clickable { reloadCurrentModule() }
                   .testTag("btn_reload_module"),
@@ -732,7 +750,7 @@ fun ARScreen() {
                 modifier = Modifier
                   .size(40.dp)
                   .clip(CircleShape)
-                  .background(Color(0xCC0F172A))
+                  .background(Color(0xD90A3277))
                   .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
                   .clickable { showHelpDialog = true }
                   .testTag("btn_help_module"),
@@ -762,7 +780,7 @@ fun ARScreen() {
           Box(
             modifier = Modifier
               .fillMaxSize()
-              .background(Color(0xFF0F172A))
+              .background(Color(0xFF06204F))
               .padding(24.dp),
             contentAlignment = Alignment.Center
           ) {
@@ -798,7 +816,7 @@ fun ARScreen() {
                     isLoading = true
                     webViewGeneration += 1
                   },
-                  colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8)),
+                  colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF42AFFF)),
                   shape = RoundedCornerShape(10.dp),
                   modifier = Modifier.testTag("btn_retry_module")
                 ) {
@@ -808,7 +826,7 @@ fun ARScreen() {
                     modifier = Modifier.size(16.dp)
                   )
                   Spacer(modifier = Modifier.width(6.dp))
-                  Text("Coba Lagi", color = Color(0xFF0F172A), fontWeight = FontWeight.Bold)
+                  Text("Coba Lagi", color = Color(0xFF06204F), fontWeight = FontWeight.Bold)
                 }
                 OutlinedButton(
                   onClick = { selectModule(ARModule.HUB) },
@@ -843,6 +861,11 @@ fun ARScreen() {
       )
     }
 
+    // Riwayat Pengerjaan (offline)
+    if (showHistory) {
+      HistoryScreen(onDismiss = { showHistory = false })
+    }
+
     // Privacy Policy Dialog
     if (showPrivacyPolicy) {
       PrivacyPolicyDialog(onDismiss = { showPrivacyPolicy = false })
@@ -868,9 +891,9 @@ fun ARScreen() {
               showCameraNotice = false
               permissionLauncher.launch(Manifest.permission.CAMERA)
             },
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8))
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF42AFFF))
           ) {
-            Text("Izinkan Kamera", color = Color(0xFF0F172A), fontWeight = FontWeight.Bold)
+            Text("Izinkan Kamera", color = Color(0xFF06204F), fontWeight = FontWeight.Bold)
           }
         },
         dismissButton = {
@@ -878,7 +901,7 @@ fun ARScreen() {
             Text("Nanti", color = Color(0xFF94A3B8))
           }
         },
-        containerColor = Color(0xFF1E293B)
+        containerColor = Color(0xFF0F2350)
       )
     }
   }

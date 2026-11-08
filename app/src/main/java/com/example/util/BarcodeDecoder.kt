@@ -19,6 +19,8 @@ data class ScannedBarcodeResult(
   val normalizedCenterX: Float = 0.5f,
   val normalizedCenterY: Float = 0.45f,
   val normalizedScale: Float = 1.0f,
+  /** Lebar QR di layar sebagai pecahan lebar frame (0..1); 0 = tidak diketahui. */
+  val normalizedWidth: Float = 0f,
   val timestamp: Long = System.currentTimeMillis()
 )
 
@@ -121,32 +123,52 @@ object BarcodeDecoder {
     val text = result.text?.trim().orEmpty()
     if (text.isEmpty()) return null
 
-    // Compute normalized QR center and apparent scale from ZXing ResultPoints
+    // Compute normalized QR center, apparent scale and on-screen width from ZXing ResultPoints
     val validPoints = result.resultPoints?.filterNotNull().orEmpty()
     var normX = 0.5f
     var normY = 0.45f
     var normScale = 1.0f
+    var normWidth = 0f
 
     if (validPoints.isNotEmpty() && fullWidth > 0 && fullHeight > 0) {
-      val avgX = validPoints.map { it.x + left }.average().toFloat()
-      val avgY = validPoints.map { it.y + top }.average().toFloat()
-      normX = (avgX / fullWidth.toFloat()).coerceIn(0.15f, 0.85f)
-      normY = (avgY / fullHeight.toFloat()).coerceIn(0.20f, 0.78f)
+      // Untuk QR, 3 titik pertama adalah pusat finder pattern
+      // [kiri-bawah, kiri-atas, kanan-atas]; pusat QR = tengah diagonal kiri-bawah/kanan-atas.
+      val (cx, cy) = if (result.barcodeFormat == BarcodeFormat.QR_CODE && validPoints.size >= 3) {
+        val bl = validPoints[0]
+        val tr = validPoints[2]
+        ((bl.x + tr.x) / 2f + left) to ((bl.y + tr.y) / 2f + top)
+      } else {
+        (validPoints.map { it.x + left }.average().toFloat()) to
+          (validPoints.map { it.y + top }.average().toFloat())
+      }
+      normX = (cx / fullWidth.toFloat()).coerceIn(0.03f, 0.97f)
+      normY = (cy / fullHeight.toFloat()).coerceIn(0.03f, 0.97f)
 
-      if (validPoints.size >= 2) {
+      var widthPx = 0f
+      if (result.barcodeFormat == BarcodeFormat.QR_CODE && validPoints.size >= 3) {
+        val bl = validPoints[0]
+        val tl = validPoints[1]
+        val tr = validPoints[2]
+        val side = (hypot(tl.x - tr.x, tl.y - tr.y) + hypot(tl.x - bl.x, tl.y - bl.y)) / 2f
+        // Jarak antar pusat finder = (N - 7) modul; lebar QR = N modul.
+        // Untuk QR URL pendek (versi 2–4, N = 25–33) rasionya ~1.36.
+        widthPx = side * 1.36f
+      } else if (validPoints.size >= 2) {
         var maxSpan = 0f
         for (i in validPoints.indices) {
           for (j in i + 1 until validPoints.size) {
-            val dx = validPoints[i].x - validPoints[j].x
-            val dy = validPoints[i].y - validPoints[j].y
-            val dist = hypot(dx, dy)
+            val dist = hypot(validPoints[i].x - validPoints[j].x, validPoints[i].y - validPoints[j].y)
             if (dist > maxSpan) maxSpan = dist
           }
         }
+        widthPx = maxSpan
+      }
+
+      if (widthPx > 0f) {
+        normWidth = (widthPx / fullWidth.toFloat()).coerceIn(0.05f, 1.0f)
         val minDim = min(fullWidth, fullHeight).toFloat().coerceAtLeast(1f)
-        // Typical QR code span in viewfinder is ~0.32 of minDim
-        val ratio = (maxSpan / (minDim * 0.32f)).coerceIn(0.65f, 1.55f)
-        normScale = ratio
+        // Skala relatif lama (dipertahankan untuk kompatibilitas)
+        normScale = (widthPx / (minDim * 0.45f)).coerceIn(0.65f, 1.55f)
       }
     }
 
@@ -155,7 +177,8 @@ object BarcodeDecoder {
       format = result.barcodeFormat?.name ?: "BARCODE",
       normalizedCenterX = normX,
       normalizedCenterY = normY,
-      normalizedScale = normScale
+      normalizedScale = normScale,
+      normalizedWidth = normWidth
     )
   }
 

@@ -26,6 +26,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.BarChart
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -64,6 +65,11 @@ private data class HubTopicItem(
   @DrawableRes val listIconRes: Int
 )
 
+// Semua modul AR memakai warna tema yang sama (biru Transformath)
+private val HUB_QUICK_GRADIENT = listOf(Color(0xFF2A74E8), Color(0xFF0A3277))
+private val HUB_BADGE_BG = Color(0xFFDCEBFF)
+private val HUB_BADGE_TEXT = Color(0xFF0F4DB5)
+
 private val HUB_TOPICS = listOf(
   HubTopicItem(
     module = ARModule.KOORDINAT,
@@ -71,9 +77,9 @@ private val HUB_TOPICS = listOf(
     fullTitle = "Eksplorasi Koordinat AR",
     description = "Misi penyelamatan Burung Bubuk ke puncak tebing dengan pelacakan sumbu koordinat (X, Y) di dunia nyata.",
     badgeText = "Native AR • Mode Kamera & Meja",
-    badgeBgColor = Color(0xFFFFE4D6),
-    badgeTextColor = Color(0xFFD94E1F),
-    quickGradient = listOf(Color(0xFFFFAB2E), Color(0xFFF4631E)),
+    badgeBgColor = HUB_BADGE_BG,
+    badgeTextColor = HUB_BADGE_TEXT,
+    quickGradient = HUB_QUICK_GRADIENT,
     topIconRes = R.drawable.hub_top_koordinat,
     listIconRes = R.drawable.hub_list_koordinat
   ),
@@ -83,9 +89,9 @@ private val HUB_TOPICS = listOf(
     fullTitle = "Refleksi Cermin AR",
     description = "Bangun gerbang cermin arsitektur futuristik di atas meja belajar dengan memecahkan rumus refleksi matematika SMP.",
     badgeText = "Transformasi Geometri • Skala Meja 50cm",
-    badgeBgColor = Color(0xFFD6EEFF),
-    badgeTextColor = Color(0xFF0277BD),
-    quickGradient = listOf(Color(0xFF22E1FF), Color(0xFF0088EB)),
+    badgeBgColor = HUB_BADGE_BG,
+    badgeTextColor = HUB_BADGE_TEXT,
+    quickGradient = HUB_QUICK_GRADIENT,
     topIconRes = R.drawable.hub_top_refleksi,
     listIconRes = R.drawable.hub_list_refleksi
   ),
@@ -95,9 +101,9 @@ private val HUB_TOPICS = listOf(
     fullTitle = "Translasi Gempa AR",
     description = "Pindahkan anak burung dari zona gempa bumi ke sarang aman menggunakan kalkulasi vektor pergeseran T(a, b).",
     badgeText = "Vektor Translasi • Simulasi Bencana 3D",
-    badgeBgColor = Color(0xFFD4F8E8),
-    badgeTextColor = Color(0xFF0E8A5F),
-    quickGradient = listOf(Color(0xFF38EF7D), Color(0xFF06A76D)),
+    badgeBgColor = HUB_BADGE_BG,
+    badgeTextColor = HUB_BADGE_TEXT,
+    quickGradient = HUB_QUICK_GRADIENT,
     topIconRes = R.drawable.hub_top_translasi,
     listIconRes = R.drawable.hub_list_translasi
   ),
@@ -107,9 +113,9 @@ private val HUB_TOPICS = listOf(
     fullTitle = "Rotasi AR (Jungle Rescue)",
     description = "Selamatkan hewan dari predator dengan menerapkan rotasi sudut 90°, 180°, atau 270° berlawanan arah jarum jam.",
     badgeText = "Transformasi Geometri • Mode Game",
-    badgeBgColor = Color(0xFFEDE0FF),
-    badgeTextColor = Color(0xFF6B21A8),
-    quickGradient = listOf(Color(0xFFC451FF), Color(0xFF7B1FA2)),
+    badgeBgColor = HUB_BADGE_BG,
+    badgeTextColor = HUB_BADGE_TEXT,
+    quickGradient = HUB_QUICK_GRADIENT,
     topIconRes = R.drawable.hub_top_rotasi,
     listIconRes = R.drawable.hub_list_rotasi
   ),
@@ -119,9 +125,9 @@ private val HUB_TOPICS = listOf(
     fullTitle = "Dilatasi AR (Skala Gajah 3D)",
     description = "Ubah ukuran perbesaran dan pengecilan objek 3D secara proporsional menggunakan faktor skala dilatasi [O, k].",
     badgeText = "Faktor Skala [O, k] • Mode Kamera Live",
-    badgeBgColor = Color(0xFFFCE0F5),
-    badgeTextColor = Color(0xFFBE185D),
-    quickGradient = listOf(Color(0xFFF472B6), Color(0xFFDB2777)),
+    badgeBgColor = HUB_BADGE_BG,
+    badgeTextColor = HUB_BADGE_TEXT,
+    quickGradient = HUB_QUICK_GRADIENT,
     topIconRes = R.drawable.hub_top_dilatasi,
     listIconRes = R.drawable.hub_list_dilatasi
   )
@@ -133,6 +139,7 @@ fun HomeHubScreen(
   onSelectModule: (ARModule) -> Unit,
   onStartWithCamera: () -> Unit,
   onOpenPrivacyPolicy: () -> Unit = {},
+  onOpenHistory: () -> Unit = {},
   modifier: Modifier = Modifier
 ) {
   val scrollState = rememberScrollState()
@@ -234,6 +241,57 @@ fun HomeHubScreen(
       }
     }
 
+    // 2b. Riwayat Pengerjaan (tersimpan offline di perangkat)
+    Row(
+      modifier = Modifier
+        .fillMaxWidth()
+        .padding(start = 12.dp, end = 12.dp, top = 10.dp)
+        .shadow(elevation = 3.dp, shape = RoundedCornerShape(18.dp))
+        .clip(RoundedCornerShape(18.dp))
+        .background(Brush.horizontalGradient(listOf(Color(0xFF0A3277), Color(0xFF155FD6))))
+        .clickable(onClick = onOpenHistory)
+        .padding(horizontal = 14.dp, vertical = 12.dp)
+        .testTag("btn_open_history"),
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      Box(
+        modifier = Modifier
+          .size(40.dp)
+          .clip(RoundedCornerShape(12.dp))
+          .background(Color(0xFFFFC233)),
+        contentAlignment = Alignment.Center
+      ) {
+        Icon(
+          imageVector = Icons.Default.History,
+          contentDescription = null,
+          tint = Color(0xFF06204F),
+          modifier = Modifier.size(22.dp)
+        )
+      }
+      Spacer(modifier = Modifier.width(12.dp))
+      Column(modifier = Modifier.weight(1f)) {
+        Text(
+          text = "Riwayat Pengerjaan",
+          color = Color.White,
+          fontSize = 15.sp,
+          fontWeight = FontWeight.ExtraBold
+        )
+        Text(
+          text = "Lihat level, skor, dan jawaban tiap modul AR",
+          color = Color.White.copy(alpha = 0.85f),
+          fontSize = 11.5.sp,
+          maxLines = 1,
+          overflow = TextOverflow.Ellipsis
+        )
+      }
+      Icon(
+        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        contentDescription = "Buka Riwayat Pengerjaan",
+        tint = Color.White,
+        modifier = Modifier.size(22.dp)
+      )
+    }
+
     // 3. "📊 Pilihan Topik" Section Header matching the Transformath reference design
     Row(
       modifier = Modifier
@@ -251,7 +309,7 @@ fun HomeHubScreen(
             .size(24.dp)
             .clip(RoundedCornerShape(6.dp))
             .background(
-              Brush.verticalGradient(listOf(Color(0xFF38BDF8), Color(0xFF0284C7)))
+              Brush.verticalGradient(listOf(Color(0xFF42AFFF), Color(0xFF0284C7)))
             ),
           contentAlignment = Alignment.Center
         ) {
@@ -306,7 +364,7 @@ fun HomeHubScreen(
         .padding(horizontal = 12.dp)
         .clip(RoundedCornerShape(22.dp))
         .background(
-          if (isCameraActive) Color(0xCC0F172A) else Color(0xFFEDF5FF)
+          if (isCameraActive) Color(0xD90A3277) else Color(0xFFEDF5FF)
         )
         .border(
           1.5.dp,
@@ -451,7 +509,7 @@ fun HomeHubScreen(
       Spacer(modifier = Modifier.height(8.dp))
 
       Text(
-        text = "Transformath • 100% Edukasi • Bebas Iklan\nKamera diproses lokal secara aman di perangkat.",
+        text = "Transformath • 100% Edukasi • Bebas Iklan\nBerjalan offline • Kamera & riwayat diproses di perangkat.",
         color = if (isCameraActive) Color.White.copy(alpha = 0.85f) else Color(0xFF4A6572),
         fontSize = 10.5.sp,
         textAlign = TextAlign.Center,

@@ -44,13 +44,13 @@ fun HelpDialog(
           modifier = Modifier
             .size(36.dp)
             .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFF38BDF8).copy(alpha = 0.2f)),
+            .background(Color(0xFF42AFFF).copy(alpha = 0.2f)),
           contentAlignment = Alignment.Center
         ) {
           Icon(
             imageVector = Icons.Default.ViewInAr,
             contentDescription = null,
-            tint = Color(0xFF38BDF8),
+            tint = Color(0xFF42AFFF),
             modifier = Modifier.size(22.dp)
           )
         }
@@ -119,10 +119,10 @@ fun HelpDialog(
     confirmButton = {
       Button(
         onClick = onDismiss,
-        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8)),
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF42AFFF)),
         modifier = Modifier.testTag("btn_close_help")
       ) {
-        Text("Mengerti", color = Color(0xFF0F172A), fontWeight = FontWeight.Bold)
+        Text("Mengerti", color = Color(0xFF06204F), fontWeight = FontWeight.Bold)
       }
     },
     dismissButton = {
@@ -136,14 +136,14 @@ fun HelpDialog(
         Icon(
           imageVector = Icons.Default.Shield,
           contentDescription = null,
-          tint = Color(0xFF38BDF8),
+          tint = Color(0xFF42AFFF),
           modifier = Modifier.size(16.dp)
         )
         Spacer(modifier = Modifier.width(4.dp))
-        Text("Kebijakan Privasi", color = Color(0xFF38BDF8), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text("Kebijakan Privasi", color = Color(0xFF42AFFF), fontSize = 12.sp, fontWeight = FontWeight.Bold)
       }
     },
-    containerColor = Color(0xFF1E293B)
+    containerColor = Color(0xFF0F2350)
   )
 }
 

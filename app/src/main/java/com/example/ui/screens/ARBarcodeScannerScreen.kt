@@ -72,6 +72,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.ARModule
 import com.example.ui.components.DilatasiMarkerAROverlay
+import com.example.ui.components.MarkerDisplayMode
 import com.example.ui.components.NativeARCameraPreview
 import com.example.util.BarcodeDecoder
 import com.example.util.ScannedBarcodeResult
@@ -101,13 +102,35 @@ fun ARBarcodeScannerScreen(
   var qrAnchorScale by remember { mutableFloatStateOf(1.0f) }
   var lastLiveTrackMillis by remember { mutableLongStateOf(0L) }
   var isQrCurrentlyVisible by remember { mutableStateOf(false) }
+  var qrAnchorWidth by remember { mutableFloatStateOf(0.42f) }
+  // Mode tampilan: ikuti ukuran QR (default) atau tampilan besar tanpa QR
+  var displayMode by remember { mutableStateOf(MarkerDisplayMode.QR_SIZE) }
+  var lastUnknownToastMillis by remember { mutableLongStateOf(0L) }
 
   fun anchorARAtBarcode(result: ScannedBarcodeResult, fromLiveCamera: Boolean) {
-    val detectedModule = ARModule.fromBarcodeText(result.rawText) ?: activeMarkerModule
+    // Hanya QR milik modul AR Transformath yang memunculkan AR; QR lain diabaikan.
+    val detectedModule = ARModule.fromBarcodeText(result.rawText)
+    if (detectedModule == null) {
+      val now = System.currentTimeMillis()
+      if (!fromLiveCamera || now - lastUnknownToastMillis > 4000L) {
+        lastUnknownToastMillis = now
+        Toast.makeText(
+          context,
+          "QR ini bukan QR modul AR Transformath",
+          Toast.LENGTH_SHORT
+        ).show()
+      }
+      return
+    }
+    val moduleChanged = detectedModule != activeMarkerModule || !isMarkerARActive
     activeMarkerModule = detectedModule
-    qrAnchorX = result.normalizedCenterX
-    qrAnchorY = result.normalizedCenterY
-    qrAnchorScale = result.normalizedScale
+    // Di mode Layar Penuh, posisi QR tidak dipakai (objek tetap besar & stabil)
+    if (displayMode == MarkerDisplayMode.QR_SIZE || moduleChanged) {
+      qrAnchorX = result.normalizedCenterX
+      qrAnchorY = result.normalizedCenterY
+      qrAnchorScale = result.normalizedScale
+      if (result.normalizedWidth > 0f) qrAnchorWidth = result.normalizedWidth
+    }
     isMarkerARActive = true
     if (fromLiveCamera) {
       lastLiveTrackMillis = System.currentTimeMillis()
@@ -190,7 +213,7 @@ fun ARBarcodeScannerScreen(
   Box(
     modifier = Modifier
       .fillMaxSize()
-      .background(Color(0xFF0F172A))
+      .background(Color(0xFF06204F))
   ) {
     // 1. Live Camera Preview (always stays active underneath the 3D QR Marker AR)
     if (hasCameraPermission) {
@@ -206,7 +229,7 @@ fun ARBarcodeScannerScreen(
       Box(
         modifier = Modifier
           .fillMaxSize()
-          .background(Color(0xFF0A0F1D))
+          .background(Color(0xFF06204F))
           .padding(24.dp),
         contentAlignment = Alignment.Center
       ) {
@@ -217,7 +240,7 @@ fun ARBarcodeScannerScreen(
           Icon(
             imageVector = Icons.Default.CameraAlt,
             contentDescription = null,
-            tint = Color(0xFF38BDF8),
+            tint = Color(0xFF42AFFF),
             modifier = Modifier.size(64.dp)
           )
           Text(
@@ -227,18 +250,18 @@ fun ARBarcodeScannerScreen(
             fontWeight = FontWeight.Bold
           )
           Text(
-            text = "Kamera diperlukan untuk memindai QR sebagai titik munculnya objek 3D AR Dilatasi.",
-            color = Color(0xFF94A3B8),
+            text = "Kamera diperlukan untuk memindai QR sebagai titik munculnya objek 3D AR.",
+            color = Color(0xFFB5C4DC),
             fontSize = 13.sp,
             textAlign = TextAlign.Center
           )
           Button(
             onClick = onRequestPermission,
-            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8)),
+            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFC233)),
             shape = RoundedCornerShape(12.dp),
             modifier = Modifier.testTag("btn_request_barcode_camera")
           ) {
-            Text("Izinkan Akses Kamera", color = Color(0xFF0F172A), fontWeight = FontWeight.Bold)
+            Text("Izinkan Akses Kamera", color = Color(0xFF06204F), fontWeight = FontWeight.Bold)
           }
         }
       }
@@ -265,6 +288,8 @@ fun ARBarcodeScannerScreen(
       qrNormalizedY = qrAnchorY,
       qrNormalizedScale = qrAnchorScale,
       isQrLiveTracked = isQrCurrentlyVisible,
+      qrNormalizedWidth = qrAnchorWidth,
+      displayMode = displayMode,
       onRescan = {
         isMarkerARActive = false
         isQrCurrentlyVisible = false
@@ -272,32 +297,25 @@ fun ARBarcodeScannerScreen(
       modifier = Modifier.fillMaxSize()
     )
 
-    // 4. Floating Top Bar (Back Button, Title Badge, Rescan/Torch/Gallery actions)
+    // 4. Floating Top Bar (Kembali, Judul / Pilihan Mode Tampilan, Senter, Galeri)
     Row(
       modifier = Modifier
         .fillMaxWidth()
         .statusBarsPadding()
-        .padding(horizontal = 14.dp, vertical = 12.dp),
+        .padding(horizontal = 12.dp, vertical = 10.dp),
       verticalAlignment = Alignment.CenterVertically,
-      horizontalArrangement = Arrangement.SpaceBetween
+      horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-      // Back Button
-      Box(
-        modifier = Modifier
-          .size(48.dp)
-          .clip(CircleShape)
-          .background(Color(0xCC0F172A))
-          .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
-          .clickable {
-            if (isMarkerARActive) {
-              isMarkerARActive = false
-              isQrCurrentlyVisible = false
-            } else {
-              onNavigateHome()
-            }
+      ScannerRoundButton(
+        onClick = {
+          if (isMarkerARActive) {
+            isMarkerARActive = false
+            isQrCurrentlyVisible = false
+          } else {
+            onNavigateHome()
           }
-          .testTag("btn_back_from_barcode"),
-        contentAlignment = Alignment.Center
+        },
+        testTag = "btn_back_from_barcode"
       ) {
         Icon(
           imageVector = Icons.AutoMirrored.Filled.ArrowBack,
@@ -307,72 +325,83 @@ fun ARBarcodeScannerScreen(
         )
       }
 
-      // Scanner / Active QR Marker Title Badge
-      Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = Color(0xCC0F172A),
-        border = BorderStroke(
-          1.dp,
-          if (isMarkerARActive) Color(0xFF00F0FF).copy(alpha = 0.6f)
-          else Color.White.copy(alpha = 0.2f)
-        ),
-        shadowElevation = 6.dp
-      ) {
-        Row(
-          modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
-          verticalAlignment = Alignment.CenterVertically,
-          horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-          Icon(
-            imageVector = Icons.Default.QrCodeScanner,
-            contentDescription = null,
-            tint = if (isMarkerARActive) Color(0xFF00F0FF) else Color(0xFFFFB300),
-            modifier = Modifier.size(18.dp)
-          )
-          Text(
-            text = if (isMarkerARActive) "${activeMarkerModule.title} (Titik QR)" else "Pindai QR AR Matematika",
-            color = Color.White,
-            fontSize = 13.5.sp,
-            fontWeight = FontWeight.Bold
-          )
+      Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+        if (isMarkerARActive) {
+          Column(horizontalAlignment = Alignment.CenterHorizontally) {
+            MarkerModeToggle(
+              mode = displayMode,
+              isQrTracked = isQrCurrentlyVisible,
+              onModeChange = { displayMode = it }
+            )
+            Text(
+              text = if (displayMode == MarkerDisplayMode.FULL_SCREEN) {
+                "Ketuk 2x di lantai untuk memindah objek"
+              } else if (isQrCurrentlyVisible) {
+                "Objek mengikuti posisi & ukuran QR"
+              } else {
+                "Arahkan kamera kembali ke QR"
+              },
+              color = Color.White,
+              fontSize = 10.sp,
+              fontWeight = FontWeight.SemiBold,
+              modifier = Modifier
+                .padding(top = 4.dp)
+                .clip(RoundedCornerShape(50))
+                .background(ScannerColors.Glass)
+                .padding(horizontal = 8.dp, vertical = 2.dp)
+            )
+          }
+        } else {
+          Surface(
+            shape = RoundedCornerShape(22.dp),
+            color = ScannerColors.Glass,
+            border = BorderStroke(1.dp, Color.White.copy(alpha = 0.22f)),
+            shadowElevation = 6.dp
+          ) {
+            Row(
+              modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+              verticalAlignment = Alignment.CenterVertically,
+              horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+              Icon(
+                imageVector = Icons.Default.QrCodeScanner,
+                contentDescription = null,
+                tint = ScannerColors.Accent,
+                modifier = Modifier.size(18.dp)
+              )
+              Text(
+                text = "Pindai QR AR",
+                color = Color.White,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1
+              )
+            }
+          }
         }
       }
 
-      // Actions: Flashlight & Gallery
-      Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        // Flashlight Torch Toggle
-        Box(
-          modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(if (isFlashlightOn) Color(0xFFFFB300).copy(alpha = 0.4f) else Color(0xCC0F172A))
-            .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
-            .clickable { isFlashlightOn = !isFlashlightOn }
-            .testTag("btn_toggle_torch"),
-          contentAlignment = Alignment.Center
-        ) {
-          Icon(
-            imageVector = if (isFlashlightOn) Icons.Default.FlashOn else Icons.Default.FlashOff,
-            contentDescription = "Lampu Senter",
-            tint = if (isFlashlightOn) Color(0xFFFFB300) else Color.White,
-            modifier = Modifier.size(20.dp)
-          )
-        }
+      ScannerRoundButton(
+        onClick = { isFlashlightOn = !isFlashlightOn },
+        testTag = "btn_toggle_torch",
+        active = isFlashlightOn
+      ) {
+        Icon(
+          imageVector = if (isFlashlightOn) Icons.Default.FlashOn else Icons.Default.FlashOff,
+          contentDescription = "Lampu Senter",
+          tint = if (isFlashlightOn) ScannerColors.Navy else Color.White,
+          modifier = Modifier.size(20.dp)
+        )
+      }
 
-        // Pick QR from Gallery using zero-permission Photo Picker
-        Box(
-          modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .background(Color(0xCC0F172A))
-            .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
-            .clickable {
-              photoPickerLauncher.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-              )
-            }
-            .testTag("btn_pick_gallery_barcode"),
-          contentAlignment = Alignment.Center
+      if (!isMarkerARActive) {
+        ScannerRoundButton(
+          onClick = {
+            photoPickerLauncher.launch(
+              PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+            )
+          },
+          testTag = "btn_pick_gallery_barcode"
         ) {
           Icon(
             imageVector = Icons.Default.Image,
@@ -384,7 +413,7 @@ fun ARBarcodeScannerScreen(
       }
     }
 
-    // 5. Bottom Guidance & Instant QR Marker Triggers (shown while scanning before QR is locked)
+    // 5. Panduan bawah + tombol uji cepat (hanya saat mencari QR)
     AnimatedVisibility(
       visible = !isMarkerARActive,
       enter = fadeIn(),
@@ -392,218 +421,184 @@ fun ARBarcodeScannerScreen(
       modifier = Modifier
         .align(Alignment.BottomCenter)
         .navigationBarsPadding()
-        .padding(bottom = 20.dp, start = 14.dp, end = 14.dp)
+        .padding(bottom = 18.dp, start = 12.dp, end = 12.dp)
     ) {
       Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(10.dp)
       ) {
-        // Instant test buttons for emulator / quick testing without physical QR printout
-        Row(
-          horizontalArrangement = Arrangement.spacedBy(4.dp),
-          verticalAlignment = Alignment.CenterVertically
-        ) {
-          Surface(
-            shape = RoundedCornerShape(50),
-            color = Color(0xE62E1418),
-            border = BorderStroke(1.5.dp, Color(0xFFFF6B6B)),
-            shadowElevation = 8.dp,
-            modifier = Modifier
-              .clip(RoundedCornerShape(50))
-              .clickable {
-                anchorARAtBarcode(
-                  ScannedBarcodeResult(
-                    rawText = ARModule.KOORDINAT.sampleBarcodePayload,
-                    format = "QR_CODE",
-                    normalizedCenterX = 0.5f,
-                    normalizedCenterY = 0.46f,
-                    normalizedScale = 1.0f
-                  ),
-                  fromLiveCamera = false
-                )
-              }
-              .testTag("btn_sim_barcode_koordinat")
-          ) {
-            Row(
-              modifier = Modifier.padding(horizontal = 7.dp, vertical = 7.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-              Text(
-                text = "🦅 Koordinat",
-                color = Color.White,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold
-              )
-            }
-          }
-
-          Surface(
-            shape = RoundedCornerShape(50),
-            color = Color(0xE60D281D),
-            border = BorderStroke(1.5.dp, Color(0xFF10B981)),
-            shadowElevation = 8.dp,
-            modifier = Modifier
-              .clip(RoundedCornerShape(50))
-              .clickable {
-                anchorARAtBarcode(
-                  ScannedBarcodeResult(
-                    rawText = ARModule.TRANSLASI.sampleBarcodePayload,
-                    format = "QR_CODE",
-                    normalizedCenterX = 0.5f,
-                    normalizedCenterY = 0.46f,
-                    normalizedScale = 1.0f
-                  ),
-                  fromLiveCamera = false
-                )
-              }
-              .testTag("btn_sim_barcode_translasi")
-          ) {
-            Row(
-              modifier = Modifier.padding(horizontal = 7.dp, vertical = 7.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-              Text(
-                text = "🌍 Translasi",
-                color = Color.White,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold
-              )
-            }
-          }
-
-          Surface(
-            shape = RoundedCornerShape(50),
-            color = Color(0xE60B2230),
-            border = BorderStroke(1.5.dp, Color(0xFF06B6D4)),
-            shadowElevation = 8.dp,
-            modifier = Modifier
-              .clip(RoundedCornerShape(50))
-              .clickable {
-                anchorARAtBarcode(
-                  ScannedBarcodeResult(
-                    rawText = ARModule.REFLEKSI.sampleBarcodePayload,
-                    format = "QR_CODE",
-                    normalizedCenterX = 0.5f,
-                    normalizedCenterY = 0.46f,
-                    normalizedScale = 1.0f
-                  ),
-                  fromLiveCamera = false
-                )
-              }
-              .testTag("btn_sim_barcode_refleksi")
-          ) {
-            Row(
-              modifier = Modifier.padding(horizontal = 7.dp, vertical = 7.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-              Text(
-                text = "🪞 Refleksi",
-                color = Color.White,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold
-              )
-            }
-          }
-
-          Surface(
-            shape = RoundedCornerShape(50),
-            color = Color(0xE6142618),
-            border = BorderStroke(1.5.dp, Color(0xFF4CAF50)),
-            shadowElevation = 8.dp,
-            modifier = Modifier
-              .clip(RoundedCornerShape(50))
-              .clickable {
-                anchorARAtBarcode(
-                  ScannedBarcodeResult(
-                    rawText = ARModule.ROTASI.sampleBarcodePayload,
-                    format = "QR_CODE",
-                    normalizedCenterX = 0.5f,
-                    normalizedCenterY = 0.46f,
-                    normalizedScale = 1.0f
-                  ),
-                  fromLiveCamera = false
-                )
-              }
-              .testTag("btn_sim_barcode_rotasi")
-          ) {
-            Row(
-              modifier = Modifier.padding(horizontal = 7.dp, vertical = 7.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-              Text(
-                text = "🔄 Rotasi",
-                color = Color.White,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold
-              )
-            }
-          }
-
-          Surface(
-            shape = RoundedCornerShape(50),
-            color = Color(0xE60A1914),
-            border = BorderStroke(1.5.dp, Color(0xFF00F0FF)),
-            shadowElevation = 8.dp,
-            modifier = Modifier
-              .clip(RoundedCornerShape(50))
-              .clickable {
-                anchorARAtBarcode(
-                  ScannedBarcodeResult(
-                    rawText = ARModule.DILATASI.sampleBarcodePayload,
-                    format = "QR_CODE",
-                    normalizedCenterX = 0.5f,
-                    normalizedCenterY = 0.46f,
-                    normalizedScale = 1.0f
-                  ),
-                  fromLiveCamera = false
-                )
-              }
-              .testTag("btn_sim_barcode_dilatasi")
-          ) {
-            Row(
-              modifier = Modifier.padding(horizontal = 7.dp, vertical = 7.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(2.dp)
-            ) {
-              Text(
-                text = "🐘 Dilatasi",
-                color = Color.White,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold
-              )
-            }
-          }
-        }
-
         Surface(
-          shape = RoundedCornerShape(24.dp),
-          color = Color(0xD90F172A),
-          border = BorderStroke(1.dp, Color(0xFFFFB300).copy(alpha = 0.4f)),
+          shape = RoundedCornerShape(22.dp),
+          color = ScannerColors.Glass,
+          border = BorderStroke(1.dp, ScannerColors.Accent.copy(alpha = 0.45f)),
           shadowElevation = 8.dp
         ) {
           Column(
-            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
             horizontalAlignment = Alignment.CenterHorizontally
           ) {
             Text(
-              text = "Arahkan kamera ke QR Code Koordinat / Translasi / Refleksi / Rotasi / Dilatasi",
+              text = "Arahkan kamera ke QR modul AR",
               color = Color.White,
-              fontSize = 13.sp,
+              fontSize = 14.sp,
               fontWeight = FontWeight.Bold,
               textAlign = TextAlign.Center
             )
-            Spacer(modifier = Modifier.height(2.dp))
+            Spacer(modifier = Modifier.height(3.dp))
             Text(
-              text = "QR Code digunakan sebagai titik marker untuk memunculkan objek 3D AR secara langsung",
-              color = Color(0xFFCBD5E1),
+              text = "Objek 3D muncul tepat di atas QR dengan ukuran selebar QR. " +
+                "Pilih \"AR Besar\" untuk tampilan besar di lantai tanpa QR.",
+              color = ScannerColors.TextSoft,
               fontSize = 11.5.sp,
+              lineHeight = 15.sp,
               textAlign = TextAlign.Center
             )
           }
+        }
+
+        Text(
+          text = "Tanpa QR cetak? Coba langsung:",
+          color = Color.White.copy(alpha = 0.85f),
+          fontSize = 11.sp,
+          fontWeight = FontWeight.SemiBold
+        )
+
+        // Tombol uji cepat untuk mencoba tanpa QR fisik — gaya seragam untuk semua modul
+        Row(
+          modifier = Modifier.fillMaxWidth(),
+          horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+          ARModule.interactiveModules.forEach { module ->
+            Surface(
+              shape = RoundedCornerShape(14.dp),
+              color = ScannerColors.Glass,
+              border = BorderStroke(1.dp, ScannerColors.Sky.copy(alpha = 0.55f)),
+              shadowElevation = 6.dp,
+              modifier = Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(14.dp))
+                .clickable {
+                  anchorARAtBarcode(
+                    ScannedBarcodeResult(
+                      rawText = module.sampleBarcodePayload,
+                      format = "QR_CODE",
+                      normalizedCenterX = 0.5f,
+                      normalizedCenterY = 0.46f,
+                      normalizedScale = 1.0f,
+                      normalizedWidth = 0.42f
+                    ),
+                    fromLiveCamera = false
+                  )
+                }
+                .testTag("btn_sim_barcode_${module.name.lowercase()}")
+            ) {
+              Column(
+                modifier = Modifier.padding(vertical = 7.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+              ) {
+                Text(text = module.icon, fontSize = 16.sp)
+                Text(
+                  text = module.title.removeSuffix(" AR"),
+                  color = Color.White,
+                  fontSize = 9.5.sp,
+                  fontWeight = FontWeight.Bold,
+                  maxLines = 1
+                )
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+/** Palet Transformath untuk layar pindai (sama dengan Beranda & modul AR). */
+private object ScannerColors {
+  val Navy = Color(0xFF0A3277)
+  val NavyDeep = Color(0xFF06204F)
+  val Glass = Color(0xD90A3277)
+  val Primary = Color(0xFF155FD6)
+  val Sky = Color(0xFF42AFFF)
+  val Accent = Color(0xFFFFC233)
+  val Success = Color(0xFF22C55E)
+  val TextSoft = Color(0xFFD6E4FA)
+}
+
+@Composable
+private fun ScannerRoundButton(
+  onClick: () -> Unit,
+  testTag: String,
+  active: Boolean = false,
+  content: @Composable () -> Unit
+) {
+  Box(
+    modifier = Modifier
+      .size(46.dp)
+      .clip(CircleShape)
+      .background(if (active) ScannerColors.Accent else ScannerColors.Glass)
+      .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
+      .clickable(onClick = onClick)
+      .testTag(testTag),
+    contentAlignment = Alignment.Center
+  ) {
+    content()
+  }
+}
+
+/**
+ * Pilihan mode tampilan setelah QR terdeteksi:
+ *  - "Ukuran QR": objek 3D menempel di QR dan ukurannya mengikuti QR
+ *  - "AR Besar": tanpa QR, objek 3D tampil besar berdiri di titik lantai
+ *    (ketuk 2x di lantai untuk memindahkan titiknya)
+ * Titik kecil menunjukkan apakah QR sedang terlacak kamera.
+ */
+@Composable
+private fun MarkerModeToggle(
+  mode: MarkerDisplayMode,
+  isQrTracked: Boolean,
+  onModeChange: (MarkerDisplayMode) -> Unit
+) {
+  Surface(
+    shape = RoundedCornerShape(50),
+    color = ScannerColors.Glass,
+    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.25f)),
+    shadowElevation = 6.dp
+  ) {
+    Row(
+      modifier = Modifier.padding(3.dp),
+      verticalAlignment = Alignment.CenterVertically
+    ) {
+      listOf(
+        MarkerDisplayMode.QR_SIZE to "Ukuran QR",
+        MarkerDisplayMode.FULL_SCREEN to "AR Besar"
+      ).forEach { (option, label) ->
+        val selected = option == mode
+        Row(
+          modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(if (selected) ScannerColors.Accent else Color.Transparent)
+            .clickable { onModeChange(option) }
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .testTag("btn_marker_mode_${option.jsValue}"),
+          verticalAlignment = Alignment.CenterVertically,
+          horizontalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+          if (option == MarkerDisplayMode.QR_SIZE) {
+            Box(
+              modifier = Modifier
+                .size(7.dp)
+                .clip(CircleShape)
+                .background(if (isQrTracked) ScannerColors.Success else Color(0xFFF87171))
+            )
+          }
+          Text(
+            text = label,
+            color = if (selected) ScannerColors.NavyDeep else Color.White,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            maxLines = 1
+          )
         }
       }
     }
@@ -629,7 +624,7 @@ private fun ScannerViewfinderOverlay(
     val cornerLen = 34.dp.toPx()
     val strokeW = 3.5.dp.toPx()
 
-    val cornerColor = if (isSuccess) Color(0xFF10B981) else Color(0xFFFFB300)
+    val cornerColor = if (isSuccess) Color(0xFF10B981) else Color(0xFFFFC233)
 
     // Semi-transparent darkened background outside the scanner square
     drawRect(Color(0x77000000), Offset(0f, 0f), Size(size.width, top))
@@ -658,9 +653,9 @@ private fun ScannerViewfinderOverlay(
         brush = Brush.horizontalGradient(
           colors = listOf(
             Color.Transparent,
-            Color(0xFFFFB300).copy(alpha = 0.5f),
-            Color(0xFFFFB300),
-            Color(0xFFFFB300).copy(alpha = 0.5f),
+            Color(0xFFFFC233).copy(alpha = 0.5f),
+            Color(0xFFFFC233),
+            Color(0xFFFFC233).copy(alpha = 0.5f),
             Color.Transparent
           ),
           startX = left,

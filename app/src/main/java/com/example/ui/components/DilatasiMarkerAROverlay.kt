@@ -24,10 +24,21 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.webkit.WebViewAssetLoader
+import com.example.data.ProgressRepository
 import com.example.model.ARModule
+import com.example.ui.screens.AndroidARBridge
+import com.example.util.OfflineFontResolver
 import com.example.ui.screens.ARCameraScript
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicReference
+
+/** Cara objek 3D ditampilkan setelah QR terdeteksi. */
+enum class MarkerDisplayMode(val jsValue: String) {
+  /** Objek 3D menempel di atas QR dan ukurannya mengikuti ukuran QR di layar. */
+  QR_SIZE("qr"),
+  /** AR Besar: tanpa mengikuti QR, objek 3D tampil besar berdiri di titik lantai. */
+  FULL_SCREEN("full")
+}
 
 private const val ASSET_MARKER_BASE_URL = "https://appassets.androidplatform.net/assets/"
 
@@ -51,6 +62,8 @@ fun DilatasiMarkerAROverlay(
   qrNormalizedY: Float,
   qrNormalizedScale: Float,
   isQrLiveTracked: Boolean,
+  qrNormalizedWidth: Float = 0f,
+  displayMode: MarkerDisplayMode = MarkerDisplayMode.QR_SIZE,
   onRescan: () -> Unit,
   modifier: Modifier = Modifier
 ) {
@@ -72,10 +85,17 @@ fun DilatasiMarkerAROverlay(
 
   fun syncMarkerPose(wv: WebView?) {
     if (wv == null || !isPageReady) return
+    // __arSetMarker (ar-polyfill.js) menaruh objek 3D tepat di QR dengan ukuran
+    // selebar QR (mode "qr"), atau menampilkannya besar tanpa QR (mode "full").
     val js = String.format(
       Locale.US,
       "if (window.__openARCamera) { window.__openARCamera(true); } " +
-        "if (window.__setQRMarkerPose) { window.__setQRMarkerPose(%.4f, %.4f, %.4f); }",
+        "if (window.__arSetMarker) { window.__arSetMarker(%.4f, %.4f, %.4f, '%s'); } " +
+        "else if (window.__setQRMarkerPose) { window.__setQRMarkerPose(%.4f, %.4f, %.4f); }",
+      qrNormalizedX,
+      qrNormalizedY,
+      qrNormalizedWidth,
+      displayMode.jsValue,
       qrNormalizedX,
       qrNormalizedY,
       qrNormalizedScale
@@ -83,7 +103,10 @@ fun DilatasiMarkerAROverlay(
     wv.evaluateJavascript(js, null)
   }
 
-  LaunchedEffect(isVisible, isPageReady, targetModule, qrNormalizedX, qrNormalizedY, qrNormalizedScale) {
+  LaunchedEffect(
+    isVisible, isPageReady, targetModule, qrNormalizedX, qrNormalizedY,
+    qrNormalizedScale, qrNormalizedWidth, displayMode
+  ) {
     if (isVisible && isPageReady) {
       syncMarkerPose(webViewRef)
     }
@@ -131,6 +154,16 @@ fun DilatasiMarkerAROverlay(
           builtInZoomControls = false
         }
 
+        // Jembatan JS: mencatat riwayat pengerjaan dari modul AR mode QR (offline)
+        addJavascriptInterface(
+          AndroidARBridge(
+            onCameraStatusChanged = {},
+            onRequestCameraPermission = {},
+            onRecordProgress = { json -> ProgressRepository.record(ctx, json) }
+          ),
+          "AndroidBridge"
+        )
+
         webViewClient = object : WebViewClient() {
           override fun shouldInterceptRequest(
             view: WebView?,
@@ -138,6 +171,8 @@ fun DilatasiMarkerAROverlay(
           ): WebResourceResponse? {
             val uri = request?.url ?: return null
             val path = uri.path ?: return null
+            OfflineFontResolver.intercept(ctx, uri)?.let { return it }
+            OfflineFontResolver.blockExternal(uri)?.let { return it }
 
             if (path.startsWith("/assets/")) {
               val assetRelative = path.removePrefix("/assets/").trimStart('/')

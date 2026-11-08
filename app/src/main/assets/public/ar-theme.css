@@ -1,0 +1,438 @@
+/*
+ * Transformath — Tema AR Terpadu
+ * ---------------------------------------------------------------
+ * Dimuat oleh SEMUA modul AR (Koordinat, Refleksi, Translasi,
+ * Rotasi, Dilatasi) SETELAH stylesheet bawaan modul, sehingga
+ * kelima modul memakai palet, font, dan gaya kontrol yang sama
+ * dengan Beranda aplikasi (biru Transformath + aksen kuning).
+ *
+ * Cara kerja: semua modul dibangun dengan Tailwind v4 yang
+ * menyimpan palet warna sebagai variabel CSS (--color-*). File ini
+ * menimpa variabel tersebut (tanpa @layer, jadi selalu menang dari
+ * @layer theme milik Tailwind) dan variabel kustom tiap modul.
+ *
+ * Aturan semantik yang dipertahankan:
+ *   - hijau (green/emerald)  = jawaban benar / sukses
+ *   - merah (red/rose)       = salah / bahaya / sumbu X
+ * Semua warna "identitas" lain dipetakan ke palet Transformath.
+ */
+
+html:root,
+html:root:root {
+  /* ---- Token merek Transformath ---- */
+  --ar-navy: #0a3277;
+  --ar-navy-deep: #06204f;
+  --ar-primary: #155fd6;
+  --ar-primary-hover: #0f4db5;
+  --ar-primary-soft: #dcebff;
+  --ar-sky: #1a94f0;
+  --ar-accent: #ffc233;
+  --ar-accent-deep: #f5a623;
+  --ar-surface: #ffffff;
+  --ar-surface-dark: rgba(10, 31, 77, 0.92);
+  --ar-border-dark: rgba(122, 178, 255, 0.28);
+  --ar-text: #0a2463;
+  --ar-font: "Roboto", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+
+  /* ---- Font seragam ---- */
+  --font-sans: var(--ar-font);
+  --font-main: var(--ar-font);
+  --default-font-family: var(--ar-font);
+
+  /* ---- Primer: biru Transformath (indigo/blue/violet/purple/fuchsia/pink) ---- */
+  --ar-blue-50: #eef5ff;
+  --ar-blue-100: #dcebff;
+  --ar-blue-200: #b9d6ff;
+  --ar-blue-300: #8abaff;
+  --ar-blue-400: #5596f5;
+  --ar-blue-500: #2a74e8;
+  --ar-blue-600: #155fd6;
+  --ar-blue-700: #0f4db5;
+  --ar-blue-800: #0c3e93;
+  --ar-blue-900: #0a3277;
+  --ar-blue-950: #06204f;
+
+  --color-blue-50: var(--ar-blue-50);
+  --color-blue-100: var(--ar-blue-100);
+  --color-blue-200: var(--ar-blue-200);
+  --color-blue-300: var(--ar-blue-300);
+  --color-blue-400: var(--ar-blue-400);
+  --color-blue-500: var(--ar-blue-500);
+  --color-blue-600: var(--ar-blue-600);
+  --color-blue-700: var(--ar-blue-700);
+  --color-blue-800: var(--ar-blue-800);
+  --color-blue-900: var(--ar-blue-900);
+  --color-blue-950: var(--ar-blue-950);
+
+  --color-indigo-50: var(--ar-blue-50);
+  --color-indigo-100: var(--ar-blue-100);
+  --color-indigo-200: var(--ar-blue-200);
+  --color-indigo-300: var(--ar-blue-300);
+  --color-indigo-400: var(--ar-blue-400);
+  --color-indigo-500: var(--ar-blue-500);
+  --color-indigo-600: var(--ar-blue-600);
+  --color-indigo-700: var(--ar-blue-700);
+  --color-indigo-800: var(--ar-blue-800);
+  --color-indigo-900: var(--ar-blue-900);
+  --color-indigo-950: var(--ar-blue-950);
+
+  --color-violet-50: var(--ar-blue-50);
+  --color-violet-100: var(--ar-blue-100);
+  --color-violet-200: var(--ar-blue-200);
+  --color-violet-300: var(--ar-blue-300);
+  --color-violet-400: var(--ar-blue-400);
+  --color-violet-500: var(--ar-blue-500);
+  --color-violet-600: var(--ar-blue-600);
+  --color-violet-700: var(--ar-blue-700);
+  --color-violet-800: var(--ar-blue-800);
+  --color-violet-900: var(--ar-blue-900);
+  --color-violet-950: var(--ar-blue-950);
+
+  --color-purple-50: var(--ar-blue-50);
+  --color-purple-100: var(--ar-blue-100);
+  --color-purple-200: var(--ar-blue-200);
+  --color-purple-300: var(--ar-blue-300);
+  --color-purple-400: var(--ar-blue-400);
+  --color-purple-500: var(--ar-blue-500);
+  --color-purple-600: var(--ar-blue-600);
+  --color-purple-700: var(--ar-blue-700);
+  --color-purple-800: var(--ar-blue-800);
+  --color-purple-900: var(--ar-blue-900);
+  --color-purple-950: var(--ar-blue-950);
+
+  --color-fuchsia-300: var(--ar-blue-300);
+  --color-fuchsia-400: var(--ar-blue-400);
+  --color-fuchsia-500: var(--ar-blue-500);
+  --color-fuchsia-600: var(--ar-blue-600);
+
+  --color-pink-300: var(--ar-blue-300);
+  --color-pink-400: var(--ar-blue-400);
+  --color-pink-500: var(--ar-blue-500);
+  --color-pink-600: var(--ar-blue-600);
+
+  /* ---- Sekunder: biru langit Transformath (sky/cyan/teal) ---- */
+  --ar-sky-50: #eff8ff;
+  --ar-sky-100: #dbefff;
+  --ar-sky-200: #b5e0ff;
+  --ar-sky-300: #7fcbff;
+  --ar-sky-400: #42afff;
+  --ar-sky-500: #1a94f0;
+  --ar-sky-600: #0b78cf;
+  --ar-sky-700: #0a60a8;
+  --ar-sky-800: #0c4f88;
+  --ar-sky-900: #0e426f;
+  --ar-sky-950: #0a2a4a;
+
+  --color-sky-50: var(--ar-sky-50);
+  --color-sky-100: var(--ar-sky-100);
+  --color-sky-200: var(--ar-sky-200);
+  --color-sky-300: var(--ar-sky-300);
+  --color-sky-400: var(--ar-sky-400);
+  --color-sky-500: var(--ar-sky-500);
+  --color-sky-600: var(--ar-sky-600);
+  --color-sky-700: var(--ar-sky-700);
+  --color-sky-800: var(--ar-sky-800);
+  --color-sky-900: var(--ar-sky-900);
+  --color-sky-950: var(--ar-sky-950);
+
+  --color-cyan-50: var(--ar-sky-50);
+  --color-cyan-100: var(--ar-sky-100);
+  --color-cyan-200: var(--ar-sky-200);
+  --color-cyan-300: var(--ar-sky-300);
+  --color-cyan-400: var(--ar-sky-400);
+  --color-cyan-500: var(--ar-sky-500);
+  --color-cyan-600: var(--ar-sky-600);
+  --color-cyan-700: var(--ar-sky-700);
+  --color-cyan-800: var(--ar-sky-800);
+  --color-cyan-900: var(--ar-sky-900);
+  --color-cyan-950: var(--ar-sky-950);
+
+  --color-teal-50: var(--ar-sky-50);
+  --color-teal-100: var(--ar-sky-100);
+  --color-teal-200: var(--ar-sky-200);
+  --color-teal-300: var(--ar-sky-300);
+  --color-teal-400: var(--ar-sky-400);
+  --color-teal-500: var(--ar-sky-500);
+  --color-teal-600: var(--ar-sky-600);
+  --color-teal-700: var(--ar-sky-700);
+  --color-teal-800: var(--ar-sky-800);
+  --color-teal-900: var(--ar-sky-900);
+  --color-teal-950: var(--ar-sky-950);
+
+  /* ---- Aksen: kuning/oranye Transformath (yellow/amber/orange) ---- */
+  --ar-amber-50: #fffaeb;
+  --ar-amber-100: #fff1c6;
+  --ar-amber-200: #ffe38a;
+  --ar-amber-300: #ffd24d;
+  --ar-amber-400: #ffc233;
+  --ar-amber-500: #f5a623;
+  --ar-amber-600: #db8512;
+  --ar-amber-700: #b66310;
+  --ar-amber-800: #934d14;
+  --ar-amber-900: #793f14;
+  --ar-amber-950: #462006;
+
+  --color-yellow-50: var(--ar-amber-50);
+  --color-yellow-100: var(--ar-amber-100);
+  --color-yellow-200: var(--ar-amber-200);
+  --color-yellow-300: var(--ar-amber-300);
+  --color-yellow-400: var(--ar-amber-400);
+  --color-yellow-500: var(--ar-amber-500);
+  --color-yellow-600: var(--ar-amber-600);
+  --color-yellow-700: var(--ar-amber-700);
+  --color-yellow-800: var(--ar-amber-800);
+  --color-yellow-900: var(--ar-amber-900);
+
+  --color-amber-50: var(--ar-amber-50);
+  --color-amber-100: var(--ar-amber-100);
+  --color-amber-200: var(--ar-amber-200);
+  --color-amber-300: var(--ar-amber-300);
+  --color-amber-400: var(--ar-amber-400);
+  --color-amber-500: var(--ar-amber-500);
+  --color-amber-600: var(--ar-amber-600);
+  --color-amber-700: var(--ar-amber-700);
+  --color-amber-800: var(--ar-amber-800);
+  --color-amber-900: var(--ar-amber-900);
+  --color-amber-950: var(--ar-amber-950);
+
+  --color-orange-50: var(--ar-amber-50);
+  --color-orange-100: var(--ar-amber-100);
+  --color-orange-200: var(--ar-amber-200);
+  --color-orange-300: var(--ar-amber-300);
+  --color-orange-400: #ffae3d;
+  --color-orange-500: #f59a1b;
+  --color-orange-600: #e07f0b;
+  --color-orange-700: #b9620b;
+  --color-orange-800: var(--ar-amber-800);
+  --color-orange-900: var(--ar-amber-900);
+  --color-orange-950: var(--ar-amber-950);
+
+  /* ---- Netral: abu kebiruan Transformath (slate/gray/zinc/neutral/stone) ---- */
+  --ar-slate-50: #f5f8fd;
+  --ar-slate-100: #eaf0f9;
+  --ar-slate-200: #d6e0ef;
+  --ar-slate-300: #b5c4dc;
+  --ar-slate-400: #8597b5;
+  --ar-slate-500: #5e7194;
+  --ar-slate-600: #475a7c;
+  --ar-slate-700: #2c3f6b;
+  --ar-slate-800: #1a2f5e;
+  --ar-slate-900: #0f2350;
+  --ar-slate-950: #08173a;
+
+  --color-slate-50: var(--ar-slate-50);
+  --color-slate-100: var(--ar-slate-100);
+  --color-slate-200: var(--ar-slate-200);
+  --color-slate-300: var(--ar-slate-300);
+  --color-slate-400: var(--ar-slate-400);
+  --color-slate-500: var(--ar-slate-500);
+  --color-slate-600: var(--ar-slate-600);
+  --color-slate-700: var(--ar-slate-700);
+  --color-slate-800: var(--ar-slate-800);
+  --color-slate-900: var(--ar-slate-900);
+  --color-slate-950: var(--ar-slate-950);
+
+  --color-gray-50: var(--ar-slate-50);
+  --color-gray-100: var(--ar-slate-100);
+  --color-gray-200: var(--ar-slate-200);
+  --color-gray-300: var(--ar-slate-300);
+  --color-gray-400: var(--ar-slate-400);
+  --color-gray-500: var(--ar-slate-500);
+  --color-gray-600: var(--ar-slate-600);
+  --color-gray-700: var(--ar-slate-700);
+  --color-gray-800: var(--ar-slate-800);
+  --color-gray-900: var(--ar-slate-900);
+  --color-gray-950: var(--ar-slate-950);
+
+  --color-zinc-100: var(--ar-slate-100);
+  --color-zinc-200: var(--ar-slate-200);
+  --color-zinc-300: var(--ar-slate-300);
+  --color-zinc-400: var(--ar-slate-400);
+  --color-zinc-500: var(--ar-slate-500);
+  --color-zinc-600: var(--ar-slate-600);
+  --color-zinc-700: var(--ar-slate-700);
+  --color-zinc-800: var(--ar-slate-800);
+  --color-zinc-900: var(--ar-slate-900);
+  --color-zinc-950: var(--ar-slate-950);
+
+  --color-neutral-100: var(--ar-slate-100);
+  --color-neutral-200: var(--ar-slate-200);
+  --color-neutral-300: var(--ar-slate-300);
+  --color-neutral-400: var(--ar-slate-400);
+  --color-neutral-500: var(--ar-slate-500);
+  --color-neutral-600: var(--ar-slate-600);
+  --color-neutral-700: var(--ar-slate-700);
+  --color-neutral-800: var(--ar-slate-800);
+  --color-neutral-900: var(--ar-slate-900);
+  --color-neutral-950: var(--ar-slate-950);
+
+  --color-stone-100: var(--ar-slate-100);
+  --color-stone-200: var(--ar-slate-200);
+  --color-stone-300: var(--ar-slate-300);
+  --color-stone-400: var(--ar-slate-400);
+  --color-stone-500: var(--ar-slate-500);
+  --color-stone-600: var(--ar-slate-600);
+  --color-stone-700: var(--ar-slate-700);
+  --color-stone-800: var(--ar-slate-800);
+  --color-stone-900: var(--ar-slate-900);
+  --color-stone-950: var(--ar-slate-950);
+
+  /* ---- Variabel kustom modul Translasi (Angular) ---- */
+  --color-jungle: var(--ar-navy);
+  --color-leaf: var(--ar-primary);
+  --color-earth: var(--ar-text);
+  --color-warning: var(--ar-accent-deep);
+  --color-sky: var(--ar-sky);
+  --color-card: #f2f7ff;
+
+  /* ---- Variabel kustom modul Dilatasi ---- */
+  --color-bg-dark: #061433;
+  --color-jungle-deep: #0a1f4d;
+  --color-accent-cyan: #4fb3ff;
+  --color-glass: rgba(10, 31, 77, 0.82);
+  --color-glass-border: rgba(79, 179, 255, 0.3);
+}
+
+/* Ikon Material dibundel di aplikasi (offline, tanpa Google Fonts) */
+@font-face {
+  font-family: "Material Icons";
+  font-style: normal;
+  font-weight: 400;
+  font-display: block;
+  src: url("./fonts/material-icons/material-icons.woff2") format("woff2");
+}
+.material-icons {
+  font-weight: normal;
+  font-style: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  display: inline-block;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: "liga";
+  font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------------------------------------------------------
+ * Tipografi & dasar
+ * ------------------------------------------------------------- */
+html,
+body,
+button,
+input,
+select,
+textarea {
+  font-family: var(--ar-font) !important;
+}
+
+/* Ikon Material di modul Translasi harus tetap memakai font ikon */
+.material-icons {
+  font-family: "Material Icons" !important;
+}
+
+body {
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+
+/* Fokus keyboard/aksesibilitas yang seragam */
+button:focus-visible,
+input:focus-visible,
+[role="button"]:focus-visible {
+  outline: 2px solid var(--ar-sky-400) !important;
+  outline-offset: 2px;
+}
+
+/* Slider (input range) memakai warna primer yang sama di semua modul */
+input[type="range"] {
+  accent-color: var(--ar-primary);
+}
+
+/* ---------------------------------------------------------------
+ * Perbaikan tata letak lintas modul
+ * ------------------------------------------------------------- */
+
+/* Gambar logo yang gagal dimuat tidak menampilkan ikon "rusak" */
+img[data-ar-broken="1"] {
+  visibility: hidden;
+}
+
+/* Dilatasi: tombol kamera & label petunjuk melayang di atas modal
+ * Panduan. Sembunyikan selama modal panduan/overlay terbuka. */
+body:has(.z-\[100\]) #ARButton,
+body:has(.z-\[100\]) button[title="Memulai AR..."] {
+  visibility: hidden !important;
+}
+
+/* Hindari teks tombol terpotong ke baris kedua secara acak */
+button {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* Scrollbar tipis & seragam di panel yang dapat digulir */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(21, 95, 214, 0.45) transparent;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(21, 95, 214, 0.45);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---------------------------------------------------------------
+ * Tombol "Sembunyikan Menu" (dipasang oleh ar-ui.js)
+ * ------------------------------------------------------------- */
+#ar-ui-toggle {
+  position: fixed;
+  right: 12px;
+  top: 46%;
+  z-index: 2147483000;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.55);
+  background: rgba(10, 50, 119, 0.88);
+  color: #fff;
+  font: 700 12px/1 var(--ar-font);
+  box-shadow: 0 6px 18px rgba(6, 32, 79, 0.35);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  cursor: pointer;
+  pointer-events: auto;
+  visibility: visible !important;
+}
+#ar-ui-toggle span { white-space: nowrap; }
+#ar-ui-toggle:active { transform: scale(0.94); }
+html.ar-hide-ui #ar-ui-toggle {
+  background: var(--ar-accent);
+  color: var(--ar-navy-deep);
+  border-color: rgba(255, 255, 255, 0.85);
+}
+
+/* Saat menu disembunyikan: semua elemen kecuali canvas 3D (dan elemen
+ * pembungkusnya) serta tombol toggle menjadi tak terlihat & tak bisa
+ * disentuh, sehingga sentuhan langsung mengenai objek AR. */
+html.ar-hide-ui body *:not(canvas):not(:has(canvas)):not(.ar-ui-keep):not(.ar-ui-keep *) {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+html.ar-hide-ui body :has(canvas) {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}

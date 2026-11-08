@@ -35,7 +35,7 @@ fun BottomModuleBar(
   val scrollState = rememberScrollState()
 
   Surface(
-    color = Color(0xFF1E293B),
+    color = Color(0xFF0F2350),
     tonalElevation = 8.dp,
     shadowElevation = 8.dp,
     modifier = Modifier

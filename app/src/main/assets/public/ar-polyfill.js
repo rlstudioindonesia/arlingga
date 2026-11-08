@@ -1090,6 +1090,181 @@
     return Promise.resolve();
   };
 
+
+  // --- 10. Penempatan objek 3D pada QR (mode "Ukuran QR" vs "Layar Penuh") ---
+  // Dipanggil oleh layar Pindai QR Android:
+  //   window.__arSetMarker(nx, ny, qrW, mode)
+  //     nx, ny : pusat QR (0..1) relatif terhadap layar
+  //     qrW    : lebar QR (0..1) relatif terhadap lebar layar
+  //     mode   : 'qr'   -> objek 3D diperkecil & dipindah tepat di atas QR,
+  //                       ukurannya mengikuti ukuran QR di layar
+  //              'full' -> tanpa QR, objek 3D tampil besar memenuhi layar
+  // Hanya elemen <canvas> 3D yang ditransformasi; panel soal tetap utuh.
+  var MARKER_CAL = {
+    // cy     = posisi vertikal (0..1) pusat objek utama saat modul di tengah
+    // floorY = titik lantai bawaan untuk mode AR Besar (di area yang tidak
+    //          tertutup panel soal modul)
+    bird: { cy: 0.60, fill: 1.0, floorY: 0.58 },
+    refleksi: { cy: 0.46, fill: 1.0, floorY: 0.40 },
+    rotasi: { cy: 0.42, fill: 1.0, floorY: 0.55 },
+    dilatasi: { cy: 0.62, fill: 1.0, floorY: 0.66 },
+    translasi: { cy: 0.52, fill: 1.0, floorY: 0.55 }
+  };
+  function currentModuleId() {
+    var m = /\/(bird|refleksi|translasi|rotasi|dilatasi)\//.exec((window.location.pathname || '').toLowerCase());
+    return m ? m[1] : 'bird';
+  }
+  function findMainCanvas() {
+    var best = null, bestArea = 0;
+    var list = document.querySelectorAll('canvas');
+    for (var i = 0; i < list.length; i++) {
+      var r = list[i].getBoundingClientRect();
+      var area = (list[i].offsetWidth || r.width) * (list[i].offsetHeight || r.height);
+      if (area > bestArea) { bestArea = area; best = list[i]; }
+    }
+    return best;
+  }
+  var markerState = { mode: null, centered: false, last: null };
+  function clearCanvasTransform(c) {
+    if (!c) return;
+    c.style.transform = '';
+    c.style.transformOrigin = '';
+    c.style.webkitMaskImage = '';
+    c.style.maskImage = '';
+    c.removeAttribute('data-ar-marker');
+  }
+  function applyMarker() {
+    var st = markerState.last;
+    if (!st) return;
+    var c = findMainCanvas();
+    if (!c) return;
+    // Transisi halus saat QR bergerak
+    c.style.transition = 'transform 0.22s ease-out';
+    c.style.willChange = 'transform';
+    var cal = MARKER_CAL[currentModuleId()] || MARKER_CAL.bird;
+    if (st.mode !== 'qr') {
+      // Mode AR Besar: objek berdiri di "titik lantai". Semakin tinggi titik
+      // di layar (semakin jauh di lantai), objek tampil sedikit lebih kecil
+      // agar perspektifnya sesuai lantai. Ketuk 2x di lantai untuk memindah.
+      var fw = c.offsetWidth || window.innerWidth;
+      var fh = c.offsetHeight || window.innerHeight;
+      var fl = markerState.floor || { x: 0.5, y: cal.floorY };
+      var fs = Math.max(0.6, Math.min(1.0, 0.6 + (fl.y - 0.3) * 1.0));
+      var fcx = fw / 2, fcy = fh * cal.cy;
+      c.style.webkitMaskImage = '';
+      c.style.maskImage = '';
+      c.style.transformOrigin = fcx.toFixed(1) + 'px ' + fcy.toFixed(1) + 'px';
+      c.style.transform = 'translate(' + (fl.x * window.innerWidth - fcx).toFixed(1) + 'px,' +
+        (fl.y * window.innerHeight - fcy).toFixed(1) + 'px) scale(' + fs.toFixed(4) + ')';
+      c.setAttribute('data-ar-marker', 'full');
+      return;
+    }
+    var W = c.offsetWidth || window.innerWidth;
+    var H = c.offsetHeight || window.innerHeight;
+    var qrW = (typeof st.qrW === 'number' && st.qrW > 0) ? st.qrW : 0.35;
+    var scale = Math.max(0.12, Math.min(1.0, qrW / cal.fill));
+    var cx = W / 2;
+    var cy = H * cal.cy;
+    var tx = st.nx * window.innerWidth - cx;
+    var ty = st.ny * window.innerHeight - cy;
+    c.style.transformOrigin = cx.toFixed(1) + 'px ' + cy.toFixed(1) + 'px';
+    c.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + scale.toFixed(4) + ')';
+    // Batasi area tampil menjadi "pijakan" bulat seukuran QR (tepi lembut),
+    // sehingga lantai/grid tak terbatas tidak membentuk kotak tajam.
+    var r0 = (W * 0.46).toFixed(1), r1 = (W * 0.56).toFixed(1);
+    var mask = 'radial-gradient(circle at ' + cx.toFixed(1) + 'px ' + cy.toFixed(1) + 'px, #000 0px, #000 ' + r0 + 'px, transparent ' + r1 + 'px)';
+    c.style.webkitMaskImage = mask;
+    c.style.maskImage = mask;
+    c.setAttribute('data-ar-marker', 'qr');
+  }
+  window.__arSetMarker = function(nx, ny, qrW, mode) {
+    try {
+      mode = mode === 'full' ? 'full' : 'qr';
+      if (!window.__arCameraActive && window.__openARCamera) window.__openARCamera(true);
+      // Masukkan modul ke kondisi AR dengan objek di tengah & skala 1;
+      // posisi/ukuran di layar diatur oleh transformasi canvas di bawah.
+      if (!markerState.centered || markerState.mode !== mode) {
+        if (typeof window.__setQRMarkerPose === 'function') {
+          window.__setQRMarkerPose(0.5, 0.46, 1);
+          markerState.centered = true;
+        }
+      }
+      markerState.mode = mode;
+      markerState.last = {
+        nx: typeof nx === 'number' ? nx : 0.5,
+        ny: typeof ny === 'number' ? ny : 0.5,
+        qrW: qrW,
+        mode: mode
+      };
+      document.documentElement.setAttribute('data-ar-marker-mode', mode);
+      applyMarker();
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+  // Ketuk 2x pada objek/lantai (canvas) di mode AR Besar = pindahkan titik lantai
+  var lastTap = null;
+  document.addEventListener('pointerup', function(ev) {
+    try {
+      if (!markerState.last || markerState.last.mode !== 'full') return;
+      if (!ev.target || ev.target.tagName !== 'CANVAS') return;
+      var now = Date.now();
+      if (lastTap && now - lastTap.t < 350 && Math.abs(ev.clientX - lastTap.x) < 40 && Math.abs(ev.clientY - lastTap.y) < 40) {
+        markerState.floor = {
+          x: Math.max(0.12, Math.min(0.88, ev.clientX / window.innerWidth)),
+          y: Math.max(0.3, Math.min(0.85, ev.clientY / window.innerHeight))
+        };
+        lastTap = null;
+        applyMarker();
+        return;
+      }
+      lastTap = { t: now, x: ev.clientX, y: ev.clientY };
+    } catch (e) {}
+  }, true);
+  window.__arResetFloorPoint = function() { markerState.floor = null; applyMarker(); };
+  window.addEventListener('resize', function() { try { applyMarker(); } catch (e) {} });
+  // Canvas bisa dibuat ulang oleh modul (mis. ganti level); terapkan ulang.
+  setInterval(function() {
+    if (!markerState.last) return;
+    var c = findMainCanvas();
+    if (c && !c.getAttribute('data-ar-marker')) applyMarker();
+    if (!markerState.centered && typeof window.__setQRMarkerPose === 'function') {
+      window.__setQRMarkerPose(0.5, 0.46, 1);
+      markerState.centered = true;
+    }
+  }, 500);
+
+
+  // --- 11. Riwayat Pengerjaan (offline) ---
+  // Modul memanggil window.__arRecord({...}) setiap siswa memeriksa jawaban.
+  // Data diteruskan ke aplikasi Android (AndroidBridge.recordProgress) dan
+  // disimpan di perangkat. Tidak ada data yang dikirim ke server mana pun.
+  window.__arRecord = function(rec) {
+    try {
+      rec = rec || {};
+      if (!rec.module) rec.module = currentModuleId();
+      rec.timestamp = Date.now();
+      rec.mode = markerState.last
+        ? (markerState.last.mode === 'qr' ? 'qr' : 'ar-besar')
+        : (window.__arCameraActive ? 'kamera' : '3d');
+      var json = JSON.stringify(rec);
+      if (window.AndroidBridge && typeof window.AndroidBridge.recordProgress === 'function') {
+        window.AndroidBridge.recordProgress(json);
+        return true;
+      }
+      // Cadangan (mis. dibuka di peramban): simpan di penyimpanan lokal halaman
+      var key = '__transformath_history';
+      var list = [];
+      try { list = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e2) {}
+      list.push(rec);
+      localStorage.setItem(key, JSON.stringify(list.slice(-300)));
+      return true;
+    } catch (e) {
+      return false;
+    }
+  };
+
   // --- 9. Install navigator.xr System ---
   var xrSystem = new SimpleEventTarget();
   xrSystem.isSessionSupported = function(mode) {
@@ -1107,9 +1282,9 @@
     window.__activeXRSession = session;
     return session;
   };
-  xrSystem.offerSession = function(mode, options) {
-    return Promise.resolve(null);
-  };
+  // offerSession sengaja TIDAK didefinisikan: @react-three/xr memanggil
+  // offerSession() lalu membaca properti dari hasilnya; mengembalikan null
+  // membuat modul Refleksi crash ("supportedFrameRates of null").
 
   try {
     Object.defineProperty(navigator, 'xr', {

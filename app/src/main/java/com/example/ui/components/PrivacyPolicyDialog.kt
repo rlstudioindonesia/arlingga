@@ -68,7 +68,7 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
           Icon(
             imageVector = Icons.Default.Shield,
             contentDescription = "Ikon Keamanan",
-            tint = Color(0xFF38BDF8),
+            tint = Color(0xFF42AFFF),
             modifier = Modifier.size(24.dp)
           )
         }
@@ -81,7 +81,7 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
             color = Color.White
           )
           Text(
-            text = "Transformath • Perlindungan & Transparansi",
+            text = "Siswa SMP 13+ • Didampingi Guru & Orang Tua",
             fontSize = 11.sp,
             color = Color(0xFF94A3B8)
           )
@@ -96,19 +96,19 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
           .verticalScroll(scrollState)
       ) {
         Text(
-          text = "Transformath berkomitmen penuh untuk menjaga privasi dan keamanan pengguna, khususnya pelajar, pendidik, dan anak-anak. Dokumen ini menjelaskan bagaimana aplikasi beroperasi.",
+          text = "Transformath adalah media belajar AR Matematika untuk siswa SMP. Kami menjaga privasi siswa dan menjelaskan secara terbuka data apa saja yang digunakan aplikasi.",
           fontSize = 12.sp,
-          color = Color(0xFFCBD5E1),
+          color = Color(0xFFD6E0EF),
           lineHeight = 17.sp
         )
 
         Spacer(modifier = Modifier.height(14.dp))
 
         PrivacySectionItem(
-          icon = Icons.Default.CameraAlt,
-          iconTint = Color(0xFF38BDF8),
-          title = "1. Akses & Pemrosesan Kamera (AR)",
-          description = "• Izin CAMERA hanya digunakan untuk menampilkan feed dunia nyata sebagai latar objek 3D matematika dan mendeteksi permukaan/marker.\n• Seluruh pemrosesan citra kamera berlangsung secara langsung di perangkat (on-device realtime).\n• Kami TIDAK PERNAH merekam, menyimpan, menyiarkan, atau mengunggah rekaman kamera ke server eksternal apa pun."
+          icon = Icons.Default.School,
+          iconTint = Color(0xFFFFC233),
+          title = "1. Untuk Siswa SMP (13+) dengan Pendampingan",
+          description = "• Transformath ditujukan untuk siswa SMP berusia 13 tahun ke atas.\n• Digunakan dengan pendampingan guru di sekolah dan orang tua/wali di rumah saat mengerjakan latihan.\n• Siswa di bawah 13 tahun hanya boleh menggunakan dengan izin dan pendampingan langsung orang tua/wali atau guru."
         )
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -116,35 +116,44 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
         PrivacySectionItem(
           icon = Icons.Default.Lock,
           iconTint = Color(0xFF34D399),
-          title = "2. Data Pribadi Pengguna",
-          description = "• Transformath TIDAK MENGUMPULKAN data pribadi pengguna (seperti nama lengkap, nomor telepon, kontak, atau lokasi geografis presisi).\n• Aplikasi dapat digunakan sepenuhnya tanpa pendaftaran akun atau proses login eksternal."
+          title = "2. Tanpa Akun & Tanpa Data Pribadi",
+          description = "• Tidak ada pendaftaran atau login.\n• Kami TIDAK mengumpulkan nama, sekolah, email, nomor telepon, foto, lokasi GPS, kontak, maupun ID iklan."
         )
 
         Spacer(modifier = Modifier.height(10.dp))
 
         PrivacySectionItem(
-          icon = Icons.Default.School,
-          iconTint = Color(0xFFFBBF24),
-          title = "3. Standar Ramah Pelajar & Anak",
-          description = "• Dirancang khusus untuk pembelajaran matematika SMP dan umum.\n• 100% BEBAS IKLAN komersial (Ad-Free).\n• Tidak ada pelacak analitik pihak ketiga yang memprofilkan aktivitas pengguna."
+          icon = Icons.Default.CameraAlt,
+          iconTint = Color(0xFF42AFFF),
+          title = "3. Kamera & Pemindaian QR",
+          description = "• Kamera hanya untuk menampilkan AR dan memindai QR modul.\n• Semua diproses langsung di perangkat: tidak direkam, tidak disimpan, tidak diunggah.\n• Pindai dari Galeri hanya membaca satu gambar yang Anda pilih, lalu tidak disimpan."
         )
 
         Spacer(modifier = Modifier.height(10.dp))
 
         PrivacySectionItem(
           icon = Icons.Default.Security,
-          iconTint = Color(0xFFA78BFA),
-          title = "4. Penyimpanan Lokal di Perangkat",
-          description = "• Pengaturan tampilan dan progres pembelajaran hanya disimpan pada penyimpanan lokal perangkat Anda.\n• Data dapat dibersihkan kapan saja oleh pengguna melalui menu pengaturan aplikasi di sistem Android."
+          iconTint = Color(0xFF8ABAFF),
+          title = "4. Offline & Riwayat Pengerjaan",
+          description = "• Aplikasi berjalan sepenuhnya OFFLINE: tidak ada database online, server, atau akun.\n• Semua permintaan internet dari modul AR diblokir, jadi tidak ada data yang keluar dari HP.\n• Riwayat pengerjaan (modul, level, benar/salah, skor, waktu) hanya disimpan di HP dan bisa dihapus di menu Riwayat Pengerjaan."
+        )
+
+        Spacer(modifier = Modifier.height(10.dp))
+
+        PrivacySectionItem(
+          icon = Icons.Default.School,
+          iconTint = Color(0xFFFFC233),
+          title = "5. Peran Guru & Orang Tua/Wali",
+          description = "• Dampingi saat memberi izin kamera.\n• Pastikan area AR aman (lantai/meja lapang, jauh dari tangga atau jalan).\n• Atur waktu layar, diskusikan soal, dan pantau kemajuan lewat menu Riwayat Pengerjaan."
         )
 
         Spacer(modifier = Modifier.height(10.dp))
 
         PrivacySectionItem(
           icon = Icons.Default.Email,
-          iconTint = Color(0xFFF472B6),
-          title = "5. Kontak Pengembang",
-          description = "Jika Anda memiliki pertanyaan seputar kebijakan privasi Transformath, silakan hubungi tim pengembang via email:\nlinggadhani79@gmail.com"
+          iconTint = Color(0xFF42AFFF),
+          title = "6. Hak Anda & Kontak",
+          description = "• Cabut izin kamera atau hapus riwayat/data lokal kapan saja lewat menu Riwayat atau Pengaturan Android, atau uninstal aplikasi.\n• Pertanyaan privasi via email:\nlinggadhani79@gmail.com"
         )
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -153,11 +162,11 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
           modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFF0F172A))
+            .background(Color(0xFF06204F))
             .padding(8.dp)
         ) {
           Text(
-            text = "Versi: 3.0 • Tanggal Efektif: November 2026\nSesuai Pedoman Kebijakan Google Play Store",
+            text = "Versi 4.0 • Berlaku sejak 8 November 2026\nKebijakan lengkap tersedia di menu Kebijakan Privasi Beranda",
             fontSize = 10.sp,
             color = Color(0xFF94A3B8),
             lineHeight = 14.sp
@@ -168,13 +177,13 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
     confirmButton = {
       Button(
         onClick = onDismiss,
-        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF38BDF8)),
+        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF42AFFF)),
         modifier = Modifier.testTag("btn_close_privacy_policy")
       ) {
-        Text("Tutup", color = Color(0xFF0F172A), fontWeight = FontWeight.Bold)
+        Text("Tutup", color = Color(0xFF06204F), fontWeight = FontWeight.Bold)
       }
     },
-    containerColor = Color(0xFF1E293B)
+    containerColor = Color(0xFF0F2350)
   )
 }
 
