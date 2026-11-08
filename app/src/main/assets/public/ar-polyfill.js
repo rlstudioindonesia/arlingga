@@ -1273,6 +1273,15 @@
     }
     c.style.transformOrigin = '0px 0px';
     c.style.transform = parts.trim();
+    // Layar kecil (kanvas dikecilkan agar muat di atas panel, kamera mati):
+    // tepi kanvas dibuat memudar ke latar halaman agar tidak tampak "kotak".
+    var fade = !window.__arCameraActive && b && b.s < 0.985;
+    var mk = fade ? 'linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,transparent,#000 9%,#000 91%,transparent)' : '';
+    if (c.__arMask !== mk) {
+      c.__arMask = mk;
+      c.style.webkitMaskImage = mk; c.style.maskImage = mk;
+      c.style.webkitMaskComposite = fade ? 'source-in' : ''; c.style.maskComposite = fade ? 'intersect' : '';
+    }
   }
   function commitAll() { var c = findMainCanvas(); if (c) commit(c); }
   // Penghalusan berbasis waktu (konstanta ~40 ms) agar hasilnya sama di HP cepat
@@ -1768,7 +1777,7 @@
     flatCfg: { dilatasi: { x: 2.5, y: -2.5, r: 17 }, refleksi: { x: 0, y: -0.5, r: 16.5 }, bird: { x: 0, y: 0, r: 17 } },
     ref: null, rootInv: null, rootUp: null, rootScale: 1, ground: {
     bird: [0x8b5a2b], dilatasi: [0x7a5a3a], rotasi: [0x7d5d3d], translasi: [0x8a6240],
-    refleksi: [0x6c9a46, 0x7f9a4e, 0x94905a]
+    refleksi: [0x6c9a46, 0x7f9a4e, 0x94905a, 0xa7875c]
   } };
   window.__arGrassDebug = function() { return { ready: GRASS.ready, tex: !!GRASS.Tex, plane: !!GRASS.Plane, flat: GRASS.flat, n: GRASS.n, mod: currentModuleId() }; };
   function grassColorMatch(m, list) {

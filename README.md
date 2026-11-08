@@ -99,3 +99,16 @@ Kebijakan privasi tersedia di dalam aplikasi (menu Beranda) dan di
   atau dikirim ke mana pun.
 - Aplikasi tidak mengumpulkan data pribadi.
 - Riwayat nilai tersimpan lokal dan bisa dihapus dari aplikasi.
+
+### Kebijakan privasi online (GitHub Pages)
+
+Salinan kebijakan privasi untuk ditautkan di Google Play ada di folder
+[`docs/`](docs/). Untuk mengonlinekannya, buka **Settings → Pages** lalu atur
+**Source: Deploy from a branch**, **Branch: `main`**, folder **`/docs`**.
+Alamatnya menjadi `https://<pemilik>.github.io/<repo>/`.
+
+Untuk repo private, GitHub Pages membutuhkan paket GitHub Pro/Team. Tanpa paket
+itu, buat repo **public** terpisah yang hanya berisi isi folder `docs/`.
+Setiap kali kebijakan diubah, salin juga
+`app/src/main/assets/public/privacy-policy.html` ke `docs/index.html` dan
+`docs/privacy-policy.html`.

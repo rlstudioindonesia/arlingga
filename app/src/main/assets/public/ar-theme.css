@@ -456,8 +456,17 @@ html.ar-hide-ui body :has(canvas) {
   -webkit-backdrop-filter: blur(5px) !important;
   backdrop-filter: blur(5px) !important;
   padding: 16px !important;
+  padding-top: calc(var(--ar-head-h, 0px) + 10px) !important;
   align-items: center !important;
   justify-content: center !important;
+}
+/* Pop-up panjang (mis. panduan awal Dilatasi) di layar kecil: muat di bawah
+   header dan bisa digulir, sehingga judul & tombol utama tetap terjangkau. */
+.ar-pop-ov > .ar-pop {
+  max-height: calc(100dvh - var(--ar-head-h, 0px) - 26px) !important;
+  overflow-y: auto !important;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
 }
 
 .ar-pop {
@@ -963,3 +972,20 @@ html[data-ar-module="refleksi"]:not([data-ar-cam="1"]) [class*="h-screen"][class
 @keyframes ar-core-pulse { 0%, 100% { transform: scale(0.9); opacity: .7; } 50% { transform: scale(1.05); opacity: 1; } }
 /* Saat ARCore aktif, panel tetap tampil; lapisan 3D tidak digeser (kamera nyata) */
 html[data-arcore="1"] canvas { transform: none !important; }
+
+/* Target sentuh minimum (jari siswa): tombol di panel soal & baris header
+   tidak lebih kecil dari ~32 px. Tombol −/+ sempit (Translasi) dilebarkan. */
+.ar-panel button:not([data-ar-btn="close"]) { min-height: 32px !important; }
+.ar-panel button:not([data-ar-btn="close"]):is(:has(> span:only-child), :not(:has(*))) { min-width: 32px !important; }
+#ar-head .ar-head-action,
+#ar-head .ar-head-bar button { min-height: 30px !important; }
+/* Koordinat: kotak Target/Posisi tidak terpotong menjadi dua baris berantakan */
+html[data-ar-module="bird"] .ar-panel [class*="font-mono"][class*="justify-between"] {
+  flex-wrap: wrap !important; row-gap: 2px !important; column-gap: 10px !important;
+}
+html[data-ar-module="bird"] .ar-panel [class*="font-mono"][class*="justify-between"] > div { white-space: nowrap !important; }
+/* Dilatasi: judul panduan awal tidak tertimpa tombol tutup (X) di layar kecil */
+html[data-ar-module="dilatasi"] .ar-pop :is(h1, h2, h3) {
+  white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
+  padding-right: 44px !important; line-height: 1.25 !important;
+}

@@ -124,6 +124,15 @@ Catatan per modul:
     `glb_load.py`. Dependensi: `pip install pymeshlab` dan apt
     `libopengl0 libglu1-mesa`.
   - Untuk palem: `palm_split.py`.
+  - Model yang detailnya berupa geometri (mis. tembok bata Refleksi) **jangan**
+    di-decimate, karena batanya pecah. Panggang tampilannya ke balok
+    bertekstur: render 5 sisi dengan `tools/mesh-optimizer/bake_views.html`,
+    lalu jalankan `bake_box_wall.py DIR OUT.glb W H D` dengan ukuran sama
+    seperti model lama.
+- Skala relatif antar-aset: hewan/manusia sekitar 1 satuan, rumah sekitar 2×,
+  palem sekitar 1,5× rumah, semak setinggi lutut. Kisi koordinat semua modul
+  berwarna kuning `#ffe14d` (`VIVID_GRIDS`; di Koordinat ada garis tiap 5
+  satuan berwarna jingga).
 - Rig dan animasi buatan sendiri ada di `tools/wolf-rig` (serigala berlari),
   `tools/rig/bird_rig.py` (kepak sayap), `tools/rig/human_rig.py`
   (supervisor) dan `tools/rig/elephant_rig.py` (gajah: kepala, telinga,
@@ -204,3 +213,15 @@ unicode-font-resolver v1.0.1.
   pastikan commit terakhir ada di `main` dengan
   `git merge-base --is-ancestor`.
 - Setelah merge, mulai pekerjaan baru dari `origin/main`.
+
+## Kebijakan privasi
+
+- Sumber utama: `app/src/main/assets/public/privacy-policy.html`.
+  `privacy_policy.html` harus identik dengannya.
+- Ringkasan native ada di `ui/components/PrivacyPolicyDialog.kt`; nomor versi
+  harus sama dengan halaman HTML.
+- `docs/index.html` dan `docs/privacy-policy.html` adalah salinan untuk GitHub
+  Pages. Setiap kali kebijakan berubah, salin ulang ke `docs/`.
+- Kebijakan wajib menyebut ARCore (Google Play Services for AR) dan Kebijakan
+  Privasi Google.
+
