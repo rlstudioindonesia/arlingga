@@ -775,7 +775,7 @@ DILATASI_HELPERS = (
     's.mx&&s.mx.update(d);if(!g.current)return;s.th=(s.th==null?t:s.th)+(mv?d*sp:0);'
     'const th=s.th,x=c[0]+Math.cos(th)*R0*e,z=c[2]+Math.sin(th)*R0*e;'
     'g.current.position.set(x,A4(x,z),z);g.current.rotation.y=sp>0?-th:Math.PI-th});'
-    'return O.jsxDEV("group",{ref:g,name:"arDeco",position:c,scale:[e,e,e],children:O.jsxDEV("group",{ref:inner,scale:k},void 0,!1,void 0,this)},void 0,!1,void 0,this)}'
+    'return O.jsxDEV("group",{ref:g,name:"arDeco",position:c,scale:[e,e,e],visible:c[2]<=8,children:O.jsxDEV("group",{ref:inner,scale:k},void 0,!1,void 0,this)},void 0,!1,void 0,this)}'
     # model statis (semak/rumput); rumput disembunyikan saat kamera AR
     'function __arDilModel({url:u,position:c,scale:e=1,ro:ro=0,grass:gr}){'
     'const g=qe.useRef(null);'
@@ -792,7 +792,7 @@ DILATASI_HELPERS = (
     '.catch(err=>console.warn("Palm.glb gagal dimuat",err));'
     'return()=>{dead=!0;try{inst&&g.current&&g.current.remove(inst)}catch(err){}}},[]);'
     'const h=Math.abs(Math.sin((c[0]+1)*12.9898+(c[2]+1)*78.233))*1e4%1;'
-    'return O.jsxDEV("group",{ref:g,name:"arDeco",position:c,rotation:[0,h*Math.PI*2,0],scale:4.6*e*(.85+h*.3)},void 0,!1,void 0,this)}'
+    'return O.jsxDEV("group",{ref:g,name:"arDeco",position:c,rotation:[0,h*Math.PI*2,0],scale:4.6*e*(.85+h*.3),visible:c[2]<=8},void 0,!1,void 0,this)}'
 )
 DILATASI_FOREST = [
     # nama komponen, tanda tangan, isi baru
@@ -923,6 +923,10 @@ TRANSLASI_PATCHES += [
      "this.loadModels();{/*ar-bush*/let _b=new Yt;this.gameBoard.add(_b);" + TRANSLASI_GLB_HELPER +
      "for(let i=0;i<7;i++){const a=Math.PI*(.95+i*.185),r=.262;window.__arGlb(dm,\"../rotasi/Bush.glb\").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.034);c.position.set(Math.cos(a)*r,0,Math.sin(a)*r);c.rotation.y=i*1.7;_b.add(c)}).catch(()=>{})}}"
      "for(let h=0;h<12;h++){let p=this.createTree(h%3)"),
+    # tanpa reruntuhan rumah di depan papan (tampilan lebih bersih)
+    ("for(let h=0;h<12;h++){let p=this.createRuinedHouse(h%3),y=.075;", "for(let h=0;h<0;h++){let p=this.createRuinedHouse(h%3),y=.075;"),
+    # jawaban salah: yang roboh pohon terdekat (rumah sudah tidak ada)
+    ("v=Math.hypot(m-this.houseMesh.position.x,g-this.houseMesh.position.z);v<y&&(y=v,p=this.houseMesh)", "v=1/0"),
     # palem lebih besar -> cincin pohon sedikit menjauh agar tajuk tidak menutupi kisi
     ("_r=_t?h+.014:(f+.03)", "_r=_t?h+.05:(f+.03)"),
     # skala seimbang: semak ~0,9 kotak (dulu 1,9 kotak, lebih tinggi dari rumah);
@@ -932,12 +936,18 @@ TRANSLASI_PATCHES += [
 ]
 TRANSLASI_TREE = ('createTree(e=0){/*ar-palm*/let t=new Yt;' + TRANSLASI_GLB_HELPER +
     'window.__arGlb(dm,"../rotasi/Palm.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.62);t.add(c)}).catch(()=>{});return t}')
-TRANSLASI_HOUSE = ('createHouse(){/*ar-cottage*/let e=new Yt;' + TRANSLASI_GLB_HELPER +
-    'window.__arGlb(dm,"../rotasi/Cottage.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.55);e.add(c)}).catch(()=>{});return e}')
+# Rumah merah & reruntuhan dihapus (hanya kandang ayam yang tampil): grup kosong
+TRANSLASI_HOUSE = 'createHouse(){/*ar-nohouse*/return new Yt}'
 
 # Anak ayam (Meshy "Fluffy Little Chick", 7.000 segitiga) menggantikan burung primitif
 TRANSLASI_BIRD = ('createBird(){/*ar-chick*/let e=new Yt;' + TRANSLASI_GLB_HELPER +
     'window.__arGlb(dm,"./Chick.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.044);e.add(c)}).catch(()=>{});return e}')
+
+# Tempat telur (sarang) -> kandang ayam "Cozy Wooden Stable" (translasi/Coop.glb,
+# 90 rb -> 12 rb segitiga). nestMesh diskalakan 0,2 oleh modul: kandang ~2,4 kotak
+# lebar & ~1,8 kotak tinggi (lebih tinggi dari anak ayam), pintu menghadap kamera.
+TRANSLASI_NEST = ('createNest(){/*ar-coop*/let e=new Yt;' + TRANSLASI_GLB_HELPER +
+    'window.__arGlb(dm,"./Coop.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.15);e.add(c)}).catch(()=>{});return e}')
 
 
 def _replace_method(js, sig, new):
@@ -966,7 +976,7 @@ def patch_translasi_scene() -> None:
         for old, new in TRANSLASI_PATCHES:
             if old in js:
                 js = js.replace(old, new); changed = True
-        for sig, new in (("createTree(e=0){", TRANSLASI_TREE), ("createHouse(){", TRANSLASI_HOUSE), ("createBird(){", TRANSLASI_BIRD)):
+        for sig, new in (("createTree(e=0){", TRANSLASI_TREE), ("createHouse(){", TRANSLASI_HOUSE), ("createBird(){", TRANSLASI_BIRD), ("createNest(){", TRANSLASI_NEST)):
             js, ch = _replace_method(js, sig, new); changed |= ch
         if changed:
             with open(path, "w", encoding="utf-8") as fh:
