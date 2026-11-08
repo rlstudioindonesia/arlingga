@@ -1105,7 +1105,7 @@
     // floorY = titik lantai bawaan untuk mode AR Besar (di area yang tidak
     //          tertutup panel soal modul)
     bird: { cy: 0.60, fill: 1.0, floorY: 0.58 },
-    refleksi: { cy: 0.46, fill: 1.0, floorY: 0.40 },
+    refleksi: { cy: 0.36, fill: 1.0, floorY: 0.40 },
     rotasi: { cy: 0.42, fill: 1.0, floorY: 0.55 },
     dilatasi: { cy: 0.62, fill: 1.0, floorY: 0.66 },
     translasi: { cy: 0.52, fill: 1.0, floorY: 0.55 }
@@ -1235,6 +1235,72 @@
     }
   }, 500);
 
+
+
+  // --- 10b. Mode normal: objek 3D selalu di area kosong (tidak tertutup soal) ---
+  // Mengukur ruang antara header seragam dan tepi atas panel soal di bawah,
+  // lalu menggeser (dan bila perlu mengecilkan) canvas 3D agar objek utama
+  // berada di tengah ruang kosong itu. Tidak berlaku di mode QR / AR Besar.
+  var FIT_CAL = {
+    // cy = pusat vertikal objek (pecahan tinggi layar) sebelum digeser
+    // h  = tinggi objek utama (pecahan tinggi layar)
+    bird: { cy: 0.48, h: 0.30 },
+    refleksi: { cy: 0.38, h: 0.30 },
+    rotasi: { cy: 0.43, h: 0.18 },
+    dilatasi: { cy: 0.47, h: 0.22 },
+    translasi: { cy: 0.52, h: 0.26 }
+  };
+  function isShown(el) {
+    if (!el) return false;
+    var cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) return false;
+    var r = el.getBoundingClientRect();
+    return r.width > 0 && r.height > 0;
+  }
+  function fitCanvasToFreeArea() {
+    if (markerState.last) return;
+    var c = findMainCanvas();
+    if (!c) return;
+    var cal = FIT_CAL[currentModuleId()];
+    if (!cal) return;
+    var W = window.innerWidth, H = window.innerHeight;
+    var top = 0;
+    var head = document.getElementById('ar-head');
+    if (head && isShown(head)) top = head.getBoundingClientRect().bottom;
+    var bottom = H;
+    var hideUi = document.documentElement.classList.contains('ar-hide-ui');
+    if (!hideUi) {
+      var panels = document.querySelectorAll('.ar-panel, .ar-pill');
+      for (var i = 0; i < panels.length; i++) {
+        var p = panels[i];
+        if (!isShown(p)) continue;
+        var r = p.getBoundingClientRect();
+        // Panel yang menempel di bagian bawah layar (panel soal / tombol jawaban)
+        if (r.top > H * 0.3 && r.bottom > H * 0.7 && r.width > W * 0.45) bottom = Math.min(bottom, r.top);
+      }
+      // Panel kecil di atas (mis. kartu cermin/misi) juga dihitung sebagai batas atas
+      for (var j = 0; j < panels.length; j++) {
+        var q = panels[j];
+        if (!isShown(q)) continue;
+        var rq = q.getBoundingClientRect();
+        if (rq.top < H * 0.35 && rq.bottom < H * 0.5 && rq.width > W * 0.45) top = Math.max(top, rq.bottom);
+      }
+    }
+    var freeH = Math.max(80, bottom - top - 16);
+    var freeCenter = top + 8 + freeH / 2;
+    var need = cal.h * H * 1.25;
+    var scale = Math.max(0.55, Math.min(1, freeH / need));
+    var cy = cal.cy * (c.offsetHeight || H);
+    var ty = freeCenter - cal.cy * H;
+    var t = 'translate(0px,' + ty.toFixed(1) + 'px) scale(' + scale.toFixed(3) + ')';
+    if (c.__arFitT !== t) {
+      c.__arFitT = t;
+      c.style.transition = 'transform 0.35s ease-out';
+      c.style.transformOrigin = ((c.offsetWidth || W) / 2).toFixed(1) + 'px ' + cy.toFixed(1) + 'px';
+      c.style.transform = t;
+    }
+  }
+  setInterval(function() { try { fitCanvasToFreeArea(); } catch (e) {} }, 400);
 
   // --- 11. Riwayat Pengerjaan (offline) ---
   // Modul memanggil window.__arRecord({...}) setiap siswa memeriksa jawaban.

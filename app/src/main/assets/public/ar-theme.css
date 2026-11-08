@@ -436,3 +436,377 @@ html.ar-hide-ui body :has(canvas) {
   border-color: transparent !important;
   box-shadow: none !important;
 }
+
+/* ---------------------------------------------------------------
+ * POP-UP SERAGAM (ditandai oleh ar-ui.js)
+ * .ar-pop-ov = latar modal, .ar-pop = kartu pop-up,
+ * data-ar-tone = info | success | danger,
+ * button[data-ar-btn] = primary | secondary | close
+ * ------------------------------------------------------------- */
+.ar-pop-ov {
+  background: rgba(6, 32, 79, 0.55) !important;
+  -webkit-backdrop-filter: blur(5px) !important;
+  backdrop-filter: blur(5px) !important;
+  padding: 16px !important;
+  align-items: center !important;
+  justify-content: center !important;
+}
+
+.ar-pop {
+  --pop-accent: var(--ar-primary);
+  position: relative;
+  background: #ffffff !important;
+  color: var(--ar-text) !important;
+  border: 1.5px solid #d6e0ef !important;
+  border-top: 6px solid var(--pop-accent) !important;
+  border-radius: 22px !important;
+  box-shadow: 0 18px 44px rgba(6, 32, 79, 0.28) !important;
+  padding: 18px !important;
+  width: 100%;
+  max-width: min(420px, 100%) !important;
+  transform: none !important;
+  text-shadow: none !important;
+  font-family: var(--ar-font) !important;
+}
+.ar-pop[data-ar-tone="success"] { --pop-accent: #16a34a; }
+.ar-pop[data-ar-tone="danger"]  { --pop-accent: #dc2626; }
+/* Kartu hasil di dalam panel (Koordinat) tidak perlu bayangan besar */
+.ar-pop:not(.ar-pop-ov > *) { box-shadow: 0 6px 18px rgba(6, 32, 79, 0.14) !important; }
+
+/* Judul pop-up */
+:is(.ar-pop, .ar-panel) :is(h1, h2, h3) {
+  color: var(--ar-navy) !important;
+  font-weight: 800 !important;
+  letter-spacing: 0 !important;
+  line-height: 1.25 !important;
+}
+.ar-pop[data-ar-tone="success"] :is(h1, h2, h3) { color: #15803d !important; }
+.ar-pop[data-ar-tone="danger"] :is(h1, h2, h3) { color: #b91c1c !important; }
+
+/* Sub-panel gelap di dalam pop-up (modul bertema gelap) -> panel terang */
+:is(.ar-pop, .ar-panel) :is([class*="bg-slate-7"], [class*="bg-slate-8"], [class*="bg-slate-9"],
+  [class*="bg-gray-8"], [class*="bg-gray-9"], [class*="bg-black"], [class*="bg-[#0a"],
+  [class*="bg-[#07"], [class*="bg-[#1"], [class*="bg-[var(--color-glass)]"],
+  [class*="bg-blue-9"], [class*="bg-blue-5/"], [class*="bg-emerald-9"], [class*="bg-red-9"]):not(button) {
+  background-color: #f2f7ff !important;
+  border-color: #d6e0ef !important;
+}
+
+/* Teks pucat (dirancang untuk latar gelap) -> warna terbaca di kartu putih */
+:is(.ar-pop, .ar-panel) :is([class*="text-white"], [class*="text-slate-1"], [class*="text-slate-2"],
+  [class*="text-slate-3"], [class*="text-slate-4"], [class*="text-gray-1"], [class*="text-gray-2"],
+  [class*="text-gray-3"], [class*="text-gray-4"]):not(button):not(button *) {
+  color: #2c3f6b !important;
+}
+:is(.ar-pop, .ar-panel) :is([class*="text-cyan-2"], [class*="text-cyan-3"], [class*="text-cyan-4"],
+  [class*="text-sky-3"], [class*="text-sky-4"], [class*="text-blue-3"], [class*="text-blue-4"],
+  [class*="text-[var(--color-accent-cyan)]"], [class*="text-indigo-3"], [class*="text-indigo-4"]):not(button) {
+  color: #0b5fbf !important;
+}
+:is(.ar-pop, .ar-panel) :is([class*="text-emerald-2"], [class*="text-emerald-3"], [class*="text-emerald-4"],
+  [class*="text-green-3"], [class*="text-green-4"], [class*="text-[var(--color-accent-green)]"]):not(button) {
+  color: #15803d !important;
+}
+:is(.ar-pop, .ar-panel) :is([class*="text-amber-3"], [class*="text-amber-4"], [class*="text-yellow-3"],
+  [class*="text-yellow-4"]):not(button) {
+  color: #b66310 !important;
+}
+:is(.ar-pop, .ar-panel) :is([class*="text-red-3"], [class*="text-red-4"], [class*="text-rose-3"],
+  [class*="text-rose-4"]):not(button) {
+  color: #dc2626 !important;
+}
+
+/* ---- Tombol di dalam pop-up: bentuk, ukuran, dan jarak seragam ---- */
+:is(.ar-pop, .ar-panel) button[data-ar-btn="primary"],
+:is(.ar-pop, .ar-panel) button[data-ar-btn="secondary"] {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  gap: 8px !important;
+  width: 100% !important;
+  min-height: 48px !important;
+  padding: 12px 18px !important;
+  margin-top: 12px !important;
+  border-radius: 14px !important;
+  font: 700 15px/1.2 var(--ar-font) !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  background-image: none !important;
+  transform: none !important;
+  transition: filter 0.15s ease, transform 0.1s ease !important;
+}
+:is(.ar-pop, .ar-panel) button[data-ar-btn="primary"] {
+  background-color: var(--ar-primary) !important;
+  color: #ffffff !important;
+  border: 0 !important;
+  box-shadow: 0 4px 0 var(--ar-blue-800) !important;
+}
+:is(.ar-pop, .ar-panel) button[data-ar-btn="secondary"] {
+  background-color: #eef5ff !important;
+  color: var(--ar-blue-700) !important;
+  border: 1.5px solid #b9d6ff !important;
+  box-shadow: none !important;
+}
+:is(.ar-pop, .ar-panel) button[data-ar-btn="primary"] *,
+:is(.ar-pop, .ar-panel) button[data-ar-btn="secondary"] * {
+  color: inherit !important;
+}
+:is(.ar-pop, .ar-panel) button[data-ar-btn]:active { transform: translateY(2px) !important; }
+:is(.ar-pop, .ar-panel) button[data-ar-btn="primary"]:active { box-shadow: 0 2px 0 var(--ar-blue-800) !important; }
+:is(.ar-pop, .ar-panel) button[data-ar-btn]:disabled { opacity: 0.5 !important; filter: grayscale(0.3); }
+
+/* Baris berisi beberapa tombol: berdampingan, lebar sama */
+:is(.ar-pop, .ar-panel) .ar-pop-actions {
+  display: flex !important;
+  flex-wrap: wrap !important;
+  gap: 10px !important;
+  width: 100% !important;
+}
+:is(.ar-pop, .ar-panel) .ar-pop-actions > button[data-ar-btn] {
+  flex: 1 1 140px !important;
+  width: auto !important;
+  margin-top: 12px !important;
+}
+
+/* Tombol tutup (ikon saja): lingkaran kecil seragam */
+:is(.ar-pop, .ar-panel) button[data-ar-btn="close"] {
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px !important;
+  border-radius: 999px !important;
+  background: #eef5ff !important;
+  color: var(--ar-navy) !important;
+  border: 1px solid #d6e0ef !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+}
+
+/* ---------------------------------------------------------------
+ * HEADER SERAGAM (gaya modul Translasi) — dipasang oleh ar-ui.js
+ * Baris utama: Kembali • logo • judul/subjudul • Mode AR • Panduan
+ * Baris kedua: chip status (skor/level/nyawa) • kontrol penting modul
+ * ------------------------------------------------------------- */
+[data-ar-hide="1"] {
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+[data-ar-hide="collapse"] { display: none !important; }
+
+#ar-head {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  padding-top: env(safe-area-inset-top, 0px);
+  background: var(--ar-primary);
+  color: #fff;
+  box-shadow: 0 4px 10px rgba(6, 32, 79, 0.25);
+  font-family: var(--ar-font);
+  pointer-events: auto;
+}
+#ar-head.is-marker { top: 66px; border-radius: 0 0 16px 16px; }
+#ar-head .ar-head-main {
+  height: 56px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 10px;
+}
+#ar-head .ar-head-icon {
+  width: 38px;
+  height: 38px;
+  flex: 0 0 38px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  cursor: pointer;
+}
+#ar-head .ar-head-logo {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 32px;
+  border-radius: 9px;
+  background: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  box-shadow: 0 1px 3px rgba(6, 32, 79, 0.3);
+}
+#ar-head .ar-head-text {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+#ar-head .ar-head-title {
+  font-size: 16px;
+  font-weight: 900;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  line-height: 1.15;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+#ar-head .ar-head-sub {
+  font-size: 10px;
+  font-weight: 500;
+  opacity: 0.9;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+/* Tombol Mode AR — sama di semua modul */
+#ar-head .ar-head-ar {
+  flex: 0 0 auto;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  background: #ffffff;
+  color: var(--ar-primary);
+  font: 800 12.5px/1 var(--ar-font);
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 2px 0 rgba(6, 32, 79, 0.25);
+}
+#ar-head .ar-head-ar.is-active {
+  background: var(--ar-accent);
+  border-color: var(--ar-accent);
+  color: var(--ar-navy-deep);
+}
+#ar-head .ar-head-icon:active, #ar-head .ar-head-ar:active { transform: scale(0.95); }
+/* Tanpa kontrol aplikasi (mis. dibuka di peramban / mode QR): tanpa Kembali & Panduan */
+#ar-head.no-app .ar-head-back,
+#ar-head.no-app .ar-head-help { display: none; }
+#ar-head.no-app .ar-head-main { padding-left: 12px; }
+/* Mode QR: kamera selalu aktif & kendali ada di layar pindai */
+#ar-head.is-marker .ar-head-ar { display: none; }
+
+#ar-head .ar-head-bar {
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 10px 0 12px;
+  background: rgba(6, 32, 79, 0.28);
+}
+#ar-head .ar-head-chips,
+#ar-head .ar-head-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+#ar-head .ar-head-chip {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+#ar-head .ar-head-action {
+  background: rgba(255, 255, 255, 0.18);
+  color: #fff;
+  border: 1px solid rgba(255, 255, 255, 0.4);
+  border-radius: 999px;
+  padding: 5px 12px;
+  font: 800 11.5px/1 var(--ar-font);
+  cursor: pointer;
+}
+#ar-head .ar-head-action.is-active {
+  background: var(--ar-accent);
+  color: var(--ar-navy-deep);
+  border-color: var(--ar-accent);
+}
+html.ar-hide-ui #ar-head { visibility: hidden !important; }
+
+/* ---- Panel utama modul (gaya panel Translasi) ---- */
+.ar-panel {
+  background: rgba(255, 255, 255, 0.96) !important;
+  color: var(--ar-text) !important;
+  border: 1px solid #d6e0ef !important;
+  border-top: 4px solid var(--ar-accent-deep) !important;
+  border-radius: 18px !important;
+  box-shadow: 0 12px 30px rgba(6, 32, 79, 0.22) !important;
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  font-family: var(--ar-font) !important;
+}
+/* Kartu kecil di dalam panel: latar terang lembut */
+.ar-panel :is([class*="bg-white/"], [class*="bg-gray-50"], [class*="bg-[#E0F7FA]"]):not(button) {
+  background-color: #f2f7ff !important;
+}
+/* Bilah tombol sudut Rotasi: kapsul terang */
+.ar-pill {
+  background: rgba(255, 255, 255, 0.96) !important;
+  border: 1px solid #d6e0ef !important;
+  box-shadow: 0 10px 26px rgba(6, 32, 79, 0.22) !important;
+}
+.ar-panel button[data-ar-btn="primary"],
+.ar-panel button[data-ar-btn="secondary"] { margin-top: 0 !important; }
+
+/* Tombol aksi di panel sedikit lebih ringkas agar panel tidak menutupi objek */
+.ar-panel button[data-ar-btn="primary"],
+.ar-panel button[data-ar-btn="secondary"] {
+  min-height: 44px !important;
+  padding: 10px 14px !important;
+  font-size: 14px !important;
+}
+.ar-panel button[data-ar-compact="1"] {
+  width: auto !important;
+  flex: 0 0 auto !important;
+}
+/* Tombol kecil bergaya gelap di dalam panel terang -> chip terang seragam */
+.ar-panel button:not([data-ar-btn]):is([class*="bg-slate-6"], [class*="bg-slate-7"], [class*="bg-slate-8"],
+  [class*="bg-slate-9"], [class*="bg-gray-7"], [class*="bg-gray-8"], [class*="bg-gray-9"], [class*="bg-black"]) {
+  background-color: #eef5ff !important;
+  color: var(--ar-blue-700) !important;
+  border: 1px solid #b9d6ff !important;
+}
+.ar-panel button:not([data-ar-btn]):is([class*="bg-slate-6"], [class*="bg-slate-7"], [class*="bg-slate-8"],
+  [class*="bg-slate-9"], [class*="bg-gray-7"], [class*="bg-gray-8"], [class*="bg-gray-9"], [class*="bg-black"]) * {
+  color: inherit !important;
+}
+
+/* ---- Panel kuis Dilatasi: kotak jawaban & keypad lebih besar dan rapi ---- */
+html[data-ar-module="dilatasi"] .ar-panel button[class*="h-6"] {
+  height: 36px !important;
+  font: 700 15px/1 var(--ar-font) !important;
+  border-radius: 10px !important;
+  background: #eef5ff !important;
+  color: var(--ar-text) !important;
+  border: 1px solid #d6e0ef !important;
+}
+html[data-ar-module="dilatasi"] .ar-panel button[class*="h-6"][class*="accent-green"] {
+  background: var(--ar-primary) !important;
+  color: #fff !important;
+  border-color: var(--ar-primary) !important;
+}
+html[data-ar-module="dilatasi"] .ar-panel button[class*="h-6"][class*="red"] {
+  background: #fee2e2 !important;
+  color: #b91c1c !important;
+  border-color: #fecaca !important;
+}
+html[data-ar-module="dilatasi"] .ar-panel [class*="h-5"][class*="cursor-pointer"] {
+  height: 30px !important;
+  font-size: 13px !important;
+  background: #ffffff !important;
+  border-radius: 8px !important;
+}
+html[data-ar-module="dilatasi"] .ar-panel [class*="h-5"][class*="cursor-pointer"] span { font-size: 11px !important; }
+html[data-ar-module="dilatasi"] .ar-panel .grid { gap: 6px !important; }
