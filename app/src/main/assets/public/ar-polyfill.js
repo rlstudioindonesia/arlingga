@@ -1773,7 +1773,7 @@
   // pencampurnya derau fbm berbasis posisi dunia di shader, jadi bercak tanah
   // berbeda-beda bentuk/ukurannya dan tidak berulang. Material tanah dikenali
   // dari warnanya per modul; ukuran ubin = 1/8 lebar tanah terkecil.
-  var GRASS = { img: null, earth: null, ready: false, Tex: null, n: 0, t: 0, tile: { dilatasi: 3.2 }, flat: null, Plane: null,
+  var GRASS = { img: null, earth: null, ready: false, Tex: null, n: 0, t: 0, tile: { dilatasi: 4 }, flat: null, Plane: null,
     flatCfg: { dilatasi: { x: 2.5, y: -2.5, r: 17 }, refleksi: { x: 0, y: -0.5, r: 16.5 }, bird: { x: 0, y: 0, r: 17 },
       // Translasi: petak tanah 30/96 = 0,31 > lebar papan; area rata dilebarkan agar segitiga
       // tanah di sekitar papan tidak ikut miring dan menutupi garis kisi
@@ -1811,7 +1811,7 @@
   // modul memperbesar/menggeser grupnya (zoom Koordinat).
   function grassMixShader(m, earthTex, tile) {
     var F = GRASS.flat || { x: 0, y: 0, r: 0 };
-    var u = { tArEarth: { value: earthTex }, uArPatch: { value: tile * 2.6 }, uArEarthRep: { value: 0.83 },
+    var u = { tArEarth: { value: earthTex }, uArPatch: { value: tile * 5.6 }, uArEarthRep: { value: 0.83 },
       uArFlat: { value: { x: F.x, y: F.y, z: F.r } }, uArHill: { value: { x: F.r * 0.3, y: F.r * 1.1 } },
       uArRoot: { value: GRASS.rootInv }, uArUp: { value: GRASS.rootUp } };
     m.userData.__arMixU = u;
@@ -1838,10 +1838,12 @@
           // tepi bercak tegas & bergerigi halus (rumput menjorok), tanah sedikit
           // lebih gelap di tepinya agar tampak berkedalaman
           ' float arR = arF(arP + 0.35 * vec2(arN(arP * 3.1), arN(arP * 3.1 + 5.2))) + 0.05 * (arN(arP * 15.0) - 0.5);\n' +
-          ' float arM = smoothstep(0.478, 0.502, arR);\n' +
+          ' float arM = smoothstep(0.508, 0.53, arR);\n' +
+          // variasi terang-gelap skala besar: pengulangan ubin rumput tidak terlihat
+          ' diffuseColor.rgb *= 0.86 + 0.24 * arN(vArW.xz / (uArPatch * 0.45) + vec2(7.1, 2.3));\n' +
           ' vec4 arE = texture2D(tArEarth, vMapUv * uArEarthRep + vec2(0.37, 0.11));\n' +
-          ' arE.rgb *= 0.74 + 0.26 * smoothstep(0.49, 0.57, arR);\n' +
-          ' diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.12 * smoothstep(0.43, 0.49, arR)), arE.rgb, arM);\n' +
+          ' arE.rgb *= 0.8 + 0.2 * smoothstep(0.52, 0.6, arR);\n' +
+          ' diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.1 * smoothstep(0.46, 0.52, arR)), arE.rgb, arM);\n' +
           '#endif');
     };
   }
@@ -1891,7 +1893,7 @@
     if (!found.length || !GRASS.Tex) { if (GRASS.applied) GRASS.idle = (GRASS.idle || 0) + 1; return; }
     GRASS.idle = 0; GRASS.applied = true;
     var minW = found.reduce(function(a, f) { return Math.min(a, f.w); }, 1e9);
-    var tile = GRASS.tile[currentModuleId()] || minW / 8;          // Dilatasi: tanahnya satu bidang raksasa
+    var tile = GRASS.tile[currentModuleId()] || minW / 6.4;          // Dilatasi: tanahnya satu bidang raksasa
     if (!GRASS.flat) {
       // ruang acuan = grup induk papan (bidang tanah terkecil)
       var ref = found.filter(function(f) { return f.w === minW; })[0].o;
@@ -1916,10 +1918,10 @@
       var t = new GRASS.Tex(GRASS.img);
       t.wrapS = t.wrapT = 1000;                                         // RepeatWrapping
       t.repeat.set(Math.max(1, f.w / (tile * GRASS.rootScale)), Math.max(1, f.h / (tile * GRASS.rootScale)));
-      t.colorSpace = 'srgb'; t.anisotropy = 8; t.needsUpdate = true;
+      t.colorSpace = 'srgb'; t.anisotropy = 16; t.needsUpdate = true;
       if (f.m.map && f.m.userData.__arGrass) f.m.map.dispose();
       var te = new GRASS.Tex(GRASS.earth);
-      te.wrapS = te.wrapT = 1000; te.colorSpace = 'srgb'; te.anisotropy = 8; te.needsUpdate = true;
+      te.wrapS = te.wrapT = 1000; te.colorSpace = 'srgb'; te.anisotropy = 16; te.needsUpdate = true;
       f.m.map = t; f.m.color.setRGB(1, 1, 1); f.m.roughness = 1;
       grassMixShader(f.m, te, tile);
       f.m.userData.__arGrass = true; f.m.needsUpdate = true;
