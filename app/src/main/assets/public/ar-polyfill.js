@@ -1815,7 +1815,7 @@
       uArFlat: { value: { x: F.x, y: F.y, z: F.r } }, uArHill: { value: { x: F.r * 0.3, y: F.r * 1.1 } },
       uArRoot: { value: GRASS.rootInv }, uArUp: { value: GRASS.rootUp } };
     m.userData.__arMixU = u;
-    m.customProgramCacheKey = function() { return 'arGrassMix5'; };
+    m.customProgramCacheKey = function() { return 'arGrassMix6'; };
     m.onBeforeCompile = function(sh) {
       sh.uniforms.tArEarth = u.tArEarth; sh.uniforms.uArPatch = u.uArPatch; sh.uniforms.uArEarthRep = u.uArEarthRep;
       sh.uniforms.uArFlat = u.uArFlat; sh.uniforms.uArHill = u.uArHill; sh.uniforms.uArRoot = u.uArRoot; sh.uniforms.uArUp = u.uArUp;
@@ -1860,11 +1860,26 @@
           ' vec2 arBl3 = mat2(0.87, 0.5, -0.5, 0.87) * vMapUv * vec2(92.0, 22.0);\n' +
           ' float arBn3 = 1.0 - smoothstep(0.45, 1.3, length(fwidth(arBl3)));\n' +
           ' float arB3 = arN(arBl3);\n' +
-          ' diffuseColor.rgb *= 1.0 + (arB3 - 0.5) * 0.55 * arBn3 - 0.1 * smoothstep(0.62, 0.9, 1.0 - arBlade) * arBn;\n' +
+          ' diffuseColor.rgb *= 1.0 + (arB3 - 0.5) * 0.7 * arBn3 - 0.1 * smoothstep(0.62, 0.9, 1.0 - arBlade) * arBn;\n' +
           ' vec4 arE = texture2D(tArEarth, vMapUv * uArEarthRep + vec2(0.37, 0.11));\n' +
           ' arE.rgb *= 0.8 + 0.2 * smoothstep(0.52, 0.6, arR);\n' +
           ' vec3 arDe = texture2D(tArEarth, mat2(0.94, 0.34, -0.34, 0.94) * vMapUv * uArEarthRep * 3.27 + vec2(0.61, 0.29)).rgb;\n' +
           ' arE.rgb *= mix(1.0, clamp(dot(arDe, vec3(0.2126, 0.7152, 0.0722)) / 0.13, 0.55, 1.5), 0.38);\n' +
+          // tanah: detail rapat kedua, butiran halus & kerikil kecil (memudar di kejauhan)
+          ' vec2 arEq = vMapUv * uArEarthRep * 7.1;\n' +
+          ' float arEn = 1.0 - smoothstep(0.35, 1.0, length(fwidth(arEq)));\n' +
+          ' vec3 arDe2 = texture2D(tArEarth, mat2(0.6, 0.8, -0.8, 0.6) * arEq + vec2(0.27, 0.53)).rgb;\n' +
+          ' arE.rgb *= mix(1.0, clamp(dot(arDe2, vec3(0.2126, 0.7152, 0.0722)) / 0.13, 0.5, 1.6), 0.5 * arEn);\n' +
+          ' vec2 arGq = vMapUv * 64.0;\n' +
+          ' float arGn = 1.0 - smoothstep(0.45, 1.3, length(fwidth(arGq)));\n' +
+          ' float arGr = arN(arGq) * 0.6 + arN(arGq * 2.3 + vec2(5.0, 1.0)) * 0.4;\n' +
+          ' arE.rgb *= 1.0 + (arGr - 0.5) * 0.5 * arGn;\n' +
+          ' vec2 arPq = vMapUv * 26.0 + vec2(3.1, 7.7);\n' +
+          ' float arPn = 1.0 - smoothstep(0.35, 1.0, length(fwidth(arPq)));\n' +
+          ' float arPb = smoothstep(0.80, 0.86, arN(arPq) * 0.75 + arN(arPq * 3.7) * 0.25);\n' +
+          ' arE.rgb = mix(arE.rgb, vec3(0.36, 0.34, 0.31) * (0.75 + 0.5 * arGr), arPb * 0.6 * arPn);\n' +
+          // tepi rumput-tanah bergerigi seperti helai yang menjorok
+          ' arM = smoothstep(0.508, 0.53, arR + (arBlade - 0.5) * 0.04 * arBn);\n' +
           ' diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.1 * smoothstep(0.46, 0.52, arR)), arE.rgb, arM);\n' +
           '#endif');
     };
