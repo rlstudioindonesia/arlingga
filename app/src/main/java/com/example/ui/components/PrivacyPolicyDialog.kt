@@ -126,7 +126,7 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
           icon = Icons.Default.CameraAlt,
           iconTint = Color(0xFF42AFFF),
           title = "3. Kamera & Pemindaian QR",
-          description = "• Kamera hanya untuk menampilkan AR dan memindai QR modul.\n• Semua diproses langsung di perangkat: tidak direkam, tidak disimpan, tidak diunggah.\n• Pindai dari Galeri hanya membaca satu gambar yang Anda pilih, lalu tidak disimpan."
+          description = "• Kamera hanya untuk menampilkan AR dan memindai QR modul.\n• Semua diproses langsung di perangkat: tidak direkam, tidak disimpan, tidak diunggah.\n• Pindai dari Galeri hanya membaca satu gambar yang Anda pilih, lalu tidak disimpan.\n• Di HP yang mendukung, AR memakai Google Play Services for AR (ARCore) dari Google, yang tunduk pada Kebijakan Privasi Google."
         )
 
         Spacer(modifier = Modifier.height(10.dp))
@@ -166,7 +166,7 @@ fun PrivacyPolicyDialog(onDismiss: () -> Unit) {
             .padding(8.dp)
         ) {
           Text(
-            text = "Versi 4.0 • Berlaku sejak 8 November 2026\nKebijakan lengkap tersedia di menu Kebijakan Privasi Beranda",
+            text = "Versi 4.1 • Berlaku sejak 9 November 2026\nKebijakan lengkap tersedia di menu Kebijakan Privasi Beranda",
             fontSize = 10.sp,
             color = Color(0xFF94A3B8),
             lineHeight = 14.sp

@@ -204,3 +204,15 @@ unicode-font-resolver v1.0.1.
   pastikan commit terakhir ada di `main` dengan
   `git merge-base --is-ancestor`.
 - Setelah merge, mulai pekerjaan baru dari `origin/main`.
+
+## Kebijakan privasi
+
+- Sumber utama: `app/src/main/assets/public/privacy-policy.html`.
+  `privacy_policy.html` harus identik dengannya.
+- Ringkasan native ada di `ui/components/PrivacyPolicyDialog.kt`; nomor versi
+  harus sama dengan halaman HTML.
+- `docs/index.html` dan `docs/privacy-policy.html` adalah salinan untuk GitHub
+  Pages. Setiap kali kebijakan berubah, salin ulang ke `docs/`.
+- Kebijakan wajib menyebut ARCore (Google Play Services for AR) dan Kebijakan
+  Privasi Google.
+
