@@ -1223,6 +1223,63 @@ def patch_bird_nest() -> None:
         print("[3d]   bird: PERINGATAN bird/Nest.glb tidak ada", file=sys.stderr)
 
 
+# --- Keragaman kuis ---------------------------------------------------------
+# Refleksi: 5 level bawaannya tetap (koordinat sama tiap kali). Saat modul
+# dibuka, tiap level digeser acak (searah sumbu cermin dan/atau menjauh-
+# mendekat), jarak ke cermin min. 1, semua titik & bayangan tetap di kisi
+# (|x|<=9, 0<=y<=8). Kunci jawaban dihitung ulang dengan rumus refleksi
+# masing-masing & koordinat di teks soal diganti. Sumbu cermin (dibaca v5()
+# dari teks) tidak berubah; tembok 3D (t4) dibangun dari titik-titik ini.
+REFLEKSI_VARY_FN = (
+    'function __arReflVary(L){/*ar-refl-vary*/try{const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));'
+    'L.forEach(q=>{const e=(q.reflectionType+" "+q.text).toLowerCase(),P=q.targets.map(t=>({x:t.point.x,y:t.point.y}));let ref,chk,mv;'
+    'if(e.includes("y = x")){ref=p=>({x:p.y,y:p.x});mv=()=>[R(-1,3),R(-1,3)];chk=()=>!0}'
+    'else{const mx=e.match(/x\s*=\s*(-?\d+)/),my=e.match(/garis y\s*=\s*(-?\d+)/);'
+    'if(mx&&!my){const h=+mx[1],sd=Math.sign(P[0].x-h);ref=p=>({x:2*h-p.x,y:p.y});mv=()=>[R(-2,2),R(-1,2)];'
+    'chk=Q=>Q.every(p=>Math.sign(p.x-h)===sd&&Math.abs(p.x-h)>=1)}'
+    'else if(my){const k=+my[1],sd=Math.sign(P[0].y-k);ref=p=>({x:p.x,y:2*k-p.y});mv=()=>[R(-3,3),R(-1,1)];'
+    'chk=Q=>Q.every(p=>Math.sign(p.y-k)===sd&&Math.abs(p.y-k)>=1)}else return}'
+    'const inb=p=>Math.abs(p.x)<=9&&p.y>=0&&p.y<=8;'
+    'for(let n=0;n<60;n++){const[dx,dy]=mv();if(!dx&&!dy)continue;const Q=P.map(p=>({x:p.x+dx,y:p.y+dy})),A=Q.map(ref);'
+    'if(!chk(Q)||!Q.every(inb)||!A.every(inb))continue;'
+    'q.targets.forEach((t,i)=>{t.point={x:Q[i].x,y:Q[i].y};t.correctAnswer=A[i]});'
+    'const M={};q.targets.forEach(t=>{M[t.label.replace("\'","")]=t.point});'
+    'q.text=q.text.replace(/([ABCD])\((-?\d+),\s*(-?\d+)\)/g,(z,l)=>M[l]?l+"("+M[l].x+", "+M[l].y+")":z);break}})}catch(err){}return L}'
+)
+QUIZ_PATCHES = [
+    # Translasi: soal pertama selalu (-3,-2) -> (4,3); kini ikut diacak
+    ("translasi", "main-*.js", "userAnswer=kt({a:0,b:0});resetGame(){",
+     "userAnswer=kt({a:0,b:0});_arFirst=this.nextBird();resetGame(){"),
+    # Rotasi: sudut tidak sama dua soal berturut-turut
+    ("rotasi", "assets/index-*.js", "w3=c=>{const e=[90,180,270],t=e[Math.floor(Math.random()*e.length)];",
+     "w3=c=>{const e=[90,180,270].filter(q=>q!==window.__arRotLast),t=window.__arRotLast=e[Math.floor(Math.random()*e.length)];"),
+    # Dilatasi: pusat gajah 1..4 (bukan hanya 2/4) x k 2/3 = 32 soal; tidak mengulang soal sebelumnya
+    ("dilatasi", "assets/index-*.js",
+     "yt=()=>{const Ae=(Math.floor(Math.random()*2)+1)*2,Qe=(Math.floor(Math.random()*2)+1)*2,ze=[2,3],ft=ze[Math.floor(Math.random()*ze.length)];f({x:Ae,y:Qe,k:ft})",
+     "yt=()=>{let Ae,Qe,ft,_n=0;do{Ae=Math.floor(Math.random()*4)+1,Qe=Math.floor(Math.random()*4)+1,ft=[2,3][Math.floor(Math.random()*2)]}while(_n++<30&&d&&d.x===Ae&&d.y===Qe&&d.k===ft);f({x:Ae,y:Qe,k:ft})"),
+    # Refleksi: level diacak saat modul dibuka
+    ("refleksi", "assets/index-D*.js", "const $T=[{id:1,title:", REFLEKSI_VARY_FN + "const $T=[{id:1,title:"),
+    ("refleksi", "assets/index-D*.js",
+     'Untuk h = -1: x\' = 2(-1) - x = -2 - x."}];',
+     'Untuk h = -1: x\' = 2(-1) - x = -2 - x."}];__arReflVary($T);'),
+]
+
+
+def patch_quiz_variety() -> None:
+    for module, pattern, old, new in QUIZ_PATCHES:
+        for path in glob.glob(os.path.join(PUBLIC, module, pattern)):
+            with open(path, encoding="utf-8") as fh:
+                js = fh.read()
+            if new in js:
+                print(f"[kuis] {module}: sudah terpasang ({old[:30]!r})"); continue
+            if old not in js:
+                print(f"[kuis] {module}: PERINGATAN pola tidak ditemukan ({old[:40]!r})", file=sys.stderr); continue
+            js = js.replace(old, new, 1)
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(js)
+            print(f"[kuis] {module}: keragaman soal dipasang ({old[:30]!r})")
+
+
 MODULES = ["bird", "refleksi", "translasi", "rotasi", "dilatasi"]
 
 
@@ -1484,6 +1541,7 @@ def main() -> int:
     patch_render_hook()
     patch_refleksi_texts()
     patch_refleksi_no_emulator()
+    patch_quiz_variety()
     return 0
 
 

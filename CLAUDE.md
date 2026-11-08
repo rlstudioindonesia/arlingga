@@ -68,7 +68,8 @@ tulis teks UI dalam Bahasa Indonesia.
     - **lantai rumput + tanah** (bagian 13): material tanah tiap modul
       (dikenali dari warnanya, `GRASS.ground`) diberi `public/grass-floor.jpg`
       dan dicampur `public/earth-floor.jpg` lewat `onBeforeCompile` (derau fbm
-      berbasis posisi dunia, jadi bercak tanah tidak berulang). Ubin = 1/8
+      berbasis posisi dunia, jadi bercak tanah tidak berulang; tanah ±50%,
+      ambang `smoothstep(0.44, 0.54)`). Ubin = 1/8
       lebar tanah terkecil, kecuali `GRASS.tile` (Dilatasi 3,2).
   - `ar-ui.js`: header seragam `#ar-head`, pop-up `.ar-pop`, panel
     `.ar-panel`, dan penyembunyian tombol duplikat (`data-ar-hide`).
@@ -168,12 +169,15 @@ unicode-font-resolver v1.0.1.
 
 ## Logika soal (sudah dicek benar)
 
-- **Translasi**: a = x′ − x, b = y′ − y.
+- **Translasi**: a = x′ − x, b = y′ − y. Soal pertama ikut diacak.
 - **Refleksi**: lima level (sumbu-Y; x = 1; y = 3; y = x; x = −1). Teks
-  menyebut "tembok".
-- **Rotasi**: berlawanan jarum jam. 90° memetakan (x, y) → (−y, x), 180°
+  menyebut "tembok". Koordinat tiap level digeser acak saat modul dibuka
+  (`__arReflVary`; kunci jawaban & teks dihitung ulang, jarak ke cermin ≥ 1,
+  |x| ≤ 9, 0 ≤ y ≤ 8).
+- **Rotasi**: berlawanan jarum jam; sudut tidak sama dua soal berturut-turut. 90° memetakan (x, y) → (−y, x), 180°
   memetakan → (−x, −y), dan 270° memetakan → (y, −x).
-- **Dilatasi**: A′ = k·A dengan pusat (0, 0).
+- **Dilatasi**: A′ = k·A dengan pusat (0, 0). Pusat gajah 1–4, k 2/3
+  (32 soal), tidak mengulang soal sebelumnya.
 - **Koordinat**: y di layar adalah −z di adegan; toleransi 0,4. Sasaran =
   sarang di pohon; pohon pengecoh identik (`fakePeaks`, min. 2, jarak ≥ 2,5);
   burung mendarat di ketinggian sarang (`ay`, radius 0,6).
