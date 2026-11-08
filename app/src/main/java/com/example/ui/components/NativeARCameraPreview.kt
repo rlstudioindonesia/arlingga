@@ -3,6 +3,11 @@ package com.example.ui.components
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.SurfaceTexture
+import kotlin.math.min
+import kotlin.math.max
+import android.util.Size
+import android.graphics.RectF
+import android.graphics.Matrix
 import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
 import android.hardware.camera2.CameraDevice
@@ -51,9 +56,9 @@ fun NativeARCameraPreview(
       .background(
         Brush.verticalGradient(
           colors = listOf(
-            Color(0xFF0F172A),
-            Color(0xFF1E293B),
-            Color(0xFF0F172A)
+            Color(0xFF06204F),
+            Color(0xFF0F2350),
+            Color(0xFF06204F)
           )
         )
       )
@@ -61,7 +66,7 @@ fun NativeARCameraPreview(
     // Subtle spatial AR grid backdrop shown while camera initializes or if emulator has no physical camera
     Canvas(modifier = Modifier.fillMaxSize()) {
       val step = 48.dp.toPx()
-      val gridColor = Color(0xFF38BDF8).copy(alpha = if (isStreamReady) 0.04f else 0.12f)
+      val gridColor = Color(0xFF42AFFF).copy(alpha = if (isStreamReady) 0.04f else 0.12f)
       var x = 0f
       while (x < size.width) {
         drawLine(
@@ -109,10 +114,14 @@ fun NativeARCameraPreview(
           surfaceTextureListener = object : TextureView.SurfaceTextureListener {
             override fun onSurfaceTextureAvailable(surface: SurfaceTexture, width: Int, height: Int) {
               controller.start(ctx, surface, width, height)
+              applyCameraTransform(this@apply, controller.previewSize)
               onTextureViewCreated?.invoke(this@apply)
             }
 
-            override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {}
+            // Dipanggil saat HP diputar (vertikal <-> horizontal): perbarui rotasi & crop
+            override fun onSurfaceTextureSizeChanged(surface: SurfaceTexture, width: Int, height: Int) {
+              applyCameraTransform(this@apply, controller.previewSize)
+            }
 
             override fun onSurfaceTextureDestroyed(surface: SurfaceTexture): Boolean {
               controller.stop()
@@ -126,9 +135,46 @@ fun NativeARCameraPreview(
             }
           }
         }
-      }
+      },
+      update = { view -> applyCameraTransform(view, controller.previewSize) }
     )
   }
+}
+
+/**
+ * Menyesuaikan pratinjau kamera dengan orientasi layar (vertikal maupun horizontal)
+ * dan memotong tengah (center-crop) agar gambar tidak gepeng. Posisi & ukuran QR
+ * yang dideteksi dari [TextureView.getBitmap] pun sama dengan yang dilihat siswa,
+ * sehingga objek 3D tepat berada di atas QR pada buku dalam kedua orientasi.
+ */
+private fun applyCameraTransform(view: TextureView, previewSize: Size?) {
+  val viewW = view.width.toFloat()
+  val viewH = view.height.toFloat()
+  if (previewSize == null || viewW <= 0f || viewH <= 0f) return
+  val rotation = view.display?.rotation ?: Surface.ROTATION_0
+  val matrix = Matrix()
+  val cx = viewW / 2f
+  val cy = viewH / 2f
+  // Buffer kamera belakang berorientasi lanskap (sensor 90°)
+  val camLong = max(previewSize.width, previewSize.height).toFloat()
+  val camShort = min(previewSize.width, previewSize.height).toFloat()
+  if (rotation == Surface.ROTATION_90 || rotation == Surface.ROTATION_270) {
+    val viewRect = RectF(0f, 0f, viewW, viewH)
+    val bufferRect = RectF(0f, 0f, camShort, camLong)
+    bufferRect.offset(cx - bufferRect.centerX(), cy - bufferRect.centerY())
+    matrix.setRectToRect(viewRect, bufferRect, Matrix.ScaleToFit.FILL)
+    val scale = max(viewH / camShort, viewW / camLong)
+    matrix.postScale(scale, scale, cx, cy)
+    matrix.postRotate(90f * (rotation - 2), cx, cy)
+  } else {
+    // Vertikal: isi buffer sudah tegak (camShort x camLong); lakukan center-crop
+    val bufW = camShort
+    val bufH = camLong
+    val scale = max(viewW / bufW, viewH / bufH)
+    matrix.setScale(scale * bufW / viewW, scale * bufH / viewH, cx, cy)
+    if (rotation == Surface.ROTATION_180) matrix.postRotate(180f, cx, cy)
+  }
+  view.setTransform(matrix)
 }
 
 private class NativeCamera2Controller(
@@ -142,6 +188,11 @@ private class NativeCamera2Controller(
   private var isFlashAvailable: Boolean = false
   @Volatile
   private var torchEnabled: Boolean = false
+
+  /** Ukuran buffer pratinjau kamera yang dipilih (untuk rotasi & crop pratinjau). */
+  @Volatile
+  var previewSize: Size? = null
+    private set
 
   @SuppressLint("MissingPermission")
   fun start(context: Context, surfaceTexture: SurfaceTexture, width: Int, height: Int) {
@@ -168,6 +219,7 @@ private class NativeCamera2Controller(
       val chosenSize = outputSizes?.firstOrNull { it.width in 640..1920 && it.height in 480..1080 }
         ?: outputSizes?.firstOrNull()
 
+      previewSize = chosenSize
       if (chosenSize != null) {
         surfaceTexture.setDefaultBufferSize(chosenSize.width, chosenSize.height)
       } else if (width > 0 && height > 0) {

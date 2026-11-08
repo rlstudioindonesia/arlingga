@@ -32,7 +32,7 @@ fun FloatingExitFullscreenButton(onClick: () -> Unit) {
         .statusBarsPadding()
         .size(44.dp)
         .clip(CircleShape)
-        .background(Color(0xCC0F172A))
+        .background(Color(0xD90A3277))
         .clickable(onClick = onClick)
         .testTag("btn_exit_fullscreen"),
       contentAlignment = Alignment.Center

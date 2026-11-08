@@ -1,12 +1,16 @@
 package com.example.model
 
+/** Warna aksen tunggal untuk seluruh modul AR (biru Transformath). */
+const val TRANSFORMATH_ACCENT: Long = 0xFF155FD6
+
 enum class ARModule(
   val id: String,
   val title: String,
   val subtitle: String,
   val path: String,
   val icon: String,
-  val accentColorHex: Long = 0xFF38BDF8,
+  /** Semua modul AR memakai warna tema Transformath yang sama (biru). */
+  val accentColorHex: Long = TRANSFORMATH_ACCENT,
   val sampleBarcodePayload: String = ""
 ) {
   HUB(
@@ -15,7 +19,6 @@ enum class ARModule(
     subtitle = "Pusat Modul AR",
     path = "public/index.html",
     icon = "🚀",
-    accentColorHex = 0xFF6366F1
   ),
   BARCODE(
     id = "barcode",
@@ -23,7 +26,6 @@ enum class ARModule(
     subtitle = "Munculkan 3D dari Barcode",
     path = "barcode",
     icon = "📷",
-    accentColorHex = 0xFFFFB300
   ),
   KOORDINAT(
     id = "bird",
@@ -31,7 +33,6 @@ enum class ARModule(
     subtitle = "Sarang Burung Bubu",
     path = "public/bird/index.html",
     icon = "🦅",
-    accentColorHex = 0xFFFF6B6B,
     sampleBarcodePayload = "https://q.me-qr.com/vddptx5z"
   ),
   REFLEKSI(
@@ -40,7 +41,6 @@ enum class ARModule(
     subtitle = "Gerbang Cermin Spasial",
     path = "public/refleksi/index.html",
     icon = "🪞",
-    accentColorHex = 0xFF06B6D4,
     sampleBarcodePayload = "https://q.me-qr.com/duq2p78r"
   ),
   TRANSLASI(
@@ -49,7 +49,6 @@ enum class ARModule(
     subtitle = "Misi Evakuasi Gempa",
     path = "public/translasi/index.html",
     icon = "🌍",
-    accentColorHex = 0xFF10B981,
     sampleBarcodePayload = "https://q.me-qr.com/009xctrp"
   ),
   ROTASI(
@@ -58,7 +57,6 @@ enum class ARModule(
     subtitle = "Jungle Rescue (90°, 180°, 270°)",
     path = "public/rotasi/index.html",
     icon = "🔄",
-    accentColorHex = 0xFFF59E0B,
     sampleBarcodePayload = "https://q.me-qr.com/woxy6ce8"
   ),
   DILATASI(
@@ -67,7 +65,6 @@ enum class ARModule(
     subtitle = "Transformasi Skala Gajah",
     path = "public/dilatasi/index.html",
     icon = "🐘",
-    accentColorHex = 0xFF00F0FF,
     sampleBarcodePayload = "https://q.me-qr.com/1cub3u0s"
   );
 

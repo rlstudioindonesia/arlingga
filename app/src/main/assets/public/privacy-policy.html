@@ -1,181 +1,176 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="id">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Kebijakan Privasi - Transformath</title>
-  <meta name="theme-color" content="#003bb5" />
+  <meta name="theme-color" content="#0a3277" />
+  <title>Kebijakan Privasi Transformath</title>
   <style>
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
+    :root {
+      --navy: #0a3277;
+      --navy-deep: #06204f;
+      --blue: #155fd6;
+      --sky: #42afff;
+      --soft: #e6f1ff;
+      --yellow: #ffc233;
+      --text: #0a2463;
+      --muted: #475a7c;
+      --line: #d6e0ef;
     }
+    * { box-sizing: border-box; }
     body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background-color: #f8fafc;
-      color: #1e293b;
-      line-height: 1.6;
-      padding: 20px 16px 40px;
+      margin: 0;
+      background: var(--soft);
+      color: var(--text);
+      font: 15px/1.65 "Roboto", "Segoe UI", system-ui, -apple-system, Arial, sans-serif;
     }
-    .container {
-      max-width: 680px;
-      margin: 0 auto;
-      background: #ffffff;
-      padding: 28px 24px;
-      border-radius: 18px;
-      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-      border: 1px solid #e2e8f0;
+    header {
+      background: linear-gradient(160deg, var(--blue), var(--navy-deep));
+      color: #fff;
+      padding: 28px 16px 36px;
     }
-    .header {
-      border-bottom: 2px solid #e2e8f0;
-      padding-bottom: 16px;
-      margin-bottom: 24px;
+    header .wrap, main { max-width: 760px; margin: 0 auto; }
+    header h1 { margin: 6px 0 4px; font-size: 26px; line-height: 1.25; }
+    header p { margin: 0; opacity: .9; font-size: 14px; }
+    .tag {
+      display: inline-block; background: var(--yellow); color: var(--navy-deep);
+      font-weight: 700; font-size: 12px; padding: 3px 10px; border-radius: 999px;
     }
-    .header h1 {
-      font-size: 24px;
-      font-weight: 800;
-      color: #003bb5;
-      margin-bottom: 6px;
+    main { padding: 0 16px 40px; margin-top: -18px; }
+    .card {
+      background: #fff; border: 1px solid var(--line); border-radius: 18px;
+      padding: 18px 18px 12px; margin-bottom: 14px;
+      box-shadow: 0 4px 14px rgba(10, 50, 119, .06);
     }
-    .header p {
-      font-size: 13px;
-      color: #64748b;
-    }
-    .badge {
-      display: inline-block;
-      background: #e0f2fe;
-      color: #0369a1;
-      font-size: 11px;
-      font-weight: 700;
-      padding: 4px 10px;
-      border-radius: 999px;
-      margin-top: 8px;
-    }
-    .section {
-      margin-bottom: 20px;
-    }
-    .section h2 {
-      font-size: 16px;
-      font-weight: 700;
-      color: #0f172a;
-      margin-bottom: 8px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-    .section p {
-      font-size: 14px;
-      color: #334155;
-      margin-bottom: 8px;
-    }
-    .highlight-box {
-      background: #f0fdf4;
-      border-left: 4px solid #16a34a;
-      padding: 12px 14px;
-      border-radius: 8px;
-      margin: 14px 0;
-      font-size: 13px;
-      color: #166534;
-    }
-    .footer {
-      margin-top: 32px;
-      padding-top: 16px;
-      border-top: 1px solid #e2e8f0;
-      font-size: 13px;
-      color: #64748b;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 10px;
-    }
-    .btn-back {
-      display: inline-block;
-      background: #003bb5;
-      color: #ffffff;
-      padding: 8px 16px;
-      border-radius: 8px;
-      text-decoration: none;
-      font-size: 13px;
-      font-weight: 600;
-    }
+    .card.highlight { border: 2px solid var(--yellow); }
+    h2 { font-size: 17px; margin: 0 0 8px; color: var(--navy); }
+    h3 { font-size: 15px; margin: 12px 0 4px; color: var(--blue); }
+    p { margin: 0 0 10px; }
+    ul { margin: 0 0 10px; padding-left: 20px; }
+    li { margin-bottom: 4px; }
+    table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; font-size: 14px; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+    th { background: var(--soft); color: var(--navy); }
+    .muted { color: var(--muted); font-size: 13px; }
+    a { color: var(--blue); }
+    footer { text-align: center; color: var(--muted); font-size: 12.5px; padding: 0 16px 28px; }
   </style>
 </head>
 <body>
-  <div class="container">
-    <div class="header">
+  <header>
+    <div class="wrap">
+      <span class="tag">Versi 4.0 • Berlaku sejak 8 November 2026</span>
       <h1>Kebijakan Privasi Transformath</h1>
-      <p>Aplikasi Media Pembelajaran Matematika Interaktif Augmented Reality (AR)</p>
-      <span class="badge">Terakhir Diperbarui: 4 November 2026</span>
+      <p>Aplikasi edukasi AR Matematika (Transformasi Geometri) untuk siswa SMP, digunakan dengan pendampingan guru dan orang tua/wali.</p>
     </div>
+  </header>
 
-    <div class="section">
-      <p>
-        Selamat datang di <strong>Transformath</strong>. Kebijakan Privasi ini menjelaskan bagaimana kami mengelola informasi saat Anda menggunakan aplikasi media pembelajaran matematika berbasis Augmented Reality (AR) kami. Kami sangat menghargai privasi Anda dan berkomitmen penuh untuk melindungi privasi seluruh pengguna, terutama para pelajar dan pengajar.
-      </p>
-    </div>
-
-    <div class="highlight-box">
-      <strong>Ringkasan Inti:</strong> Transformath TIDAK mengumpulkan, menyimpan, atau membagikan data identitas pribadi apa pun. Izin kamera hanya digunakan secara lokal (real-time di perangkat) untuk visualisasi AR dan pemindaian marker matematika.
-    </div>
-
-    <div class="section">
-      <h2>1. Penggunaan Izin Kamera (Augmented Reality &amp; Marker)</h2>
-      <p>
-        Aplikasi Transformath meminta izin kamera (<code>android.permission.CAMERA</code>) semata-mata untuk:
-      </p>
-      <ul style="margin-left: 20px; font-size: 14px; color: #334155; margin-bottom: 8px;">
-        <li>Menampilkan video dunia nyata secara langsung sebagai latar belakang simulasi transformasi geometri (koordinat, refleksi, translasi, rotasi, dilatasi).</li>
-        <li>Mendeteksi dan melacak marker QR untuk memproyeksikan objek matematika 3D interaktif di atas meja atau lantai fisik.</li>
+  <main>
+    <section class="card highlight">
+      <h2>Ringkasan Singkat</h2>
+      <ul>
+        <li><strong>Tanpa akun dan tanpa login.</strong> Kami tidak meminta nama, email, nomor telepon, foto, atau alamat.</li>
+        <li><strong>Kamera hanya untuk AR dan memindai QR.</strong> Gambar kamera diproses langsung di perangkat, tidak direkam, tidak disimpan, dan tidak dikirim ke mana pun.</li>
+        <li><strong>Tanpa iklan, tanpa pelacak analitik, tanpa pembelian dalam aplikasi.</strong></li>
+        <li><strong>Berjalan sepenuhnya offline.</strong> Tidak ada database online; riwayat pengerjaan hanya disimpan di HP siswa dan tidak dikirim ke mana pun.</li>
       </ul>
-      <p>
-        Seluruh aliran video kamera diproses secara lokal di memori HP Anda dan <strong>TIDAK PERNAH direkam, disimpan, atau dikirimkan ke server eksternal</strong>.
-      </p>
-    </div>
+    </section>
 
-    <div class="section">
-      <h2>2. Tidak Ada Pengumpulan Data Pribadi</h2>
-      <p>
-        Transformath tidak mewajibkan pendaftaran pengguna, login, atau pengisian formulir data pribadi. Kami tidak meminta nama, alamat email, nomor telepon, daftar kontak, atau data lokasi GPS pengguna.
-      </p>
-    </div>
+    <section class="card">
+      <h2>1. Siapa Pengguna Aplikasi Ini</h2>
+      <p>Transformath ditujukan untuk <strong>siswa SMP berusia 13 tahun ke atas</strong> sebagai media belajar transformasi geometri (koordinat, refleksi, translasi, rotasi, dan dilatasi).</p>
+      <p>Aplikasi dirancang untuk digunakan <strong>dengan pendampingan guru di sekolah dan orang tua/wali di rumah</strong> ketika mengerjakan latihan. Jika siswa berusia di bawah 13 tahun menggunakan aplikasi ini, penggunaan harus dengan izin dan pendampingan langsung orang tua/wali atau guru.</p>
+    </section>
 
-    <div class="section">
-      <h2>3. Kebijakan untuk Anak-Anak &amp; Pelajar (Family Policy / COPPA)</h2>
-      <p>
-        Karena Transformath ditujukan untuk siswa SMP dan kalangan umum yang mempelajari matematika, aplikasi ini sepenuhnya mematuhi standar <em>Google Play Families Policy</em>. Kami tidak menyajikan iklan yang menargetkan anak-anak, tidak menggunakan pelacak perilaku pihak ketiga, dan tidak menjual data pengguna kepada pihak mana pun.
-      </p>
-    </div>
+    <section class="card">
+      <h2>2. Data yang Tidak Kami Kumpulkan</h2>
+      <p>Kami <strong>tidak</strong> mengumpulkan, meminta, atau menyimpan:</p>
+      <ul>
+        <li>Nama, nama sekolah, kelas, alamat email, atau nomor telepon;</li>
+        <li>Foto, video, atau rekaman suara;</li>
+        <li>Lokasi (GPS) perangkat;</li>
+        <li>Daftar kontak, file, atau galeri (kecuali gambar QR yang Anda pilih sendiri untuk dipindai, lihat bagian 3);</li>
+        <li>Data apa pun ke server online &ndash; aplikasi tidak memiliki server atau database online;</li>
+        <li>ID iklan atau data untuk membuat profil/iklan bertarget.</li>
+      </ul>
+    </section>
 
-    <div class="section">
-      <h2>4. Layanan dan Pihak Ketiga</h2>
-      <p>
-        Aplikasi ini tidak bekerja sama dengan broker data atau jaringan iklan pihak ketiga. Seluruh modul dan aset pembelajaran 3D dimuat langsung dari paket aplikasi lokal secara aman.
-      </p>
-    </div>
+    <section class="card">
+      <h2>3. Kamera dan Pemindaian QR</h2>
+      <ul>
+        <li>Izin <strong>Kamera</strong> digunakan untuk menampilkan dunia nyata sebagai latar objek 3D (Augmented Reality) dan untuk memindai QR Code modul AR.</li>
+        <li>Pembacaan QR dan penempatan objek 3D berlangsung <strong>sepenuhnya di perangkat</strong>. Gambar kamera tidak direkam, tidak disimpan, dan tidak diunggah.</li>
+        <li>Fitur <strong>Pindai dari Galeri</strong> memakai pemilih foto sistem Android: aplikasi hanya membaca satu gambar yang Anda pilih untuk mencari QR, lalu gambar itu tidak disimpan atau dikirim.</li>
+        <li>Izin kamera dapat ditolak atau dicabut kapan saja. Materi dan latihan 3D tetap dapat digunakan tanpa kamera.</li>
+      </ul>
+    </section>
 
-    <div class="section">
-      <h2>5. Kontrol dan Hak Pengguna</h2>
-      <p>
-        Anda memiliki kendali penuh untuk mengizinkan atau menolak akses kamera melalui pengaturan perizinan perangkat Android Anda kapan pun Anda inginkan.
-      </p>
-    </div>
+    <section class="card">
+      <h2>4. Riwayat Pengerjaan (Disimpan di Perangkat)</h2>
+      <p>Agar siswa, guru, dan orang tua dapat memantau kemajuan belajar, aplikasi mencatat <strong>riwayat pengerjaan</strong> setiap kali siswa memeriksa jawaban, berisi:</p>
+      <ul>
+        <li>Nama modul dan level/soal yang dikerjakan (mis. Misi, Tingkat, Level, Soal);</li>
+        <li>Hasil (benar/salah), jawaban yang dimasukkan, kunci jawaban, skor atau poin, dan tingkat kesulitan;</li>
+        <li>Tanggal dan waktu pengerjaan, serta mode yang dipakai (Mode QR, AR Besar, atau 3D).</li>
+      </ul>
+      <p>Riwayat ini <strong>tidak berisi identitas siswa</strong> dan <strong>hanya disimpan di penyimpanan internal HP</strong>. Riwayat dapat dilihat di menu <em>Riwayat Pengerjaan</em> pada Beranda dan dapat dihapus kapan saja melalui tombol hapus di menu tersebut, melalui <em>Pengaturan Android → Aplikasi → Transformath → Penyimpanan → Hapus data</em>, atau dengan meng-uninstal aplikasi.</p>
+    </section>
 
-    <div class="section">
-      <h2>6. Hubungi Pengembang</h2>
-      <p>
-        Jika Anda memiliki pertanyaan, saran, atau kendala terkait Kebijakan Privasi ini, silakan hubungi kami melalui email:
-      </p>
-      <p style="font-weight: 700; color: #003bb5;">
-        ✉️ linggadhani79@gmail.com
-      </p>
-    </div>
+    <section class="card">
+      <h2>5. Aplikasi Offline &ndash; Tidak Ada Data yang Dikirim</h2>
+      <p>Transformath <strong>bekerja sepenuhnya secara offline</strong>. Semua materi, model 3D, huruf (font), dan ikon sudah tersimpan di dalam aplikasi.</p>
+      <ul>
+        <li><strong>Tidak ada database online</strong>, server, atau akun pengguna.</li>
+        <li>Aplikasi <strong>memblokir semua permintaan ke internet</strong> dari modul AR, sehingga tidak ada data (termasuk riwayat dan skor) yang keluar dari perangkat.</li>
+        <li>Tidak ada iklan, layanan analitik, atau pelacak pihak ketiga.</li>
+      </ul>
+      <p class="muted">Izin internet tercantum karena dibutuhkan oleh komponen tampilan web Android untuk memuat halaman materi dari dalam aplikasi; izin ini tidak digunakan untuk mengirim data.</p>
+    </section>
 
-    <div class="footer">
-      <span>Transformath &copy; 2026</span>
-      <a href="./index.html" class="btn-back">&larr; Kembali ke Beranda</a>
-    </div>
-  </div>
+    <section class="card">
+      <h2>6. Peran Guru dan Orang Tua/Wali</h2>
+      <p>Kami menganjurkan pendamping untuk:</p>
+      <ul>
+        <li>Menemani siswa saat pertama kali memberikan izin kamera dan menjelaskan kegunaannya;</li>
+        <li>Memastikan area belajar aman saat memakai AR (lantai/meja lapang, tidak di dekat tangga, jalan, atau benda berbahaya) karena siswa akan melihat layar sambil bergerak;</li>
+        <li>Mengatur waktu layar yang wajar dan beristirahat secara berkala;</li>
+        <li>Membantu siswa membaca soal, memeriksa jawaban, dan mendiskusikan konsep matematikanya;</li>
+        <li>Memantau kemajuan siswa melalui menu <em>Riwayat Pengerjaan</em> di HP siswa;</li>
+        <li>Menghubungi kami jika ada pertanyaan atau permintaan terkait data siswa (bagian 8).</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>7. Keamanan dan Keselamatan</h2>
+      <ul>
+        <li>Aplikasi tidak memiliki fitur obrolan, komentar, berbagi ke media sosial, atau interaksi dengan pengguna lain.</li>
+        <li>Tidak ada tautan iklan. Tautan ke luar aplikasi (jika ada) dibuka di peramban terpisah.</li>
+        <li>Selalu perhatikan lingkungan sekitar saat menggunakan mode AR.</li>
+      </ul>
+    </section>
+
+    <section class="card">
+      <h2>8. Hak Anda dan Cara Menghubungi Kami</h2>
+      <p>Siswa, orang tua/wali, atau guru dapat:</p>
+      <ul>
+        <li>Mencabut izin kamera melalui <em>Pengaturan Android → Aplikasi → Transformath → Izin</em>;</li>
+        <li>Menghapus data lokal atau meng-uninstal aplikasi kapan saja;</li>
+        <li>Melihat dan menghapus riwayat pengerjaan langsung di menu <em>Riwayat Pengerjaan</em>;</li>
+        <li>Menghubungi kami untuk pertanyaan apa pun terkait privasi.</li>
+      </ul>
+      <h3>Kontak Pengembang</h3>
+      <p>Email: <a href="mailto:linggadhani79@gmail.com">linggadhani79@gmail.com</a><br />
+      <span class="muted">Kami berupaya menanggapi dalam waktu 7 hari kerja.</span></p>
+    </section>
+
+    <section class="card">
+      <h2>9. Perubahan Kebijakan</h2>
+      <p>Kebijakan ini dapat diperbarui bila fitur aplikasi berubah. Versi terbaru selalu tersedia di dalam aplikasi (menu <em>Kebijakan Privasi</em> di Beranda dan Panduan). Perubahan penting akan diberitahukan melalui catatan pembaruan aplikasi.</p>
+    </section>
+  </main>
+
+  <footer>
+    Transformath • Media Belajar AR Matematika SMP • 100% Edukasi • Bebas Iklan
+  </footer>
 </body>
 </html>
