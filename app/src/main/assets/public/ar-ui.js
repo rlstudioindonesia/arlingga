@@ -544,6 +544,11 @@
       try { scanPanels(); } catch (e) {}
       try { scanPopups(); } catch (e) {}
       try { renderHeader(); } catch (e) {}
+      try {
+        // tinggi header seragam -> dipakai CSS agar pop-up tidak tertutup header
+        var hd = document.getElementById('ar-head');
+        if (hd) document.documentElement.style.setProperty('--ar-head-h', Math.round(hd.getBoundingClientRect().bottom) + 'px');
+      } catch (e) {}
       try { hideDuplicates(); } catch (e) {}
     });
   }

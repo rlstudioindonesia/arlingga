@@ -1186,6 +1186,10 @@ BIRD_NEST_REPS = [
     # kisi koordinat terlihat di atas lantai rumput (30x30 = area soal, bukan tak hingga)
     ('!1&&K.jsxDEV(Lne,{position:[0,-.3+.004,0],infiniteGrid:!0,fadeDistance:isAr?30:150,sectionColor:"#403029",cellColor:"#8f7a6f"}',
      'K.jsxDEV(Lne,{position:[0,.006,0],args:[30,30],infiniteGrid:!1,cellSize:1,sectionSize:5,cellThickness:1.1,sectionThickness:1.6,fadeDistance:isAr?60:140,fadeStrength:1,sectionColor:"#24320f",cellColor:"#33461a"}'),
+    # kisi koordinat kuning terang (kontras di atas rumput hijau & tanah cokelat);
+    # garis tiap 5 satuan jingga agar mudah dihitung
+    ('cellThickness:1.1,sectionThickness:1.6,fadeDistance:isAr?60:140,fadeStrength:1,sectionColor:"#24320f",cellColor:"#33461a"}',
+     'cellThickness:1.35,sectionThickness:2.1,fadeDistance:isAr?60:140,fadeStrength:1,sectionColor:"#ff9800",cellColor:"#ffe14d"}'),
     # burung yang sudah di sarang berdiri tegak (kemiringan menukik dinetralkan)
     ('else a.current=!0,t.current.rotation.y=Math.sin(h*(e?15:2))*(e?.5:.2)',
      'else a.current=!0,t.current.rotation.x*=Math.max(0,1-6*f),t.current.rotation.z*=Math.max(0,1-6*f),t.current.rotation.y=Math.sin(h*(e?15:2))*(e?.5:.2)'),
@@ -1236,7 +1240,7 @@ REFLEKSI_VARY_FN = (
     'function __arReflVary(L){/*ar-refl-vary*/try{const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));'
     'L.forEach(q=>{const e=(q.reflectionType+" "+q.text).toLowerCase(),P=q.targets.map(t=>({x:t.point.x,y:t.point.y}));let ref,chk,mv;'
     'if(e.includes("y = x")){ref=p=>({x:p.y,y:p.x});mv=()=>[R(-1,3),R(-1,3)];chk=()=>!0}'
-    'else{const mx=e.match(/x\s*=\s*(-?\d+)/),my=e.match(/garis y\s*=\s*(-?\d+)/);'
+    r'else{const mx=e.match(/x\s*=\s*(-?\d+)/),my=e.match(/garis y\s*=\s*(-?\d+)/);'
     'if(mx&&!my){const h=+mx[1],sd=Math.sign(P[0].x-h);ref=p=>({x:2*h-p.x,y:p.y});mv=()=>[R(-2,2),R(-1,2)];'
     'chk=Q=>Q.every(p=>Math.sign(p.x-h)===sd&&Math.abs(p.x-h)>=1)}'
     'else if(my){const k=+my[1],sd=Math.sign(P[0].y-k);ref=p=>({x:p.x,y:2*k-p.y});mv=()=>[R(-3,3),R(-1,1)];'
@@ -1246,7 +1250,7 @@ REFLEKSI_VARY_FN = (
     'if(!chk(Q)||!Q.every(inb)||!A.every(inb))continue;'
     'q.targets.forEach((t,i)=>{t.point={x:Q[i].x,y:Q[i].y};t.correctAnswer=A[i]});'
     'const M={};q.targets.forEach(t=>{M[t.label.replace("\'","")]=t.point});'
-    'q.text=q.text.replace(/([ABCD])\((-?\d+),\s*(-?\d+)\)/g,(z,l)=>M[l]?l+"("+M[l].x+", "+M[l].y+")":z);break}})}catch(err){}return L}'
+    r'q.text=q.text.replace(/([ABCD])\((-?\d+),\s*(-?\d+)\)/g,(z,l)=>M[l]?l+"("+M[l].x+", "+M[l].y+")":z);break}})}catch(err){}return L}'
 )
 QUIZ_PATCHES = [
     # Translasi: soal pertama selalu (-3,-2) -> (4,3); kini ikut diacak

@@ -1273,6 +1273,15 @@
     }
     c.style.transformOrigin = '0px 0px';
     c.style.transform = parts.trim();
+    // Layar kecil (kanvas dikecilkan agar muat di atas panel, kamera mati):
+    // tepi kanvas dibuat memudar ke latar halaman agar tidak tampak "kotak".
+    var fade = !window.__arCameraActive && b && b.s < 0.985;
+    var mk = fade ? 'linear-gradient(to right,transparent,#000 9%,#000 91%,transparent),linear-gradient(to bottom,transparent,#000 9%,#000 91%,transparent)' : '';
+    if (c.__arMask !== mk) {
+      c.__arMask = mk;
+      c.style.webkitMaskImage = mk; c.style.maskImage = mk;
+      c.style.webkitMaskComposite = fade ? 'source-in' : ''; c.style.maskComposite = fade ? 'intersect' : '';
+    }
   }
   function commitAll() { var c = findMainCanvas(); if (c) commit(c); }
   // Penghalusan berbasis waktu (konstanta ~40 ms) agar hasilnya sama di HP cepat
