@@ -43,7 +43,11 @@ android {
   buildTypes {
     release {
       isCrunchPngs = false
-      isMinifyEnabled = false
+      // R8: buang kode tak terpakai (mis. ikon Material yang tidak dipakai) &
+      // resource tak terpakai -> APK/AAB lebih kecil & lebih cepat dimuat.
+      // Aturan untuk jembatan JS, ARCore, dan ZXing ada di proguard-rules.pro.
+      isMinifyEnabled = true
+      isShrinkResources = true
       proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
       // Do not remove or modify this signingConfig assignment. It is necessary for Android apps in
       // AI Studio.
