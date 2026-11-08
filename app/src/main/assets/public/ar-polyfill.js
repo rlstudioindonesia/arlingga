@@ -1105,7 +1105,7 @@
     // floorY = titik lantai bawaan untuk mode AR Besar (di area yang tidak
     //          tertutup panel soal modul)
     bird: { cy: 0.60, fill: 1.0, floorY: 0.58 },
-    refleksi: { cy: 0.62, fill: 1.0, floorY: 0.42 },
+    refleksi: { cy: 0.46, fill: 1.0, floorY: 0.40 },
     rotasi: { cy: 0.42, fill: 1.0, floorY: 0.55 },
     dilatasi: { cy: 0.62, fill: 1.0, floorY: 0.66 },
     translasi: { cy: 0.52, fill: 1.0, floorY: 0.55 }

@@ -179,6 +179,148 @@ HISTORY_HOOKS = [
      "expected:\"T(\"+_t.a+\", \"+_t.b+\")\",completed:this.game.playedBirds()+1>=this.game.maxBirds})}catch(_e){}this.showFeedback=!1,"),
 ]
 
+# --- Perapian desain aset 3D (Refleksi & Translasi) ---
+SKY_TEX = ('this.__skyTex||(this.__skyTex=(()=>{const c=document.createElement("canvas");c.width=4;c.height=256;'
+           'const g=c.getContext("2d"),gr=g.createLinearGradient(0,0,0,256);gr.addColorStop(0,"#4f9bff");'
+           'gr.addColorStop(.5,"#a9d3ff");gr.addColorStop(1,"#e6f1ff");g.fillStyle=gr;g.fillRect(0,0,4,256);'
+           'const t=new fu(c);t.colorSpace="srgb";return t})())')
+ASSET_POLISH = [
+    # ===== Refleksi =====
+    # Kamera dibingkai ke gerbang (sebelumnya objek kecil di bawah layar)
+    ("refleksi", "assets/index-D*.js",
+     "camera:{position:[0,2.2,4.2],fov:50,near:.01,far:100}",
+     "camera:{position:[0,-.2,3.7],fov:50,near:.01,far:100}"),
+    ("refleksi", "assets/index-D*.js",
+     "uq,{makeDefault:!0,minDistance:1,",
+     "uq,{makeDefault:!0,target:[0,-.74,0],minDistance:.7,"),
+    # Latar & cahaya bernuansa navy Transformath
+    ("refleksi", "assets/index-D*.js", '"#0f172a"', '"#0a1f4d"'),
+    ("refleksi", "assets/index-D*.js",
+     'directionalLight",{position:[4,8,4],intensity:1.5,',
+     'directionalLight",{position:[4,8,4],intensity:1.9,'),
+    ("refleksi", "assets/index-D*.js",
+     'gridHelper",{args:[20,20,"#334155","#1e293b"]',
+     'gridHelper",{args:[20,20,"#3f7ae0","#1b3f86"]'),
+    ("refleksi", "assets/index-D*.js",
+     'meshBasicMaterial",{color:"#475569",transparent:!0,opacity:.25',
+     'meshBasicMaterial",{color:"#7fcbff",transparent:!0,opacity:.22'),
+    # Warna gerbang tiap tingkat dari palet Transformath
+    ("refleksi", "assets/index-D*.js", 'themeColor:"#3b82f6"', 'themeColor:"#2a74e8"'),
+    ("refleksi", "assets/index-D*.js", 'themeColor:"#10b981"', 'themeColor:"#1a94f0"'),
+    ("refleksi", "assets/index-D*.js", 'themeColor:"#8b5cf6"', 'themeColor:"#5596f5"'),
+    ("refleksi", "assets/index-D*.js", 'themeColor:"#ec4899"', 'themeColor:"#0f4db5"'),
+    ("refleksi", "assets/index-D*.js", 'themeColor:"#f59e0b"', 'themeColor:"#f5a623"'),
+    # Gerbang bayangan sebelum dijawab: kaca biru muda (bukan merah "salah")
+    ("refleksi", "assets/index-D*.js",
+     'color:t||r&&s?"#10b981":"#f43f5e"',
+     'color:t||r&&s?"#10b981":"#7fcbff"'),
+
+    # ===== Translasi =====
+    # Langit gradasi biru Transformath
+    ("translasi", "main-*.js", "this.scene.background=new He(8900331)", "this.scene.background=" + SKY_TEX),
+    # Tanah lebih hangat
+    ("translasi", "main-*.js",
+     "new re(t,new Ke({color:6636321,roughness:.9}))",
+     "new re(t,new Ke({color:9068864,roughness:.95}))"),
+    # Papan koordinat krem berbingkai biru + grid lembut
+    ("translasi", "main-*.js",
+     "let o=10*this.WORLD_SCALE,a=new wu(o,10,0,11184810);a.position.y=.005,this.gameBoard.add(a);",
+     "let o=10*this.WORLD_SCALE,a=new wu(o,10,1400790,10073562);a.position.y=.005,this.gameBoard.add(a);"
+     "{let _fr=new re(new zs(o*1.1,o*1.1),new Ke({color:1007541,roughness:.6}));_fr.rotation.x=-Math.PI/2,_fr.position.y=.0025,this.gameBoard.add(_fr);"
+     "let _bd=new re(new zs(o*1.03,o*1.03),new Ke({color:16447213,emissive:16447213,emissiveIntensity:.28,roughness:.85}));_bd.rotation.x=-Math.PI/2,_bd.position.y=.0035,this.gameBoard.add(_bd)}"),
+    # Sumbu tebal: X merah, Y (maju/mundur) biru
+    ("translasi", "main-*.js",
+     "this.gameBoard.add(new Er(u,c)),this.gameBoard.add(new Er(d,c));",
+     "this.gameBoard.add(new Er(u,c)),this.gameBoard.add(new Er(d,c));"
+     "{let _ax=new re(new zs(2*l,.0028),new En({color:14427686}));_ax.rotation.x=-Math.PI/2,_ax.position.y=.0058,this.gameBoard.add(_ax);"
+     "let _az=new re(new zs(.0028,2*l),new En({color:1400790}));_az.rotation.x=-Math.PI/2,_az.position.y=.0058,this.gameBoard.add(_az)}"),
+    ("translasi", "main-*.js", "c=new cs({color:0}),u=new zt()", "c=new cs({color:1400790}),u=new zt()"),
+    # Titik asal (0,0): bola kuning kecil, bukan bola merah besar
+    ("translasi", "main-*.js",
+     "let f=new re(new xi(.01,16,16),new En({color:16711680}));",
+     "let f=new re(new xi(.0055,16,16),new Ke({color:16761395,emissive:16761395,emissiveIntensity:.35,roughness:.4}));"),
+]
+
+# --- Karakter manusia (pekerja) di modul Refleksi ---
+# Sebelumnya: kotak biru + bola kuning yang membelakangi kamera (tanpa wajah)
+# dan berdiri di tengah menutupi label titik. Diganti pekerja berhelm
+# proyek, rompi keselamatan, wajah, tangan, sepatu, dan bayangan.
+REFLEKSI_BUILDER_JSX = (
+    'q.jsxDEV("group",{ref:e,position:[2.8,0,4.6],children:(()=>{'
+    'const J=(t,p,k)=>q.jsxDEV(t,p,k,!0),'
+    'M=(g,a,pos,mat,x)=>J("mesh",Object.assign({position:pos,children:[J(g,{args:a}),J(mat.basic?"meshBasicMaterial":"meshStandardMaterial",mat.p)]},x||{})),'
+    'S={color:"#f2c29b",roughness:.75},'
+    'SH={color:"#2a74e8",roughness:.7},'
+    'arm=(side,ref)=>J("group",{ref:ref,position:[side*.37,1.13,0],children:['
+    'M("capsuleGeometry",[.085,.24,4,10],[0,-.19,0],{p:SH}),'
+    'M("sphereGeometry",[.075,12,12],[0,-.42,.01],{p:S})]});'
+    'return J("group",{scale:1.3,children:['
+    'M("circleGeometry",[.42,24],[0,.012,0],{basic:1,p:{color:"#000000",transparent:!0,opacity:.28,depthWrite:!1}},{rotation:[-Math.PI/2,0,0]}),'
+    'M("boxGeometry",[.2,.13,.32],[-.13,.065,.04],{p:{color:"#5b3a1e",roughness:.8}}),'
+    'M("boxGeometry",[.2,.13,.32],[.13,.065,.04],{p:{color:"#5b3a1e",roughness:.8}}),'
+    'M("boxGeometry",[.19,.44,.22],[-.12,.35,0],{p:{color:"#1f3a6e",roughness:.8}}),'
+    'M("boxGeometry",[.19,.44,.22],[.12,.35,0],{p:{color:"#1f3a6e",roughness:.8}}),'
+    'M("boxGeometry",[.5,.07,.3],[0,.6,0],{p:{color:"#3d2b1a",roughness:.6}}),'
+    'M("capsuleGeometry",[.25,.32,4,14],[0,.88,0],{p:SH},{scale:[1,1,.72]}),'
+    'M("boxGeometry",[.54,.46,.4],[0,.86,0],{p:{color:"#ff8a1f",roughness:.55}}),'
+    'M("boxGeometry",[.56,.045,.42],[0,.76,0],{p:{color:"#eef5ff",emissive:"#cfe4ff",emissiveIntensity:.35,roughness:.3}}),'
+    'M("boxGeometry",[.56,.045,.42],[0,.94,0],{p:{color:"#eef5ff",emissive:"#cfe4ff",emissiveIntensity:.35,roughness:.3}}),'
+    'M("cylinderGeometry",[.075,.085,.12,12],[0,1.18,0],{p:S}),'
+    'M("sphereGeometry",[.235,24,20],[0,1.42,0],{p:S}),'
+    'M("sphereGeometry",[.034,10,10],[-.085,1.45,.205],{p:{color:"#1b1b1b",roughness:.2}}),'
+    'M("sphereGeometry",[.034,10,10],[.085,1.45,.205],{p:{color:"#1b1b1b",roughness:.2}}),'
+    'M("sphereGeometry",[.011,8,8],[-.075,1.462,.236],{basic:1,p:{color:"#ffffff"}}),'
+    'M("sphereGeometry",[.011,8,8],[.095,1.462,.236],{basic:1,p:{color:"#ffffff"}}),'
+    'M("sphereGeometry",[.032,10,10],[0,1.4,.235],{p:{color:"#e8b08a",roughness:.7}}),'
+    'M("torusGeometry",[.055,.012,8,16,Math.PI],[0,1.345,.205],{p:{color:"#8a3b2e",roughness:.6}},{rotation:[.15,0,Math.PI]}),'
+    'M("sphereGeometry",[.03,8,8],[-.135,1.37,.18],{basic:1,p:{color:"#f59a8a",transparent:!0,opacity:.6}}),'
+    'M("sphereGeometry",[.03,8,8],[.135,1.37,.18],{basic:1,p:{color:"#f59a8a",transparent:!0,opacity:.6}}),'
+    'M("sphereGeometry",[.25,24,14,0,Math.PI*2,0,Math.PI/2],[0,1.5,-.01],{p:{color:"#ffc233",roughness:.35,metalness:.1}}),'
+    'M("cylinderGeometry",[.31,.31,.025,28],[0,1.51,.03],{p:{color:"#ffc233",roughness:.35,metalness:.1}}),'
+    'M("boxGeometry",[.06,.05,.46],[0,1.72,-.01],{p:{color:"#f5a623",roughness:.4}}),'
+    'arm(-1,t),arm(1,i),'
+    'd&&J("group",{position:[0,.85,-.3],children:['
+    'M("cylinderGeometry",[.1,.1,.5,10],[-.15,0,0],{p:{color:"#475a7c",metalness:.6,roughness:.35}}),'
+    'M("cylinderGeometry",[.1,.1,.5,10],[.15,0,0],{p:{color:"#475a7c",metalness:.6,roughness:.35}}),'
+    'M("coneGeometry",[.1,.3,10],[-.15,-.32,0],{p:{color:"#ffae3d",emissive:"#f59a1b",emissiveIntensity:1.2}},{rotation:[Math.PI,0,0]}),'
+    'M("coneGeometry",[.1,.3,10],[.15,-.32,0],{p:{color:"#ffae3d",emissive:"#f59a1b",emissiveIntensity:1.2}},{rotation:[Math.PI,0,0]})]}),'
+    'J("mesh",{ref:r,position:[0,.95,.45],visible:!1,children:[J("boxGeometry",{args:[.5,.25,.42]}),'
+    'J("meshStandardMaterial",{color:"#e8955a",roughness:.85})]})'
+    '].filter(Boolean)})})()})}'
+)
+REFLEKSI_BUILDER_SIMPLE = [
+    ("0:new Q(0,0,4),1:new Q(3,0,0)", "0:new Q(2.8,0,4.6),1:new Q(3,0,0)"),
+    ("4.5:new Q(0,0,4),5:new Q(0,0,-12)", "4.5:new Q(2.8,0,4.6),5:new Q(0,0,-12)"),
+    # Saat diam menghadap siswa (bukan membelakangi), saat membangun menghadap gerbang
+    ("let R=Math.PI;o>=1&&o<4.5&&(R=Math.PI+Math.sin(y)*.1)",
+     "let R=-.35;o>=1&&o<4.5&&(R=Math.PI+Math.sin(y)*.1),o>=5&&(R=Math.PI)"),
+]
+
+
+def patch_refleksi_builder() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "refleksi", "assets", "index-D*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        changed = False
+        for old, new in REFLEKSI_BUILDER_SIMPLE:
+            if old in js:
+                js = js.replace(old, new)
+                changed = True
+        fn = js.find("function TJ({progress:o})")
+        start = js.find('q.jsxDEV("group",{ref:e,position:[0,0,4],children:[', fn)
+        end = js.find("function AJ(", fn)
+        if fn >= 0 and 0 <= start < end:
+            js = js[:start] + REFLEKSI_BUILDER_JSX + js[end:]
+            changed = True
+            print("[3d]   refleksi: karakter pekerja diperbarui")
+        elif 'capsuleGeometry",[.25,.32' in js:
+            print("[3d]   refleksi: karakter pekerja sudah diperbarui")
+        else:
+            print("[3d]   refleksi: PERINGATAN fungsi karakter tidak ditemukan", file=sys.stderr)
+        if changed:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(js)
+
 MODULES = ["bird", "refleksi", "translasi", "rotasi", "dilatasi"]
 
 
@@ -296,6 +438,21 @@ def strip_online_fonts(module: str) -> None:
         print(f"[font] {os.path.relpath(path, PUBLIC)}: {n} font online dihapus")
 
 
+def patch_asset_polish() -> None:
+    for module, pattern, old, new in ASSET_POLISH:
+        if old == new:
+            continue
+        for path in glob.glob(os.path.join(PUBLIC, module, pattern)):
+            with open(path, encoding="utf-8") as fh:
+                js = fh.read()
+            n = js.count(old)
+            if n:
+                js = js.replace(old, new)
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(js)
+            print(f"[3d]   {os.path.relpath(path, PUBLIC)}: {old[:44]!r} x{n}")
+
+
 def main() -> int:
     for asset in ("ar-theme.css", "ar-ui.js"):
         if not os.path.exists(os.path.join(PUBLIC, asset)):
@@ -307,6 +464,8 @@ def main() -> int:
         strip_online_fonts(module)
     patch_js()
     patch_history_hooks()
+    patch_asset_polish()
+    patch_refleksi_builder()
     return 0
 
 
