@@ -1714,8 +1714,100 @@
     ARC.hidden.forEach(function(o) { o.visible = o.userData.__arWasVisible !== false; });
     ARC.hidden = []; ARC.saved = null; ARC.cam = null; ARC.G = null; ARC.aid = -1;
   }
+  // --- 13. Lantai rumput + tanah: tanah cokelat tiap modul diganti campuran ---
+  // rumput ("Whispering Meadow", public/grass-floor.jpg) dan tanah ("Low Poly
+  // Earth Patch", public/earth-floor.jpg). Keduanya ubin tanpa sambungan;
+  // pencampurnya derau fbm berbasis posisi dunia di shader, jadi bercak tanah
+  // berbeda-beda bentuk/ukurannya dan tidak berulang. Material tanah dikenali
+  // dari warnanya per modul; ukuran ubin = 1/8 lebar tanah terkecil.
+  var GRASS = { img: null, earth: null, ready: false, Tex: null, n: 0, t: 0, tile: { dilatasi: 3.2 }, ground: {
+    bird: [0x8b5a2b], dilatasi: [0x7a5a3a], rotasi: [0x7d5d3d], translasi: [0x8a6240],
+    refleksi: [0x6c9a46, 0x7f9a4e, 0x94905a]
+  } };
+  window.__arGrassDebug = function() { return { ready: GRASS.ready, tex: !!GRASS.Tex, n: GRASS.n, mod: currentModuleId(), src: GRASS.img && GRASS.img.src }; };
+  function grassColorMatch(m, list) {
+    if (!m || !m.color || !m.isMeshStandardMaterial) return false;
+    var h = m.color.getHex ? (m.color.getHexString ? parseInt(m.color.getHexString(), 16) : m.color.getHex()) : -1;
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (Math.abs(((h >> 16) & 255) - ((c >> 16) & 255)) <= 3 && Math.abs(((h >> 8) & 255) - ((c >> 8) & 255)) <= 3 && Math.abs((h & 255) - (c & 255)) <= 3) return true;
+    }
+    return false;
+  }
+  // Campur tanah ke rumput: topeng derau fbm dari posisi dunia (xz / skala).
+  function grassMixShader(m, earthTex, tile) {
+    var u = { tArEarth: { value: earthTex }, uArPatch: { value: tile * 2.6 }, uArEarthRep: { value: 0.83 } };
+    m.userData.__arMixU = u;
+    m.customProgramCacheKey = function() { return 'arGrassMix'; };
+    m.onBeforeCompile = function(sh) {
+      sh.uniforms.tArEarth = u.tArEarth; sh.uniforms.uArPatch = u.uArPatch; sh.uniforms.uArEarthRep = u.uArEarthRep;
+      sh.vertexShader = 'varying vec3 vArW;\n' + sh.vertexShader.replace('#include <project_vertex>',
+        '#include <project_vertex>\n vArW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = 'varying vec3 vArW;\nuniform sampler2D tArEarth;\nuniform float uArPatch;\nuniform float uArEarthRep;\n' +
+        'float arH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
+        'float arN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);' +
+        ' return mix(mix(arH(i), arH(i + vec2(1.0, 0.0)), f.x), mix(arH(i + vec2(0.0, 1.0)), arH(i + vec2(1.0, 1.0)), f.x), f.y); }\n' +
+        'float arF(vec2 p){ float v = 0.0, a = 0.55; for (int k = 0; k < 4; k++) { v += a * arN(p); p = p * 2.03 + vec2(17.3, 9.1); a *= 0.5; } return v; }\n' +
+        sh.fragmentShader.replace('#include <map_fragment>',
+          '#include <map_fragment>\n' +
+          '#ifdef USE_MAP\n' +
+          ' vec2 arP = vArW.xz / uArPatch;\n' +
+          ' float arM = arF(arP + 0.35 * vec2(arN(arP * 3.1), arN(arP * 3.1 + 5.2)));\n' +
+          ' arM = smoothstep(0.56, 0.66, arM);\n' +
+          ' vec4 arE = texture2D(tArEarth, vMapUv * uArEarthRep + vec2(0.37, 0.11));\n' +
+          ' diffuseColor.rgb = mix(diffuseColor.rgb, arE.rgb, arM);\n' +
+          '#endif');
+    };
+  }
+  function arGrassFloor(scene) {
+    var now = Date.now();                     // berbasis waktu: Translasi hanya me-render saat ada perubahan
+    if (now - GRASS.t < 400) return;
+    GRASS.t = now; GRASS.n++;
+    var list = GRASS.ground[currentModuleId()];
+    if (!list) return;
+    if (!GRASS.img) {
+      var left = 2, done = function() { if (--left === 0) GRASS.ready = true; };
+      GRASS.img = new Image(); GRASS.img.onload = done; GRASS.img.src = '../grass-floor.jpg';
+      GRASS.earth = new Image(); GRASS.earth.onload = done; GRASS.earth.src = '../earth-floor.jpg';
+    }
+    if (!GRASS.ready) return;
+    var found = [];
+    scene.updateMatrixWorld();
+    scene.traverse(function(o) {
+      var m = o.material;
+      if (!GRASS.Tex && m && m.map && m.map.isTexture) GRASS.Tex = m.map.constructor;
+      if (!o.isMesh || !o.geometry || Array.isArray(m)) return;
+      if (m && m.userData && m.userData.__arGrass) {
+        if (m.map && m.color.r > 0.99 && m.color.g > 0.99) return;   // masih terpasang
+      } else if (!grassColorMatch(m, list)) return;
+      var g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+      var bb = g.boundingBox; if (!bb) return;
+      var e = o.matrixWorld.elements;
+      var sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10]);
+      var dx = (bb.max.x - bb.min.x) * sx, dy = (bb.max.y - bb.min.y) * sy, dz = (bb.max.z - bb.min.z) * sz;
+      var d = [dx, dy, dz].sort(function(a, b) { return b - a; });
+      if (d[1] <= 0 || d[2] > 0.25 * d[1]) return;                     // hanya bidang/lempeng datar
+      found.push({ o: o, m: m, w: d[0], h: d[1] });
+    });
+    if (!found.length || !GRASS.Tex) return;
+    var minW = found.reduce(function(a, f) { return Math.min(a, f.w); }, 1e9);
+    var tile = GRASS.tile[currentModuleId()] || minW / 8;          // Dilatasi: tanahnya satu bidang raksasa
+    found.forEach(function(f) {
+      var t = new GRASS.Tex(GRASS.img);
+      t.wrapS = t.wrapT = 1000;                                         // RepeatWrapping
+      t.repeat.set(Math.max(1, f.w / tile), Math.max(1, f.h / tile));
+      t.colorSpace = 'srgb'; t.anisotropy = 4; t.needsUpdate = true;
+      if (f.m.map && f.m.userData.__arGrass) f.m.map.dispose();
+      var te = new GRASS.Tex(GRASS.earth);
+      te.wrapS = te.wrapT = 1000; te.colorSpace = 'srgb'; te.anisotropy = 4; te.needsUpdate = true;
+      f.m.map = t; f.m.color.setRGB(1, 1, 1); f.m.roughness = 1;
+      grassMixShader(f.m, te, tile);
+      f.m.userData.__arGrass = true; f.m.needsUpdate = true;
+    });
+  }
   // Dipanggil dari WebGLRenderer.render setiap modul (disisipkan apply_ar_theme.py)
   window.__arRenderHook = function(scene, camera, renderer) {
+    try { if (scene && scene.isScene && (!renderer || !renderer.getRenderTarget || renderer.getRenderTarget() === null)) arGrassFloor(scene); } catch (e) {}
     try {
       if (!ARC.on || !camera || !camera.isPerspectiveCamera || !scene || !scene.isScene) return;
       if (renderer && renderer.getRenderTarget && renderer.getRenderTarget() !== null) return;

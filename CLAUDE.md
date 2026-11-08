@@ -19,7 +19,11 @@ tulis teks UI dalam Bahasa Indonesia.
     JSON `{"tr","v","p","a","aid"}`:
     - `v`: pose kamera, column-major;
     - `p`: proyeksi (near .05, far 50);
-    - `a`: posisi jangkar lantai.
+    - `a`: posisi jangkar lantai;
+    - saat belum ada jangkar: `r` (titik bidik tengah layar), `rs` (0 tidak
+      ada permukaan, 1 belum pasti datar, 2 bidang datar) dan `np`.
+    Objek **tidak** ditaruh otomatis: siswa membidik bidang datar (lingkaran
+    rebah di lantai) lalu menekan "Taruh di sini" (`arcoreRequestHit(.5,.5)`).
     Bila ARCore tidak tersedia atau gagal, `NativeARCameraPreview` (Camera2)
     dipakai bersama mode giroskop.
   - `ui/screens/ARBarcodeScannerScreen.kt`: mode "Pindai QR di Buku"
@@ -50,7 +54,15 @@ tulis teks UI dalam Bahasa Indonesia.
     - fit objek ke area bebas: `FIT_CAL`, `MARKER_CAL`;
     - giroskop 3DoF (bagian 9b);
     - riwayat `__arRecord`;
-    - **ARCore** (bagian 12, `ARC` dan `window.__arRenderHook`).
+    - **ARCore** (bagian 12, `ARC` dan `window.__arRenderHook`): ukuran
+      diorama 1,2 m (meja) s.d. 2,4 m (manusia), tombol +/−/Pindah dan cubit;
+      objek bernama `arDeco` (pohon/hewan/semak dekorasi) tidak ikut mengukur
+      diorama dan yang jauh disembunyikan saat AR;
+    - **lantai rumput + tanah** (bagian 13): material tanah tiap modul
+      (dikenali dari warnanya, `GRASS.ground`) diberi `public/grass-floor.jpg`
+      dan dicampur `public/earth-floor.jpg` lewat `onBeforeCompile` (derau fbm
+      berbasis posisi dunia, jadi bercak tanah tidak berulang). Ubin = 1/8
+      lebar tanah terkecil, kecuali `GRASS.tile` (Dilatasi 3,2).
   - `ar-ui.js`: header seragam `#ar-head`, pop-up `.ar-pop`, panel
     `.ar-panel`, dan penyembunyian tombol duplikat (`data-ar-hide`).
   - `ar-theme.css`: satu tema warna untuk semua modul.
@@ -95,8 +107,14 @@ Catatan per modul:
     `libopengl0 libglu1-mesa`.
   - Untuk palem: `palm_split.py`.
 - Rig dan animasi buatan sendiri ada di `tools/wolf-rig` (serigala berlari),
-  `tools/rig/bird_rig.py` (kepak sayap) dan `tools/rig/human_rig.py`
-  (supervisor).
+  `tools/rig/bird_rig.py` (kepak sayap), `tools/rig/human_rig.py`
+  (supervisor) dan `tools/rig/elephant_rig.py` (gajah: kepala, telinga,
+  4 ruas belalai; masukannya Elephant.glb tanpa rig dari riwayat git).
+- Aset bersama di `rotasi/`: `Palm.glb` (kelapa), `Bush.glb` (semak, dipakai
+  di kelima modul), `Monkey.glb`, `Wolf.glb`, `Cottage.glb`. `bird/Nest.glb`
+  = pohon bersarang (sarang di (0,30; 0,9; 0,07) model) untuk sasaran &
+  pengecoh di Koordinat. Model ber-rig yang dipakai berulang dikloning dengan
+  `__arSkClone` (kerangka sendiri).
 - Anggaran kasar per frame di HP:
   - Koordinat sekitar 30 ribu segitiga;
   - Refleksi, modul terberat, sekitar 670 ribu.
@@ -129,7 +147,9 @@ tidak, adegan gagal render. Skrip uji sudah melakukannya.
 - **Rotasi**: berlawanan jarum jam. 90° memetakan (x, y) → (−y, x), 180°
   memetakan → (−x, −y), dan 270° memetakan → (y, −x).
 - **Dilatasi**: A′ = k·A dengan pusat (0, 0).
-- **Koordinat**: y di layar adalah −z di adegan; toleransi 0,4.
+- **Koordinat**: y di layar adalah −z di adegan; toleransi 0,4. Sasaran =
+  sarang di pohon; pohon pengecoh identik (`fakePeaks`, min. 2, jarak ≥ 2,5);
+  burung mendarat di ketinggian sarang (`ay`, radius 0,6).
 
 ## Alur git
 
