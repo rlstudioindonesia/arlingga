@@ -1815,7 +1815,7 @@
       uArFlat: { value: { x: F.x, y: F.y, z: F.r } }, uArHill: { value: { x: F.r * 0.3, y: F.r * 1.1 } },
       uArRoot: { value: GRASS.rootInv }, uArUp: { value: GRASS.rootUp } };
     m.userData.__arMixU = u;
-    m.customProgramCacheKey = function() { return 'arGrassMix4'; };
+    m.customProgramCacheKey = function() { return 'arGrassMix5'; };
     m.onBeforeCompile = function(sh) {
       sh.uniforms.tArEarth = u.tArEarth; sh.uniforms.uArPatch = u.uArPatch; sh.uniforms.uArEarthRep = u.uArEarthRep;
       sh.uniforms.uArFlat = u.uArFlat; sh.uniforms.uArHill = u.uArHill; sh.uniforms.uArRoot = u.uArRoot; sh.uniforms.uArUp = u.uArUp;
@@ -1850,12 +1850,17 @@
           ' vec2 arQ = vMapUv * 5.3;\n' +
           ' float arNear = 1.0 - smoothstep(0.35, 1.0, length(fwidth(arQ)));\n' +
           ' vec3 arD2 = texture2D(map, mat2(0.6, -0.8, 0.8, 0.6) * arQ + vec2(0.41, 0.17)).rgb;\n' +
-          ' diffuseColor.rgb *= mix(1.0, clamp(dot(arD2, vec3(0.2126, 0.7152, 0.0722)) / 0.29, 0.55, 1.5), 0.45 * arNear);\n' +
+          ' diffuseColor.rgb *= mix(1.0, clamp(dot(arD2, vec3(0.2126, 0.7152, 0.0722)) / 0.29, 0.5, 1.6), 0.6 * arNear);\n' +
           ' vec2 arBl = vMapUv * vec2(46.0, 11.0) + vec2(arN(vMapUv * 9.0) * 2.0, 0.0);\n' +
           ' vec2 arBl2 = mat2(0.5, -0.87, 0.87, 0.5) * vMapUv * vec2(39.0, 10.0);\n' +
           ' float arBn = 1.0 - smoothstep(0.45, 1.3, length(fwidth(arBl)));\n' +
           ' float arBlade = 0.5 * (arN(arBl) + arN(arBl2));\n' +
-          ' diffuseColor.rgb *= 1.0 + (arBlade - 0.5) * 0.5 * arBn;\n' +
+          ' diffuseColor.rgb *= 1.0 + (arBlade - 0.5) * 0.78 * arBn;\n' +
+          // lapisan helai ketiga yang lebih halus (tampak saat dekat) + celah gelap di antara helai
+          ' vec2 arBl3 = mat2(0.87, 0.5, -0.5, 0.87) * vMapUv * vec2(92.0, 22.0);\n' +
+          ' float arBn3 = 1.0 - smoothstep(0.45, 1.3, length(fwidth(arBl3)));\n' +
+          ' float arB3 = arN(arBl3);\n' +
+          ' diffuseColor.rgb *= 1.0 + (arB3 - 0.5) * 0.55 * arBn3 - 0.1 * smoothstep(0.62, 0.9, 1.0 - arBlade) * arBn;\n' +
           ' vec4 arE = texture2D(tArEarth, vMapUv * uArEarthRep + vec2(0.37, 0.11));\n' +
           ' arE.rgb *= 0.8 + 0.2 * smoothstep(0.52, 0.6, arR);\n' +
           ' vec3 arDe = texture2D(tArEarth, mat2(0.94, 0.34, -0.34, 0.94) * vMapUv * uArEarthRep * 3.27 + vec2(0.61, 0.29)).rgb;\n' +
