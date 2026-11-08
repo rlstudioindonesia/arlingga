@@ -428,17 +428,28 @@ REFLEKSI_VILLAGE_FN = (
     'F=(c,r)=>({color:c,roughness:r==null?.9:r,transparent:!!u,opacity:u?.15:1}),'
     'kids=[];'
     # tanah: rumput, halaman, jalan setapak
-    'kids.push(M("planeGeometry",[120,120],[0,-.007,0],F("#6fa84a",1),{rotation:[-Math.PI/2,0,0]}));'
-    'kids.push(M("planeGeometry",[20.4,20.4],[0,-.005,0],F("#b58b5c",1),{rotation:[-Math.PI/2,0,0]}));'
-    'kids.push(M("planeGeometry",[3.2,18],[0,-.004,9],F("#c9a978",1),{rotation:[-Math.PI/2,0,0]}));'
+    # tanah alami: rumput lembut, halaman tanah bundar dengan peralihan halus, jalan setapak
+    'kids.push(M("circleGeometry",[140,64],[0,-.009,0],F("#6c9a46",1),{rotation:[-Math.PI/2,0,0]}));'
+    'kids.push(M("circleGeometry",[15.5,64],[0,-.008,-.5],F("#7f9a4e",1),{rotation:[-Math.PI/2,0,0]}));'
+    'kids.push(M("circleGeometry",[13.6,64],[0,-.007,-.5],F("#94905a",1),{rotation:[-Math.PI/2,0,0]}));'
+    'kids.push(M("circleGeometry",[12.2,64],[0,-.006,-.5],F("#a7875c",1),{rotation:[-Math.PI/2,0,0]}));'
+    'kids.push(M("planeGeometry",[3.4,16],[0,-.005,10.5],F("#a7875c",1),{rotation:[-Math.PI/2,0,0]}));'
+    'kids.push(M("planeGeometry",[4.4,16],[0,-.0055,10.5],F("#94905a",1),{rotation:[-Math.PI/2,0,0]}));'
+    # rumpun rumput, bunga & batu kecil yang tersebar (deterministik)
+    'for(let i=0;i<46;i++){const a=i*2.399,r=12.8+(i*37%23)*.42,gx=Math.cos(a)*r,gz=Math.sin(a)*r;if(Math.abs(gx)<2.6&&gz>11)continue;'
+    'kids.push(M("coneGeometry",[.32,.75,5],[gx,.3,gz],{color:i%3?"#5f8f3c":"#4f8233",roughness:.9},{rotation:[0,i,0]}));'
+    'i%4===0&&kids.push(M("sphereGeometry",[.13,8,6],[gx+.35,.45,gz],{color:i%8?"#ffd84d":"#ff8fb1",roughness:.6}));'
+    'i%5===0&&kids.push(M("dodecahedronGeometry",[.28,0],[gx-.5,.12,gz+.3],{color:"#8f8b82",roughness:.95},{rotation:[i,i*2,0]}))}'
+    '[[-4.6,7.4],[4.9,8.2],[-6.2,12.6],[6.4,13.4],[-3.4,15.8],[3.8,16.6],[-7.6,9.6],[7.9,10.4]].forEach((c,i)=>{'
+    'kids.push(M("coneGeometry",[.3,.7,5],[c[0],.28,c[1]],{color:i%2?"#5f8f3c":"#4f8233",roughness:.9},{rotation:[0,i*1.3,0]}));'
+    'kids.push(M("coneGeometry",[.22,.55,5],[c[0]+.32,.22,c[1]+.18],{color:"#6a9c42",roughness:.9},{rotation:[0,i,0]}));'
+    'i%3===0&&kids.push(M("sphereGeometry",[.12,8,6],[c[0]-.3,.42,c[1]],{color:"#ffd84d",roughness:.6}))});'
     # tembok batu berbenteng (mengapit gerbang, lalu mengelilingi desa)
-    'const WALL="#b3aa98",CAP="#958c7b";'
-    'const wall=(x1,z1,x2,z2,h)=>{const dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz),ry=-Math.atan2(dz,dx),cx=(x1+x2)/2,cz=(z1+z2)/2,g=[];'
-    'g.push(M("boxGeometry",[L,h,.8],[0,h/2,0],{color:WALL,roughness:.95}));'
-    'g.push(M("boxGeometry",[L+.2,.22,1],[0,h+.11,0],{color:CAP,roughness:.9}));'
-    'for(let m=-L/2+.6;m<=L/2-.4;m+=1.6)g.push(M("boxGeometry",[.7,.45,.85],[m,h+.45,0],{color:WALL,roughness:.95}));'
-    'kids.push(J("group",{position:[cx,0,cz],rotation:[0,ry,0],children:g}))};'
-    'wall(-11,0,-5.8,0,2.4);wall(5.8,0,11,0,2.4);'
+    'const CAP="#958c7b";'
+    'const wall=(x1,z1,x2,z2,h,hi)=>{const dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz),ry=-Math.atan2(dz,dx),n=Math.max(1,Math.round(L/2.7)),seg=L/n,g=[];'
+    'for(let i=0;i<n;i++){const t=-L/2+seg*(i+.5);g.push(J(__ArGlbR,{url:hi?"./Wall.glb":"./WallLow.glb",position:[t,0,0],scale:[seg/1.80,h/1.534,1.15],rot:0},"w"+i))}'
+    'kids.push(J("group",{position:[(x1+x2)/2,0,(z1+z2)/2],rotation:[0,ry,0],children:g},"wall"+x1+"_"+z1+"_"+x2))};'
+    'wall(-11,0,-5.8,0,2.4,1);wall(5.8,0,11,0,2.4,1);'
     'wall(-11,0,-11,-11,2.4);wall(11,0,11,-11,2.4);wall(-11,-11,11,-11,2.4);'
     # menara gerbang (simetris)
     'const tower=(x)=>{kids.push(M("boxGeometry",[1.6,3.6,1.6],[x,1.8,0],{color:"#a89f8c",roughness:.95}));'
@@ -787,6 +798,73 @@ REFLEKSI_GLB_COMP = (
     'return q.jsxDEV("group",{ref:g,position:p,scale:s,rotation:[0,r||0,0]},void 0,!1,void 0,this)}'
 )
 
+# --- Refleksi: gerbang soal & pagar desa dari model "Overgrown Brick Wall" ---
+REFLEKSI_WALL_GATE = (
+    'function __ArWallGate({x:x,y0:y0,w:w,h:h,d:dd,build:b,opacity:op,collapsed:col}){/*ar-wall-gate*/'
+    'const g=ue.useRef(null),inner=ue.useRef(null),mats=ue.useRef([]);'
+    'ue.useEffect(()=>{let dead=!1,inst=null;window.__arGlbC=window.__arGlbC||{};const u="./Wall.glb";'
+    'const P=window.__arGlbC[u]||(window.__arGlbC[u]=new Promise((res,rej)=>new FF().load(u,z=>res(z.scene),void 0,rej)));'
+    'P.then(sc=>{if(dead||!inner.current)return;inst=sc.clone(!0);const ms=[];inst.traverse(m=>{if(m.isMesh){m.material=m.material.clone();ms.push(m.material)}});'
+    'mats.current=ms;inner.current.add(inst);ap()}).catch(()=>{});'
+    'return()=>{dead=!0;try{inst&&inner.current&&inner.current.remove(inst)}catch(e){}}},[]);'
+    'const ap=()=>mats.current.forEach(m=>{m.transparent=op<.99;m.opacity=op;m.depthWrite=op>=.99;m.needsUpdate=!0});'
+    'ue.useEffect(ap,[op]);'
+    'Gi((st,dt)=>{if(!g.current)return;const k=Math.min(1,(dt||.016)*6),tb=Math.max(.001,b);'
+    'g.current.scale.y+=(tb-g.current.scale.y)*k;g.current.visible=b>.001||g.current.scale.y>.02;'
+    'const tr=col?-1.35:0;g.current.rotation.x+=(tr-g.current.rotation.x)*Math.min(1,(dt||.016)*3)});'
+    'return q.jsxDEV("group",{ref:g,position:[x,y0,0],scale:[1,.001,1],children:q.jsxDEV("group",{ref:inner,scale:[w/1.822,h/1.534,dd/.67]},void 0,!1,void 0,this)},void 0,!1,void 0,this)}'
+)
+REFLEKSI_GATE_OLD = 'q.jsxDEV("group",{children:O.map((X,Z)=>q.jsxDEV(wJ,{position:X.position,args:X.args,materialProps:F,isLeft:e,isActive:e||X.yIndex<P/4*t,yIndex:X.yIndex,totalY:P,isCollapsed:s},Z,!1,{},this))},void 0,!1,{},this)'
+REFLEKSI_GATE_NEW = 'q.jsxDEV(__ArWallGate,{x:R,y0:S,w:C,h:T,d:h,build:e?1:Math.min(1,t/4),opacity:e?1:Math.max(i,.35),collapsed:s},void 0,!1,void 0,this)'
+
+
+# Bata satuan untuk gerbang soal (refleksi/Brick.glb, 1.200 segitiga)
+REFLEKSI_BRICK_HELPER = (
+    'function __arBrickInit(){/*ar-brick*/if(window.__arBrickP)return window.__arBrickP;'
+    'window.__arBrickP=new Promise(res=>new FF().load("./Brick.glb",gl=>{let m=null;gl.scene.traverse(o=>{o.isMesh&&!m&&(m=o)});'
+    'if(m){const g=m.geometry.clone();g.computeBoundingBox();const bb=g.boundingBox,cx=(bb.min.x+bb.max.x)/2,cy=(bb.min.y+bb.max.y)/2,cz=(bb.min.z+bb.max.z)/2;'
+    'g.translate(-cx,-cy,-cz);window.__arBrick={geo:g,size:[bb.max.x-bb.min.x,bb.max.y-bb.min.y,bb.max.z-bb.min.z],mat:m.material,gc:{},mc:{}}}res(window.__arBrick)},void 0,()=>res(null)));'
+    'return window.__arBrickP}'
+    'function __arBrickParts(e,t){const B=window.__arBrick;if(!B)return null;'
+    'const gk=e.map(v=>v.toFixed(3)).join(",");let g=B.gc[gk];if(!g){g=B.geo.clone();g.scale(e[0]/B.size[0],e[1]/B.size[1],e[2]/B.size[2]);B.gc[gk]=g}'
+    'const mk=(t.color||"")+"|"+(t.opacity==null?1:t.opacity);let m=B.mc[mk];if(!m){m=B.mat.clone();'
+    'if(t.color){const w=m.color.clone().set("#ffffff"),c=m.color.clone().set(t.color);m.color.copy(w.lerp(c,.32))}'
+    'm.transparent=!!t.transparent;m.opacity=t.opacity==null?1:t.opacity;m.depthWrite=!t.transparent;B.mc[mk]=m}'
+    'return [q.jsxDEV("primitive",{object:g,attach:"geometry"},"g"),q.jsxDEV("primitive",{object:m,attach:"material"},"m")]}'
+)
+REFLEKSI_BRICK_HOOK_OLD = 'function wJ({position:o,args:e,materialProps:t,isLeft:i,isActive:r,yIndex:s,totalY:f,isCollapsed:d}){'
+REFLEKSI_BRICK_HOOK_NEW = ('function wJ({position:o,args:e,materialProps:t,isLeft:i,isActive:r,yIndex:s,totalY:f,isCollapsed:d}){'
+    'const[__bv,__sbv]=ue.useState(window.__arBrick?1:0);ue.useEffect(()=>{window.__arBrick||__arBrickInit().then(()=>__sbv(1))},[]);')
+REFLEKSI_BRICK_RENDER_NEW = 'q.jsxDEV("mesh",{ref:h,castShadow:!0,children:__arBrickParts(e,t)||[q.jsxDEV("boxGeometry",{args:e},void 0,!1,void 0,this),q.jsxDEV("meshStandardMaterial",{...t},void 0,!1,void 0,this)]},void 0,!1,void 0,this)}'
+
+
+def patch_refleksi_wallgate() -> None:
+    """Gerbang soal disusun bata demi bata; tiap bata = model Weathered Red Brick."""
+    render_re = re.compile(r'q\.jsxDEV\("mesh",\{ref:h,children:\[q\.jsxDEV\("boxGeometry",\{args:e\},void 0,!1,\{[^{}]*\},this\),q\.jsxDEV\("meshStandardMaterial",\{\.\.\.t\},void 0,!1,\{[^{}]*\},this\)\]\},void 0,!0,\{[^{}]*\},this\)\}')
+    for path in glob.glob(os.path.join(PUBLIC, "refleksi", "assets", "index-D*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        changed = False
+        if REFLEKSI_GATE_NEW in js:
+            js = js.replace(REFLEKSI_GATE_NEW, REFLEKSI_GATE_OLD); changed = True
+        if "function __ArWallGate(" in js:
+            a = js.find("function __ArWallGate("); b = js.find("function ", a + 20)
+            js = js[:a] + js[b:]; changed = True
+        if "function __arBrickInit()" not in js:
+            a = js.find("function wJ(")
+            js = js[:a] + REFLEKSI_BRICK_HELPER + js[a:]; changed = True
+        if REFLEKSI_BRICK_HOOK_NEW not in js and REFLEKSI_BRICK_HOOK_OLD in js:
+            js = js.replace(REFLEKSI_BRICK_HOOK_OLD, REFLEKSI_BRICK_HOOK_NEW); changed = True
+        js2, n = render_re.subn(lambda m: REFLEKSI_BRICK_RENDER_NEW, js, count=1)
+        if n:
+            js = js2; changed = True
+        if changed:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(js)
+            print("[3d]   refleksi: gerbang soal dari bata satuan dipasang")
+        else:
+            print("[3d]   refleksi: gerbang soal bata sudah terpasang")
+
 MODULES = ["bird", "refleksi", "translasi", "rotasi", "dilatasi"]
 
 
@@ -945,6 +1023,7 @@ def main() -> int:
     patch_rotasi_palm()
     patch_dilatasi_elephant()
     patch_translasi_scene()
+    patch_refleksi_wallgate()
     return 0
 
 

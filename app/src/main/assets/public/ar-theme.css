@@ -901,3 +901,8 @@ html[data-ar-module="dilatasi"] .ar-viewport {
   border-radius: 0 !important;
   margin: 0 !important;
 }
+/* Refleksi: langit polos sewarna langit adegan (tanpa pita biru tua) */
+html[data-ar-module="refleksi"]:not([data-ar-cam="1"]) body,
+html[data-ar-module="refleksi"]:not([data-ar-cam="1"]) [class*="h-screen"][class*="bg-slate-900"] {
+  background: linear-gradient(180deg, #a9d3ff 0%, #a9d3ff 52%, #6c9a46 52%, #6c9a46 100%) !important;
+}
