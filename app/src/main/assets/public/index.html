@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <script src="./ar-polyfill.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>AR Matematika - Belajar • Jelajah • Pahami</title>
+  <meta name="theme-color" content="#0144b3" />
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Plus Jakarta Sans", "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(180deg, #eff6ff 0%, #dbeafe 55%, #e0f2fe 100%);
+      color: #0a2259;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Hero Banner Container seamlessly connected to TopBar */
+    .hero-wrapper {
+      position: relative;
+      width: 100%;
+      background: #0144b3;
+      overflow: hidden;
+      line-height: 0;
+    }
+
+    .hero-img {
+      width: 100%;
+      height: auto;
+      display: block;
+      user-select: none;
+      -webkit-user-drag: none;
+    }
+
+    /* Interactive transparent hotspot over the "Mulai dengan Kamera AR >" button in the hero artwork */
+    .hero-cta-hotspot {
+      position: absolute;
+      left: 5.5%;
+      bottom: 10.5%;
+      width: 47.5%;
+      height: 22.5%;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      z-index: 5;
+      transition: transform 0.15s ease, background-color 0.15s ease;
+    }
+
+    .hero-cta-hotspot:active {
+      transform: scale(0.96);
+      background: rgba(255, 255, 255, 0.18);
+    }
+
+    /* Main Content Container */
+    .main-container {
+      width: 100%;
+      max-width: 540px;
+      margin: 0 auto;
+      padding: 6px 14px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+    }
+
+    /* Top Quick-Access Cards Row (5 Colorful Vertical Cards) */
+    .quick-row {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 7px;
+      width: 100%;
+    }
+
+    @media (max-width: 390px) {
+      .quick-row {
+        display: flex;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        padding-bottom: 4px;
+        gap: 8px;
+      }
+      .quick-row::-webkit-scrollbar {
+        display: none;
+      }
+      .quick-card {
+        min-width: 82px;
+        flex: 0 0 22%;
+        scroll-snap-align: start;
+      }
+    }
+
+    .quick-card {
+      position: relative;
+      border-radius: 16px;
+      padding: 8px 4px 6px;
+      text-decoration: none;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      text-align: center;
+      box-shadow: 0 8px 18px -4px rgba(10, 37, 99, 0.22), inset 0 1.5px 0 rgba(255, 255, 255, 0.45);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+      overflow: hidden;
+    }
+
+    .quick-card:active {
+      transform: scale(0.95);
+    }
+
+    .quick-koordinat {
+      background: linear-gradient(180deg, #ff962e 0%, #ff4f19 100%);
+    }
+
+    .quick-refleksi {
+      background: linear-gradient(180deg, #27bcff 0%, #0066e8 100%);
+    }
+
+    .quick-translasi {
+      background: linear-gradient(180deg, #42e376 0%, #0aa150 100%);
+    }
+
+    .quick-rotasi {
+      background: linear-gradient(180deg, #b366ff 0%, #621fe8 100%);
+    }
+
+    .quick-dilatasi {
+      background: linear-gradient(180deg, #ff5e97 0%, #c21468 100%);
+    }
+
+    .quick-icon-wrap {
+      width: 44px;
+      height: 40px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 4px;
+      border-radius: 10px;
+      overflow: hidden;
+    }
+
+    .quick-icon-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .quick-title {
+      font-size: 9.8px;
+      font-weight: 800;
+      line-height: 1.2;
+      color: #ffffff;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+      margin-bottom: 3px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .quick-arrow {
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1;
+      color: rgba(255, 255, 255, 0.95);
+    }
+
+    /* Section Header: Pilihan Topik */
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 2px 2px 0;
+    }
+
+    .section-title {
+      font-size: 18px;
+      font-weight: 900;
+      color: #061c56;
+      letter-spacing: -0.01em;
+    }
+
+    .section-link {
+      font-size: 12px;
+      font-weight: 800;
+      color: #025ce8;
+      text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+    }
+
+    /* Topic List Cards */
+    .topic-list {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      width: 100%;
+    }
+
+    .topic-card {
+      background: #ffffff;
+      border-radius: 20px;
+      padding: 11px 13px;
+      text-decoration: none;
+      color: inherit;
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      box-shadow: 0 6px 18px -4px rgba(13, 56, 140, 0.12);
+      border: 1px solid rgba(219, 234, 254, 0.9);
+      transition: transform 0.16s ease, box-shadow 0.16s ease;
+    }
+
+    .topic-card:active {
+      transform: scale(0.98);
+      box-shadow: 0 3px 10px -2px rgba(13, 56, 140, 0.18);
+    }
+
+    .topic-icon {
+      width: 68px;
+      height: 60px;
+      flex-shrink: 0;
+      border-radius: 16px;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .topic-icon img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .topic-body {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .topic-body h3 {
+      font-size: 14.5px;
+      font-weight: 800;
+      color: #061c56;
+      line-height: 1.22;
+    }
+
+    .topic-body p {
+      font-size: 11.2px;
+      color: #3f588c;
+      line-height: 1.34;
+    }
+
+    .topic-badge {
+      display: inline-block;
+      align-self: flex-start;
+      margin-top: 3px;
+      font-size: 9.8px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      letter-spacing: 0.01em;
+    }
+
+    .badge-koordinat {
+      background: #ffe1d2;
+      color: #c24112;
+    }
+
+    .badge-refleksi {
+      background: #d8eeff;
+      color: #0857c3;
+    }
+
+    .badge-translasi {
+      background: #d2f8e4;
+      color: #0a7a43;
+    }
+
+    .badge-rotasi {
+      background: #efe0ff;
+      color: #5b1bc2;
+    }
+
+    .badge-dilatasi {
+      background: #ffe0ee;
+      color: #b81466;
+    }
+
+    .topic-chevron {
+      font-size: 18px;
+      font-weight: 800;
+      color: #025ce8;
+      flex-shrink: 0;
+      padding-left: 2px;
+    }
+
+    /* Footer Wave Banner ("Matematika Jadi Lebih Nyata!") */
+    .footer-wave {
+      width: 100%;
+      margin-top: auto;
+      line-height: 0;
+      overflow: hidden;
+    }
+
+    .footer-wave img {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <!-- Hero Banner matching the reference image -->
+  <div class="hero-wrapper">
+    <img src="./hub/hero_banner_full.png" alt="Selamat Datang di AR Matematika" class="hero-img" />
+    <button
+      type="button"
+      class="hero-cta-hotspot"
+      aria-label="Mulai dengan Kamera AR"
+      onclick="if(window.__toggleARCamera){window.__toggleARCamera();}else{window.location.href='./bird/index.html';}"
+    ></button>
+  </div>
+
+  <div class="main-container">
+    <!-- Top Quick-Access Cards (including Dilatasi in matching 3D glossy theme) -->
+    <div class="quick-row">
+      <a href="./bird/index.html" class="quick-card quick-koordinat">
+        <div class="quick-icon-wrap">
+          <img src="./hub/top_koordinat.png" alt="Koordinat AR" />
+        </div>
+        <div class="quick-title">Eksplorasi<br/>Koordinat AR</div>
+        <div class="quick-arrow">&#8250;</div>
+      </a>
+
+      <a href="./refleksi/index.html" class="quick-card quick-refleksi">
+        <div class="quick-icon-wrap">
+          <img src="./hub/top_refleksi.png" alt="Refleksi AR" />
+        </div>
+        <div class="quick-title">Refleksi<br/>Cermin AR</div>
+        <div class="quick-arrow">&#8250;</div>
+      </a>
+
+      <a href="./translasi/index.html" class="quick-card quick-translasi">
+        <div class="quick-icon-wrap">
+          <img src="./hub/top_translasi.png" alt="Translasi AR" />
+        </div>
+        <div class="quick-title">Translasi<br/>Gempa AR</div>
+        <div class="quick-arrow">&#8250;</div>
+      </a>
+
+      <a href="./rotasi/index.html" class="quick-card quick-rotasi">
+        <div class="quick-icon-wrap">
+          <img src="./hub/top_rotasi.png" alt="Rotasi AR" />
+        </div>
+        <div class="quick-title">Rotasi<br/>(Jungle Rescue)</div>
+        <div class="quick-arrow">&#8250;</div>
+      </a>
+
+      <a href="./dilatasi/index.html" class="quick-card quick-dilatasi">
+        <div class="quick-icon-wrap">
+          <img src="./hub/top_dilatasi.png" alt="Dilatasi AR" />
+        </div>
+        <div class="quick-title">Dilatasi<br/>(Skala 3D)</div>
+        <div class="quick-arrow">&#8250;</div>
+      </a>
+    </div>
+
+    <!-- Pilihan Topik Section Header -->
+    <div class="section-header" id="pilihan-topik">
+      <h2 class="section-title">Pilihan Topik</h2>
+      <a href="#topik-dilatasi" class="section-link" onclick="document.getElementById('topik-dilatasi').scrollIntoView({behavior:'smooth'}); return false;">
+        <span>Lihat Semua</span>
+        <span>&#8594;</span>
+      </a>
+    </div>
+
+    <!-- Topic Cards List -->
+    <div class="topic-list">
+      <a href="./bird/index.html" class="topic-card">
+        <div class="topic-icon">
+          <img src="./hub/list_koordinat.png" alt="Eksplorasi Koordinat AR" />
+        </div>
+        <div class="topic-body">
+          <h3>Eksplorasi Koordinat AR</h3>
+          <p>Misi penyelamatan burung Bubuk ke puncak tebing dengan pelacakan sumbu koordinat (X, Y) di dunia nyata.</p>
+          <span class="topic-badge badge-koordinat">WebXR • Mode AR Meja &amp; Layar</span>
+        </div>
+        <div class="topic-chevron">&#8250;</div>
+      </a>
+
+      <a href="./refleksi/index.html" class="topic-card">
+        <div class="topic-icon">
+          <img src="./hub/list_refleksi.png" alt="Refleksi Cermin AR" />
+        </div>
+        <div class="topic-body">
+          <h3>Refleksi Cermin AR</h3>
+          <p>Bangun gerbang cermin arsitektur futuristik di atas meja belajar dengan memecahkan rumus refleksi matematika SMP.</p>
+          <span class="topic-badge badge-refleksi">Transformasi Geometri • Skala Meja 50cm</span>
+        </div>
+        <div class="topic-chevron">&#8250;</div>
+      </a>
+
+      <a href="./translasi/index.html" class="topic-card">
+        <div class="topic-icon">
+          <img src="./hub/list_translasi.png" alt="Translasi Gempa AR" />
+        </div>
+        <div class="topic-body">
+          <h3>Translasi Gempa AR</h3>
+          <p>Pindahkan anak burung dari zona gempa bumi ke sarang aman menggunakan kalkulasi vektor pergeseran T(a, b).</p>
+          <span class="topic-badge badge-translasi">Vektor Translasi • Simulasi Bencana 3D</span>
+        </div>
+        <div class="topic-chevron">&#8250;</div>
+      </a>
+
+      <a href="./rotasi/index.html" class="topic-card">
+        <div class="topic-icon">
+          <img src="./hub/list_rotasi.png" alt="Rotasi AR (Jungle Rescue)" />
+        </div>
+        <div class="topic-body">
+          <h3>Rotasi AR (Jungle Rescue)</h3>
+          <p>Selamatkan hewan dari predator dengan menerapkan rotasi sudut 90°, 180°, atau 270° berlawanan arah jarum jam.</p>
+          <span class="topic-badge badge-rotasi">Transformasi Geometri • Mode Game</span>
+        </div>
+        <div class="topic-chevron">&#8250;</div>
+      </a>
+
+      <a href="./dilatasi/index.html" class="topic-card" id="topik-dilatasi">
+        <div class="topic-icon">
+          <img src="./hub/list_dilatasi.png" alt="Dilatasi AR (Skala Gajah 3D)" />
+        </div>
+        <div class="topic-body">
+          <h3>Dilatasi AR (Skala Gajah 3D)</h3>
+          <p>Eksplorasi dan uji pemahaman faktor skala k pada titik koordinat objek 3D secara langsung di atas lantai fisik.</p>
+          <span class="topic-badge badge-dilatasi">Transformasi Geometri • Faktor Skala [O, k]</span>
+        </div>
+        <div class="topic-chevron">&#8250;</div>
+      </a>
+    </div>
+  </div>
+
+  <!-- Bottom Wave Banner ("Matematika Jadi Lebih Nyata!") -->
+  <div class="footer-wave">
+    <img src="./hub/footer_banner.png" alt="Matematika Jadi Lebih Nyata!" />
+  </div>
+
+  <div style="text-align: center; padding: 12px 16px 24px;">
+    <a href="./privacy_policy.html" style="display: inline-block; padding: 6px 14px; background: rgba(255,255,255,0.85); color: #0144b3; border-radius: 999px; text-decoration: none; font-size: 11.5px; font-weight: 700; border: 1px solid #bfdbfe;">
+      🛡️ Kebijakan Privasi • Privacy Policy
+    </a>
+  </div>
+</body>
+</html>

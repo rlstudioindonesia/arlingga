@@ -1,0 +1,11 @@
+{
+  "name": "Transformath",
+  "description": "Aplikasi edukasi 3D dan AR interaktif untuk eksplorasi koordinat, refleksi cermin, dan misi translasi matematika dengan WebXR dan kamera asli.",
+  "requestFramePermissions": [
+    "camera",
+    "xr-spatial-tracking"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

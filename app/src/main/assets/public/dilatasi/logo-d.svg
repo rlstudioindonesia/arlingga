@@ -1,0 +1,95 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060912"/>
+      <stop offset="50%" stop-color="#0b1326"/>
+      <stop offset="100%" stop-color="#04060a"/>
+    </linearGradient>
+    <linearGradient id="dGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00f0ff"/>
+      <stop offset="60%" stop-color="#00d2ff"/>
+      <stop offset="100%" stop-color="#00ff88"/>
+    </linearGradient>
+    <linearGradient id="innerDGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#00ff88"/>
+      <stop offset="100%" stop-color="#00f0ff"/>
+    </linearGradient>
+    <radialGradient id="glowGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#00f0ff" stop-opacity="0.35"/>
+      <stop offset="60%" stop-color="#00ff88" stop-opacity="0.1"/>
+      <stop offset="100%" stop-color="#000000" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="neonGlow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur stdDeviation="8" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+    <filter id="softGlow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="16" result="blur" />
+      <feComposite in="SourceGraphic" in2="blur" operator="over" />
+    </filter>
+  </defs>
+
+  <!-- Background rounded box -->
+  <rect width="512" height="512" rx="115" fill="url(#bgGrad)"/>
+  
+  <!-- Subtle Ambient Glow -->
+  <circle cx="256" cy="256" r="220" fill="url(#glowGrad)"/>
+
+  <!-- Tech Grid Background Lines (representing coordinate grid) -->
+  <g opacity="0.18" stroke="#00f0ff" stroke-width="1.5" stroke-dasharray="4 6">
+    <!-- Grid -->
+    <line x1="80" y1="128" x2="432" y2="128" />
+    <line x1="80" y1="256" x2="432" y2="256" stroke-dasharray="none" stroke-width="2" opacity="0.4"/>
+    <line x1="80" y1="384" x2="432" y2="384" />
+    
+    <line x1="128" y1="80" x2="128" y2="432" />
+    <line x1="256" y1="80" x2="256" y2="432" stroke-dasharray="none" stroke-width="2" opacity="0.4"/>
+    <line x1="384" y1="80" x2="384" y2="432" />
+  </g>
+
+  <!-- Dilation Center Point O(0,0) and Ray lines radiating out -->
+  <g opacity="0.4">
+    <line x1="140" y1="372" x2="400" y2="140" stroke="#00ff88" stroke-width="2" stroke-dasharray="5 5"/>
+    <line x1="140" y1="372" x2="420" y2="280" stroke="#00f0ff" stroke-width="1.5" stroke-dasharray="5 5"/>
+    <line x1="140" y1="372" x2="280" y2="120" stroke="#00f0ff" stroke-width="1.5" stroke-dasharray="5 5"/>
+    
+    <!-- Origin Center Point -->
+    <circle cx="140" cy="372" r="6" fill="#00ff88" filter="url(#neonGlow)"/>
+    <text x="122" y="395" font-family="monospace" font-size="16" font-weight="bold" fill="#00ff88">O</text>
+  </g>
+
+  <!-- Outer Border Ring with Neon Accent -->
+  <rect x="16" y="16" width="480" height="480" rx="100" fill="none" stroke="url(#dGrad)" stroke-width="3" opacity="0.5"/>
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="#00f0ff" stroke-width="1" opacity="0.2"/>
+
+  <!-- Scaled Pre-image 'D' (Smaller dilation original, k=0.5 representation) -->
+  <path d="M 180 230 L 225 230 C 255 230 270 245 270 270 C 270 295 255 310 225 310 L 180 310 Z M 198 248 L 198 292 L 220 292 C 238 292 248 284 248 270 C 248 256 238 248 220 248 Z" 
+        fill="url(#innerDGrad)" opacity="0.45" stroke="#00ff88" stroke-width="1.5" stroke-dasharray="3 3"/>
+
+  <!-- Main Dilation Hero 'D' (Big, Bold, Neon Futuristic Geometry) -->
+  <!-- Outer D shadow glow -->
+  <path d="M 155 120 L 265 120 C 345 120 395 160 395 256 C 395 352 345 392 265 392 L 155 392 Z M 215 178 L 215 334 L 260 334 C 308 334 335 308 335 256 C 335 204 308 178 260 178 Z" 
+        fill="none" stroke="url(#dGrad)" stroke-width="12" opacity="0.6" filter="url(#softGlow)"/>
+
+  <!-- Main Solid D Letterform with cutouts -->
+  <path d="M 155 120 L 265 120 C 345 120 395 160 395 256 C 395 352 345 392 265 392 L 155 392 Z M 215 178 L 215 334 L 260 334 C 308 334 335 308 335 256 C 335 204 308 178 260 178 Z" 
+        fill="url(#dGrad)" filter="url(#neonGlow)"/>
+
+  <!-- Geometric Vertices on D (Mathematical Transformation Points) -->
+  <circle cx="155" cy="120" r="7" fill="#ffffff" stroke="#00f0ff" stroke-width="2" />
+  <circle cx="265" cy="120" r="7" fill="#ffffff" stroke="#00f0ff" stroke-width="2" />
+  <circle cx="395" cy="256" r="7" fill="#ffffff" stroke="#00ff88" stroke-width="2" />
+  <circle cx="265" cy="392" r="7" fill="#ffffff" stroke="#00ff88" stroke-width="2" />
+  <circle cx="155" cy="392" r="7" fill="#ffffff" stroke="#00f0ff" stroke-width="2" />
+
+  <!-- Holographic AR Badge / Tag at bottom right -->
+  <g transform="translate(320, 395)">
+    <rect x="0" y="0" width="70" height="28" rx="8" fill="#000000" stroke="#00f0ff" stroke-width="1.5"/>
+    <text x="35" y="19" font-family="system-ui, -apple-system, sans-serif" font-size="14" font-weight="900" fill="#00f0ff" text-anchor="middle" letter-spacing="1.5">AR</text>
+  </g>
+
+  <!-- Mathematical Scale Factor Symbol [k] at top left -->
+  <g transform="translate(90, 85)">
+    <text font-family="monospace" font-size="20" font-weight="bold" fill="#00ff88" opacity="0.9">[k·x]</text>
+  </g>
+</svg>

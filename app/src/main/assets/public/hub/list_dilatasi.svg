@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="280" height="248" viewBox="0 0 280 248">
+  <defs>
+    <!-- Vibrant Teal-Cyan to Deep Royal Ocean squircle gradient -->
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2AF5FF"/>
+      <stop offset="45%" stop-color="#00B4FF"/>
+      <stop offset="100%" stop-color="#0052D4"/>
+    </linearGradient>
+    <!-- Soft outer glow / bevel -->
+    <linearGradient id="rimGrad" x1="0%" y1="0%" x2="80%" y2="90%">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.85"/>
+      <stop offset="35%" stop-color="#80F8FF" stop-opacity="0.35"/>
+      <stop offset="100%" stop-color="#002B7F" stop-opacity="0.5"/>
+    </linearGradient>
+    <!-- Big 3D Cube faces (matching Rotasi & Koordinat cube) -->
+    <linearGradient id="cubeTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#70F2FF"/>
+      <stop offset="100%" stop-color="#1CB5FF"/>
+    </linearGradient>
+    <linearGradient id="cubeLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#29C2FF"/>
+      <stop offset="100%" stop-color="#0077E6"/>
+    </linearGradient>
+    <linearGradient id="cubeRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0088FF"/>
+      <stop offset="100%" stop-color="#0046B8"/>
+    </linearGradient>
+    <!-- Small Inner Scaled Cube (Golden Yellow like AR Matematika logo) -->
+    <linearGradient id="smTop" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF176"/>
+      <stop offset="100%" stop-color="#FFD54F"/>
+    </linearGradient>
+    <linearGradient id="smLeft" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFD54F"/>
+      <stop offset="100%" stop-color="#FFA000"/>
+    </linearGradient>
+    <linearGradient id="smRight" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFB300"/>
+      <stop offset="100%" stop-color="#F57C00"/>
+    </linearGradient>
+    <filter id="dropShadow" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="5" stdDeviation="5" flood-color="#002266" flood-opacity="0.42"/>
+    </filter>
+  </defs>
+
+  <!-- Main Squircle Body -->
+  <rect x="6" y="6" width="268" height="236" rx="58" ry="58" fill="url(#bgGrad)" stroke="url(#rimGrad)" stroke-width="5"/>
+
+  <!-- Glossy top-left specular arc highlight (exact style of reference icons) -->
+  <path d="M 22 72 C 22 34, 46 16, 92 16 L 185 16 C 140 20, 44 26, 28 84 Z" fill="#FFFFFF" opacity="0.55"/>
+  <ellipse cx="140" cy="42" rx="95" ry="24" fill="#FFFFFF" opacity="0.14"/>
+
+  <!-- Subtle dashed scaling rays from center -->
+  <g stroke="#B8F8FF" stroke-width="3" stroke-dasharray="5,5" opacity="0.65">
+    <line x1="140" y1="124" x2="54" y2="54"/>
+    <line x1="140" y1="124" x2="226" y2="54"/>
+    <line x1="140" y1="124" x2="54" y2="194"/>
+    <line x1="140" y1="124" x2="226" y2="194"/>
+  </g>
+
+  <!-- Outer (Dilated) Isometric 3D Cube -->
+  <g filter="url(#dropShadow)">
+    <!-- Top face -->
+    <polygon points="140,56 200,90 140,124 80,90" fill="url(#cubeTop)" stroke="#FFFFFF" stroke-width="5.5" stroke-linejoin="round"/>
+    <!-- Left face -->
+    <polygon points="80,90 140,124 140,192 80,158" fill="url(#cubeLeft)" stroke="#FFFFFF" stroke-width="5.5" stroke-linejoin="round"/>
+    <!-- Right face -->
+    <polygon points="140,124 200,90 200,158 140,192" fill="url(#cubeRight)" stroke="#FFFFFF" stroke-width="5.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Inner (Original Scale) Golden 3D Cube at bottom-center -->
+  <g filter="url(#dropShadow)">
+    <polygon points="140,104 172,122 140,140 108,122" fill="url(#smTop)" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="108,122 140,140 140,178 108,160" fill="url(#smLeft)" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>
+    <polygon points="140,140 172,122 172,160 140,178" fill="url(#smRight)" stroke="#FFFFFF" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+
+  <!-- 4 Bold White Outward Diagonal Scale Arrows (Dilatasi [O, k]) -->
+  <g filter="url(#dropShadow)" stroke="#FFFFFF" stroke-width="7.5" stroke-linecap="round" stroke-linejoin="round" fill="none">
+    <!-- Top-Left Arrow -->
+    <path d="M 78 76 L 46 46"/>
+    <path d="M 46 68 L 46 46 L 68 46"/>
+    <!-- Top-Right Arrow -->
+    <path d="M 202 76 L 234 46"/>
+    <path d="M 212 46 L 234 46 L 234 68"/>
+    <!-- Bottom-Left Arrow -->
+    <path d="M 78 170 L 46 200"/>
+    <path d="M 68 200 L 46 200 L 46 178"/>
+    <!-- Bottom-Right Arrow -->
+    <path d="M 202 170 L 234 200"/>
+    <path d="M 234 178 L 234 200 L 212 200"/>
+  </g>
+
+  <!-- Sparkles matching Rotasi & Koordinat icons -->
+  <g fill="#FFFFFF">
+    <path d="M 140 24 L 143 32 L 151 35 L 143 38 L 140 46 L 137 38 L 129 35 L 137 32 Z"/>
+    <path d="M 140 206 L 142.5 212 L 148.5 214.5 L 142.5 217 L 140 223 L 137.5 217 L 131.5 214.5 L 137.5 212 Z"/>
+    <circle cx="44" cy="124" r="4.5" opacity="0.9"/>
+    <circle cx="236" cy="124" r="4.5" opacity="0.9"/>
+  </g>
+</svg>

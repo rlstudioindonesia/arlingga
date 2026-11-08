@@ -1,0 +1,1123 @@
+(function() {
+  if (window.__arPolyfillInstalled) return;
+  window.__arPolyfillInstalled = true;
+  window.__arCameraInstalled = true;
+  window.__arCameraActive = Boolean(window.location && window.location.search && window.location.search.indexOf('marker=1') !== -1);
+  window.__arStream = null;
+  window.__activeXRSession = null;
+
+  // --- 0. GPU RAM Protection: Cap devicePixelRatio for WebGL in Android WebView ---
+  try {
+    var realDpr = window.devicePixelRatio || 1;
+    var safeDpr = Math.min(realDpr, 1.0);
+    Object.defineProperty(window, 'devicePixelRatio', {
+      get: function() { return safeDpr; },
+      configurable: true
+    });
+  } catch (e) {}
+
+  // --- 0b. ServiceWorker & PWA Disabler: Completely disable ServiceWorker and PWA install prompts ---
+  try {
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+    }, true);
+    if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register = function() {
+        return Promise.resolve({ scope: '/', unregister: function() { return Promise.resolve(true); } });
+      };
+      if (navigator.serviceWorker.getRegistrations) {
+        navigator.serviceWorker.getRegistrations().then(function(regs) {
+          regs.forEach(function(r) { r.unregister(); });
+        });
+      }
+    }
+  } catch (e) {}
+
+  // --- 1. WebGL Context creation & Context Loss Guard ---
+  try {
+    if (typeof HTMLCanvasElement !== 'undefined') {
+      var origGetContext = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function(type, attribs) {
+        if (type === 'webgl' || type === 'webgl2' || type === 'experimental-webgl') {
+          var opts = Object.assign({
+            alpha: true,
+            antialias: false,
+            failIfMajorPerformanceCaveat: false,
+            powerPreference: 'low-power',
+            preserveDrawingBuffer: false
+          }, attribs || {});
+
+          var gl = origGetContext.call(this, type, opts);
+          if (!gl && type === 'webgl2') {
+            gl = origGetContext.call(this, 'webgl', opts);
+          }
+          if (gl) {
+            this.addEventListener('webglcontextlost', function(e) {
+              e.preventDefault();
+              console.warn('WebGL context lost handled gracefully');
+            }, false);
+          }
+          return gl;
+        }
+        return origGetContext.apply(this, arguments);
+      };
+    }
+  } catch (e) {}
+
+  // --- 1b. WebGL Transparent ClearColor & Zero-Count Draw Call Guard ---
+  function wrapGLClearColor(proto) {
+    if (!proto || !proto.clearColor || proto.__arClearWrapped) return;
+    proto.__arClearWrapped = true;
+    var origClearColor = proto.clearColor;
+    proto.clearColor = function(r, g, b, a) {
+      if (window.__arCameraActive) {
+        return origClearColor.call(this, 0, 0, 0, 0);
+      }
+      return origClearColor.call(this, r, g, b, a);
+    };
+    if (proto.drawArrays) {
+      var origDrawArrays = proto.drawArrays;
+      proto.drawArrays = function(mode, first, count) {
+        if (!count || count <= 0) return;
+        return origDrawArrays.call(this, mode, first, count);
+      };
+    }
+    if (proto.drawElements) {
+      var origDrawElements = proto.drawElements;
+      proto.drawElements = function(mode, count, type, offset) {
+        if (!count || count <= 0) return;
+        return origDrawElements.call(this, mode, count, type, offset);
+      };
+    }
+    if (proto.drawArraysInstanced) {
+      var origDrawArraysInstanced = proto.drawArraysInstanced;
+      proto.drawArraysInstanced = function(mode, first, count, primcount) {
+        if (!count || count <= 0 || !primcount || primcount <= 0) return;
+        return origDrawArraysInstanced.call(this, mode, first, count, primcount);
+      };
+    }
+    if (proto.drawElementsInstanced) {
+      var origDrawElementsInstanced = proto.drawElementsInstanced;
+      proto.drawElementsInstanced = function(mode, count, type, offset, primcount) {
+        if (!count || count <= 0 || !primcount || primcount <= 0) return;
+        return origDrawElementsInstanced.call(this, mode, count, type, offset, primcount);
+      };
+    }
+    if (proto.getExtension) {
+      var origGetExtension = proto.getExtension;
+      proto.getExtension = function(name) {
+        var ext = origGetExtension.call(this, name);
+        if (ext && name === 'ANGLE_instanced_arrays' && !ext.__arInstancedWrapped) {
+          ext.__arInstancedWrapped = true;
+          if (ext.drawArraysInstancedANGLE) {
+            var origDAIA = ext.drawArraysInstancedANGLE;
+            ext.drawArraysInstancedANGLE = function(mode, first, count, primcount) {
+              if (!count || count <= 0 || !primcount || primcount <= 0) return;
+              return origDAIA.call(this, mode, first, count, primcount);
+            };
+          }
+          if (ext.drawElementsInstancedANGLE) {
+            var origDEIA = ext.drawElementsInstancedANGLE;
+            ext.drawElementsInstancedANGLE = function(mode, count, type, offset, primcount) {
+              if (!count || count <= 0 || !primcount || primcount <= 0) return;
+              return origDEIA.call(this, mode, count, type, offset, primcount);
+            };
+          }
+        }
+        return ext;
+      };
+    }
+    if (!proto.makeXRCompatible) {
+      proto.makeXRCompatible = function() {
+        return Promise.resolve();
+      };
+    } else {
+      var origMakeXR = proto.makeXRCompatible;
+      proto.makeXRCompatible = function() {
+        try {
+          return origMakeXR.call(this).catch(function() {});
+        } catch (e) {
+          return Promise.resolve();
+        }
+      };
+    }
+  }
+  if (typeof WebGLRenderingContext !== 'undefined') wrapGLClearColor(WebGLRenderingContext.prototype);
+  if (typeof WebGL2RenderingContext !== 'undefined') wrapGLClearColor(WebGL2RenderingContext.prototype);
+
+  // --- 2. CSS Transparency Management ---
+  function setPageTransparent(transparent) {
+    try {
+      var styleEl = document.getElementById('ar-transparency-style');
+      if (transparent) {
+        if (!styleEl) {
+          styleEl = document.createElement('style');
+          styleEl.id = 'ar-transparency-style';
+          styleEl.textContent = [
+            'html, body, #root, #app, app-root, #ar-overlay, .bg-jungle, div.w-screen.h-screen {',
+            '  background: transparent !important;',
+            '  background-color: transparent !important;',
+            '  background-image: none !important;',
+            '}',
+            'canvas {',
+            '  background: transparent !important;',
+            '  touch-action: none !important;',
+            '}',
+            'video {',
+            '  opacity: 0 !important;',
+            '}'
+          ].join('\n');
+          (document.head || document.documentElement).appendChild(styleEl);
+        }
+      } else {
+        if (styleEl) styleEl.remove();
+      }
+    } catch (e) {}
+  }
+  if (window.__arCameraActive) {
+    setPageTransparent(true);
+  }
+
+  // --- 3. Floating Exit AR Pill (handled natively by module headers & TopBar) ---
+  function updateExitARButton() {
+    try {
+      var btn = document.getElementById('ar-polyfill-exit-btn');
+      if (btn) btn.remove();
+    } catch (e) {}
+  }
+
+  // --- 3b. Synthetic MediaStream for Android Native Camera Mode ---
+  // Returns a lightweight synthetic MediaStream with a 1fps transparent video track without invoking Chromium's cr_VideoCapture
+  function createSyntheticARStream() {
+    return {
+      id: 'synthetic-ar-stream',
+      active: true,
+      getTracks: function() { return []; },
+      getVideoTracks: function() { return []; },
+      getAudioTracks: function() { return []; }
+    };
+  }
+
+  if (navigator.mediaDevices) {
+    navigator.mediaDevices.getUserMedia = async function(constraints) {
+      setPageTransparent(true);
+      window.__arCameraActive = true;
+      if (window.AndroidBridge && window.AndroidBridge.onCameraStatus) {
+        window.AndroidBridge.onCameraStatus(true);
+      }
+      var s = createSyntheticARStream();
+      window.__arStream = s;
+      return s;
+    };
+  }
+
+  // --- 4. Camera Stream Controller ---
+  window.__openARCamera = async function(skipAutoTrigger) {
+    try {
+      setPageTransparent(true);
+      window.__arCameraActive = true;
+
+      if (window.AndroidBridge && window.AndroidBridge.onCameraStatus) {
+        window.AndroidBridge.onCameraStatus(true);
+      }
+      if (!window.__arStream) {
+        window.__arStream = createSyntheticARStream();
+      }
+
+      updateExitARButton();
+      window.dispatchEvent(new CustomEvent('ar-camera-state', { detail: { active: true } }));
+      if (!skipAutoTrigger) {
+        triggerModuleARIfNeeded();
+      }
+      return true;
+    } catch (err) {
+      console.error('Error in __openARCamera:', err);
+      return false;
+    }
+  };
+
+  window.__closeARCamera = function() {
+    window.__arCameraActive = false;
+    setPageTransparent(false);
+    updateExitARButton(false);
+
+    if (window.__activeXRSession) {
+      var sess = window.__activeXRSession;
+      window.__activeXRSession = null;
+      try {
+        sess.end();
+      } catch (e) {}
+    }
+
+    if (window.__arStream) {
+      try {
+        window.__arStream.getTracks().forEach(function(t) { t.stop(); });
+      } catch (e) {}
+      window.__arStream = null;
+    }
+
+    var video = document.getElementById('ar-native-camera-feed');
+    if (video) {
+      video.srcObject = null;
+      video.style.display = 'none';
+    }
+
+    if (window.AndroidBridge && window.AndroidBridge.onCameraStatus) {
+      window.AndroidBridge.onCameraStatus(false);
+    }
+    window.dispatchEvent(new CustomEvent('ar-camera-state', { detail: { active: false } }));
+  };
+
+  window.__toggleARCamera = function() {
+    if (window.__arCameraActive) {
+      window.__closeARCamera();
+      return false;
+    } else {
+      window.__openARCamera(false);
+      return true;
+    }
+  };
+
+  function triggerModuleARIfNeeded() {
+    var curPath = (window.location.pathname || '').toLowerCase();
+    if (curPath.indexOf('dilatasi') !== -1 || curPath.indexOf('rotasi') !== -1 || curPath.indexOf('refleksi') !== -1 || curPath.indexOf('translasi') !== -1 || curPath.indexOf('bird') !== -1) {
+      window.__triggeringModuleAR = false;
+      return;
+    }
+    if (window.__activeXRSession || window.__triggeringModuleAR) return;
+    window.__triggeringModuleAR = true;
+    var attempts = 0;
+    var maxAttempts = 30;
+
+    function tryActivate() {
+      attempts++;
+      try {
+        if (!window.__arCameraActive) {
+          window.__triggeringModuleAR = false;
+          return;
+        }
+        if (window.__activeXRSession) {
+          window.__triggeringModuleAR = false;
+          return;
+        }
+        // Find module's AR launch button if present
+        var selectors = [
+          '#ARButton',
+          'button[title="Buka Mode AR Kamera"]',
+          'button[aria-label="Buka Mode AR Kamera"]'
+        ];
+        for (var i = 0; i < selectors.length; i++) {
+          var el = document.querySelector(selectors[i]);
+          if (el && !el.disabled) {
+            el.click();
+            window.__triggeringModuleAR = false;
+            return;
+          }
+        }
+        var buttons = document.querySelectorAll('button');
+        for (var j = 0; j < buttons.length; j++) {
+          var b = buttons[j];
+          if (b.id === 'ar-polyfill-exit-btn') continue;
+          var txt = (b.textContent || '').trim().toLowerCase();
+          if (
+            txt === 'mulai ar' ||
+            txt === 'enter ar' ||
+            txt === 'start ar' ||
+            txt.includes('main ar (hp)') ||
+            txt.includes('mode ar (hp)') ||
+            txt.includes('mode ar kamera') ||
+            txt.includes('buka mode ar') ||
+            txt.includes('mulai mode ar') ||
+            txt.includes('mode ar (scan lantai)')
+          ) {
+            b.click();
+            window.__triggeringModuleAR = false;
+            return;
+          }
+        }
+      } catch (e) {}
+
+      if (attempts < maxAttempts && window.__arCameraActive && !window.__activeXRSession) {
+        setTimeout(tryActivate, 140);
+      } else {
+        window.__triggeringModuleAR = false;
+      }
+    }
+
+    setTimeout(tryActivate, 100);
+  }
+
+  // --- 5. Matrix & Math Helpers for WebXR Pose & Hit-Test ---
+  function createIdentityMatrix() {
+    return new Float32Array([
+      1, 0, 0, 0,
+      0, 1, 0, 0,
+      0, 0, 1, 0,
+      0, 0, 0, 1
+    ]);
+  }
+
+  function makePerspective(fovYRad, aspect, near, far) {
+    var f = 1.0 / Math.tan(fovYRad / 2);
+    var nf = 1.0 / (near - far);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * nf, -1,
+      0, 0, (2 * far * near) * nf, 0
+    ]);
+  }
+
+  function makeLookAtWorldMatrix(eye, target, up) {
+    var zx = eye[0] - target[0];
+    var zy = eye[1] - target[1];
+    var zz = eye[2] - target[2];
+    var zLen = Math.hypot(zx, zy, zz) || 1;
+    zx /= zLen; zy /= zLen; zz /= zLen;
+
+    var xx = up[1] * zz - up[2] * zy;
+    var xy = up[2] * zx - up[0] * zz;
+    var xz = up[0] * zy - up[1] * zx;
+    var xLen = Math.hypot(xx, xy, xz) || 1;
+    xx /= xLen; xy /= xLen; xz /= xLen;
+
+    var yx = zy * xz - zz * xy;
+    var yy = zz * xx - zx * xz;
+    var yz = zx * xy - zy * xx;
+
+    return new Float32Array([
+      xx, xy, xz, 0,
+      yx, yy, yz, 0,
+      zx, zy, zz, 0,
+      eye[0], eye[1], eye[2], 1
+    ]);
+  }
+
+  function invertRigidMatrix(m) {
+    var r00 = m[0], r01 = m[1], r02 = m[2];
+    var r10 = m[4], r11 = m[5], r12 = m[6];
+    var r20 = m[8], r21 = m[9], r22 = m[10];
+    var tx = m[12], ty = m[13], tz = m[14];
+
+    var itx = -(r00 * tx + r01 * ty + r02 * tz);
+    var ity = -(r10 * tx + r11 * ty + r12 * tz);
+    var itz = -(r20 * tx + r21 * ty + r22 * tz);
+
+    return new Float32Array([
+      r00, r10, r20, 0,
+      r01, r11, r21, 0,
+      r02, r12, r22, 0,
+      itx, ity, itz, 1
+    ]);
+  }
+
+  function matrixToQuaternion(m) {
+    var m00 = m[0], m10 = m[1], m20 = m[2];
+    var m01 = m[4], m11 = m[5], m21 = m[6];
+    var m02 = m[8], m12 = m[9], m22 = m[10];
+    var trace = m00 + m11 + m22;
+    var x, y, z, w, s;
+    if (trace > 0) {
+      s = 0.5 / Math.sqrt(trace + 1.0);
+      w = 0.25 / s;
+      x = (m21 - m12) * s;
+      y = (m02 - m20) * s;
+      z = (m10 - m01) * s;
+    } else if (m00 > m11 && m00 > m22) {
+      s = 2.0 * Math.sqrt(1.0 + m00 - m11 - m22);
+      w = (m21 - m12) / s;
+      x = 0.25 * s;
+      y = (m01 + m10) / s;
+      z = (m02 + m20) / s;
+    } else if (m11 > m22) {
+      s = 2.0 * Math.sqrt(1.0 + m11 - m00 - m22);
+      w = (m02 - m20) / s;
+      x = (m01 + m10) / s;
+      y = 0.25 * s;
+      z = (m12 + m21) / s;
+    } else {
+      s = 2.0 * Math.sqrt(1.0 + m22 - m00 - m11);
+      w = (m10 - m01) / s;
+      x = (m02 + m20) / s;
+      y = (m12 + m21) / s;
+      z = 0.25 * s;
+    }
+    return { x: x, y: y, z: z, w: w };
+  }
+
+  // --- 6. WebXR Classes Polyfill ---
+  function SimpleEventTarget() {
+    this.__listeners = {};
+  }
+  SimpleEventTarget.prototype.addEventListener = function(type, fn) {
+    if (!fn) return;
+    if (!this.__listeners[type]) this.__listeners[type] = [];
+    if (this.__listeners[type].indexOf(fn) === -1) {
+      this.__listeners[type].push(fn);
+    }
+    if (type === 'inputsourceschange' && !this._ended && this.inputSources && this.inputSources.length > 0) {
+      var selfTarget = this;
+      setTimeout(function() {
+        if (!selfTarget._ended && selfTarget.inputSources && selfTarget.inputSources.length > 0) {
+          try {
+            var evt = {
+              type: 'inputsourceschange',
+              target: selfTarget,
+              session: selfTarget,
+              added: selfTarget.inputSources.slice(),
+              removed: []
+            };
+            if (typeof fn === 'function') {
+              fn.call(selfTarget, evt);
+            } else if (fn && typeof fn.handleEvent === 'function') {
+              fn.handleEvent(evt);
+            }
+          } catch (e) {}
+        }
+      }, 15);
+    }
+  };
+  SimpleEventTarget.prototype.removeEventListener = function(type, fn) {
+    if (!this.__listeners[type]) return;
+    this.__listeners[type] = this.__listeners[type].filter(function(f) { return f !== fn; });
+  };
+  SimpleEventTarget.prototype.dispatchEvent = function(evt) {
+    if (!evt || !evt.type) return true;
+    if (!evt.target) evt.target = this;
+    var list = (this.__listeners[evt.type] || []).slice();
+    for (var i = 0; i < list.length; i++) {
+      try {
+        if (typeof list[i] === 'function') {
+          list[i].call(this, evt);
+        } else if (list[i] && typeof list[i].handleEvent === 'function') {
+          list[i].handleEvent(evt);
+        }
+      } catch (e) {
+        console.warn('XR event listener error:', e);
+      }
+    }
+    var onProp = this['on' + evt.type];
+    if (typeof onProp === 'function') {
+      try { onProp.call(this, evt); } catch (e) {}
+    }
+    return true;
+  };
+
+  function XRSpace() {
+    SimpleEventTarget.call(this);
+  }
+  XRSpace.prototype = Object.create(SimpleEventTarget.prototype);
+  XRSpace.prototype.constructor = XRSpace;
+
+  function XRRigidTransform(position, orientation) {
+    var pos = position || { x: 0, y: 0, z: 0, w: 1 };
+    var ori = orientation || { x: 0, y: 0, z: 0, w: 1 };
+    this.position = { x: pos.x || 0, y: pos.y || 0, z: pos.z || 0, w: 1 };
+    this.orientation = {
+      x: ori.x || 0,
+      y: ori.y || 0,
+      z: ori.z || 0,
+      w: ori.w !== undefined ? ori.w : 1
+    };
+    var x = this.orientation.x, y = this.orientation.y, z = this.orientation.z, w = this.orientation.w;
+    var x2 = x + x, y2 = y + y, z2 = z + z;
+    var xx = x * x2, xy = x * y2, xz = x * z2;
+    var yy = y * y2, yz = y * z2, zz = z * z2;
+    var wx = w * x2, wy = w * y2, wz = w * z2;
+    this.matrix = new Float32Array([
+      1 - (yy + zz), xy + wz, xz - wy, 0,
+      xy - wz, 1 - (xx + zz), yz + wx, 0,
+      xz + wy, yz - wx, 1 - (xx + yy), 0,
+      this.position.x, this.position.y, this.position.z, 1
+    ]);
+    var invMat = invertRigidMatrix(this.matrix);
+    var invQuat = matrixToQuaternion(invMat);
+    this.inverse = {
+      position: { x: invMat[12], y: invMat[13], z: invMat[14], w: 1 },
+      orientation: invQuat,
+      matrix: invMat
+    };
+  }
+
+  XRRigidTransform.fromMatrix = function(mat) {
+    var t = new XRRigidTransform();
+    t.matrix = new Float32Array(mat);
+    t.position = { x: mat[12], y: mat[13], z: mat[14], w: 1 };
+    t.orientation = matrixToQuaternion(mat);
+    var invMat = invertRigidMatrix(mat);
+    t.inverse = {
+      position: { x: invMat[12], y: invMat[13], z: invMat[14], w: 1 },
+      orientation: matrixToQuaternion(invMat),
+      matrix: invMat
+    };
+    return t;
+  };
+
+  function XRReferenceSpace(type, transform) {
+    XRSpace.call(this);
+    this.type = type || 'local-floor';
+    this._transform = transform || new XRRigidTransform();
+  }
+  XRReferenceSpace.prototype = Object.create(XRSpace.prototype);
+  XRReferenceSpace.prototype.constructor = XRReferenceSpace;
+  XRReferenceSpace.prototype.getOffsetReferenceSpace = function(offset) {
+    return new XRReferenceSpace(this.type, offset);
+  };
+
+  function XRRay(origin, direction) {
+    this.origin = Object.assign({ x: 0, y: 0, z: 0, w: 1 }, origin || {});
+    this.direction = Object.assign({ x: 0, y: 0, z: -1, w: 0 }, direction || {});
+    this.matrix = createIdentityMatrix();
+  }
+
+  function XRLayer() {}
+  function XRWebGLLayer(session, gl, options) {
+    XRLayer.call(this);
+    this.session = session;
+    this.gl = gl;
+    this.context = gl;
+    var canvas = gl && gl.canvas ? gl.canvas : { width: window.innerWidth, height: window.innerHeight };
+    this.framebuffer = null; // Render directly to transparent canvas
+    this.framebufferWidth = canvas.width || Math.round(window.innerWidth * (window.devicePixelRatio || 1));
+    this.framebufferHeight = canvas.height || Math.round(window.innerHeight * (window.devicePixelRatio || 1));
+    this.ignoreDepthValues = false;
+    this.fixedFoveation = 0;
+    this.antialias = options && options.antialias !== undefined ? options.antialias : true;
+  }
+  XRWebGLLayer.prototype = Object.create(XRLayer.prototype);
+  XRWebGLLayer.prototype.constructor = XRWebGLLayer;
+  XRWebGLLayer.prototype.getViewport = function(view) {
+    var canvas = this.gl && this.gl.canvas ? this.gl.canvas : null;
+    var w = canvas && canvas.width ? canvas.width : this.framebufferWidth;
+    var h = canvas && canvas.height ? canvas.height : this.framebufferHeight;
+    return { x: 0, y: 0, width: w, height: h };
+  };
+  XRWebGLLayer.getNativeFramebufferScaleFactor = function() {
+    return 1;
+  };
+
+  // Expose WebXR classes on window
+  window.XRSpace = XRSpace;
+  window.XRReferenceSpace = XRReferenceSpace;
+  window.XRRigidTransform = XRRigidTransform;
+  window.XRRay = XRRay;
+  window.XRLayer = XRLayer;
+  window.XRWebGLLayer = XRWebGLLayer;
+  window.XRWebGLBinding = undefined;
+  window.XRMediaBinding = undefined;
+
+  // --- 7. Per-Module Camera & Hit-Test Calibration ---
+  function getModuleCalibration() {
+    var path = (window.location.pathname || '').toLowerCase();
+    if (path.indexOf('translasi') !== -1) {
+      // Translasi board is 35cm wide (scale 0.025)
+      return { target: [0, -0.22, -0.55], distance: 0.62, pitch: 0.36 };
+    }
+    if (path.indexOf('refleksi') !== -1) {
+      // Refleksi mirror gate is 38cm wide (scale 0.032)
+      return { target: [0, -0.18, -0.75], distance: 0.82, pitch: 0.25 };
+    }
+    if (path.indexOf('rotasi') !== -1) {
+      // Rotasi jungle rescue board (scale 0.4)
+      return { target: [0, -0.32, -1.2], distance: 1.55, pitch: 0.42 };
+    }
+    if (path.indexOf('dilatasi') !== -1) {
+      // Dilatasi elephant grid (scale 0.06)
+      return { target: [0, -0.35, -1.25], distance: 1.45, pitch: 0.35 };
+    }
+    // Bird coordinate terrain (scale 0.07)
+    return { target: [0, -0.35, -1.3], distance: 1.55, pitch: 0.38 };
+  }
+
+  // --- 8. Polyfill XRSession ---
+  function PolyfillXRSession(mode, options) {
+    SimpleEventTarget.call(this);
+    var self = this;
+    this.mode = mode || 'immersive-ar';
+    this.environmentBlendMode = 'alpha-blend';
+    this.interactionMode = 'screen-space';
+    this.visibilityState = 'visible';
+    this.frameRate = 60;
+    this.supportedFrameRates = new Float32Array([30, 60]);
+    this.enabledFeatures = ['viewer', 'local', 'local-floor', 'bounded-floor', 'hit-test', 'dom-overlay', 'anchors'];
+    this.isSystemKeyboardSupported = false;
+    this.renderState = {
+      baseLayer: null,
+      depthNear: 0.02,
+      depthFar: 500,
+      inlineVerticalFieldOfView: Math.PI / 3,
+      layers: []
+    };
+    if (options && options.domOverlay) {
+      this.domOverlayState = { type: 'screen' };
+    }
+
+    var cal = getModuleCalibration();
+    this._target = cal.target.slice();
+    this._targetCenter = cal.target.slice();
+    this._distance = cal.distance;
+    this._targetDistance = cal.distance;
+    this._yaw = 0;
+    this._targetYaw = 0;
+    this._pitch = cal.pitch;
+    this._targetPitch = cal.pitch;
+    this._velYaw = 0;
+    this._velPitch = 0;
+    this._gyroYaw = 0;
+    this._targetGyroYaw = 0;
+    this._gyroPitch = 0;
+    this._targetGyroPitch = 0;
+    this._baseAlpha = null;
+    this._baseBeta = null;
+    this._lastTickTime = performance.now();
+    this._ended = false;
+    this._rafCallbacks = [];
+    this._rafId = 0;
+    this._lastFrame = null;
+
+    window.__setAROrbitTarget = function(x, y, z) {
+      if (typeof x === 'number' && typeof y === 'number' && typeof z === 'number') {
+        self._targetCenter[0] = x;
+        self._targetCenter[1] = y;
+        self._targetCenter[2] = z;
+      }
+    };
+
+    var isRefleksi = (window.location.pathname || '').toLowerCase().indexOf('refleksi') !== -1;
+    this._primaryInputSource = {
+      handedness: 'none',
+      targetRayMode: 'screen',
+      targetRaySpace: new XRSpace(),
+      gripSpace: new XRSpace(),
+      profiles: ['generic-touchscreen', 'generic-trigger'],
+      gamepad: null
+    };
+    this.inputSources = isRefleksi ? [] : [this._primaryInputSource];
+    this.trackedSources = [];
+
+    // Ensure WebGL canvases have touch-action: none for uninterrupted 60fps touch dragging
+    try {
+      var canvases = document.querySelectorAll('canvas');
+      for (var ci = 0; ci < canvases.length; ci++) {
+        canvases[ci].style.touchAction = 'none';
+      }
+    } catch (e) {}
+
+    // Touch orbit / pinch / tap-to-select handlers with smooth velocity inertia
+    var pointerDownPos = null;
+    var activePointerId = null;
+    var isDragging = false;
+    var lastTouchDist = null;
+    var lastMoveTime = 0;
+
+    function isInteractiveElement(el) {
+      if (!el || !el.closest) return false;
+      return !!el.closest('button, input, select, textarea, a, label, [role="button"]');
+    }
+
+    this._onPointerDown = function(e) {
+      if (self._ended || isInteractiveElement(e.target)) return;
+      if (activePointerId !== null && e.pointerId !== activePointerId) return;
+      activePointerId = e.pointerId;
+      var now = performance.now();
+      pointerDownPos = { x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, time: now };
+      lastMoveTime = now;
+      isDragging = false;
+      self._velYaw = 0;
+      self._velPitch = 0;
+    };
+
+    this._onPointerMove = function(e) {
+      if (self._ended || !pointerDownPos) return;
+      if (activePointerId !== null && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
+      var now = performance.now();
+      var dt = Math.max(1, Math.min(50, now - lastMoveTime)) / 16.667;
+      lastMoveTime = now;
+
+      if (!isDragging) {
+        var totalDx = e.clientX - pointerDownPos.startX;
+        var totalDy = e.clientY - pointerDownPos.startY;
+        if (Math.hypot(totalDx, totalDy) > 2.5) {
+          isDragging = true;
+          pointerDownPos.x = e.clientX;
+          pointerDownPos.y = e.clientY;
+        }
+        return;
+      }
+
+      var dx = e.clientX - pointerDownPos.x;
+      var dy = e.clientY - pointerDownPos.y;
+      pointerDownPos.x = e.clientX;
+      pointerDownPos.y = e.clientY;
+
+      var stepYaw = -dx * 0.0065;
+      var stepPitch = dy * 0.006;
+      self._targetYaw += stepYaw;
+      self._targetPitch = Math.max(-0.25, Math.min(1.38, self._targetPitch + stepPitch));
+
+      // Smooth exponential moving average of angular velocity for release inertia
+      var instVelYaw = stepYaw / dt;
+      var instVelPitch = stepPitch / dt;
+      self._velYaw = self._velYaw * 0.45 + instVelYaw * 0.55;
+      self._velPitch = self._velPitch * 0.45 + instVelPitch * 0.55;
+    };
+
+    this._onPointerUp = function(e) {
+      if (self._ended || !pointerDownPos) return;
+      if (activePointerId !== null && e.pointerId !== undefined && e.pointerId !== activePointerId) return;
+      var now = performance.now();
+      var wasTap = !isDragging && (now - pointerDownPos.time < 500);
+      if (now - lastMoveTime > 80) {
+        self._velYaw = 0;
+        self._velPitch = 0;
+      }
+      pointerDownPos = null;
+      activePointerId = null;
+      isDragging = false;
+      if (wasTap && !isInteractiveElement(e.target) && self._lastFrame) {
+        var evtInit = {
+          frame: self._lastFrame,
+          inputSource: self._primaryInputSource,
+          session: self
+        };
+        self.dispatchEvent(Object.assign({ type: 'selectstart' }, evtInit));
+        self.dispatchEvent(Object.assign({ type: 'select' }, evtInit));
+        self.dispatchEvent(Object.assign({ type: 'selectend' }, evtInit));
+      }
+    };
+
+    this._onTouchMove = function(e) {
+      if (self._ended) return;
+      if (e.touches && e.touches.length === 2) {
+        var dx = e.touches[0].clientX - e.touches[1].clientX;
+        var dy = e.touches[0].clientY - e.touches[1].clientY;
+        var dist = Math.hypot(dx, dy);
+        if (lastTouchDist !== null) {
+          var delta = lastTouchDist - dist;
+          self._targetDistance = Math.max(0.25, Math.min(4.0, self._targetDistance + delta * 0.004));
+        }
+        lastTouchDist = dist;
+        pointerDownPos = null;
+        activePointerId = null;
+        isDragging = false;
+        self._velYaw = 0;
+        self._velPitch = 0;
+      } else {
+        lastTouchDist = null;
+      }
+    };
+
+    this._onTouchEnd = function() {
+      lastTouchDist = null;
+    };
+
+    this._onDeviceOrientation = function(e) {
+      if (self._ended || e.alpha === null || e.beta === null) return;
+      if (isDragging) return; // Avoid sensor jitter fighting active touch rotation
+      if (self._baseAlpha === null) {
+        self._baseAlpha = e.alpha;
+        self._baseBeta = e.beta;
+      }
+      var dAlpha = ((e.alpha - self._baseAlpha + 540) % 360) - 180;
+      var dBeta = e.beta - self._baseBeta;
+      var rawYaw = (dAlpha * Math.PI / 180) * 0.22;
+      var rawPitch = Math.max(-0.3, Math.min(0.38, (dBeta * Math.PI / 180) * 0.22));
+      // Deadband + low-pass filter to eliminate magnetometer/accelerometer micro-jitter
+      if (Math.abs(rawYaw - self._targetGyroYaw) > 0.003) {
+        self._targetGyroYaw += (rawYaw - self._targetGyroYaw) * 0.18;
+      }
+      if (Math.abs(rawPitch - self._targetGyroPitch) > 0.003) {
+        self._targetGyroPitch += (rawPitch - self._targetGyroPitch) * 0.18;
+      }
+    };
+
+    window.addEventListener('pointerdown', this._onPointerDown, true);
+    window.addEventListener('pointermove', this._onPointerMove, true);
+    window.addEventListener('pointerup', this._onPointerUp, true);
+    window.addEventListener('pointercancel', this._onPointerUp, true);
+    window.addEventListener('touchmove', this._onTouchMove, { passive: true });
+    window.addEventListener('touchend', this._onTouchEnd, { passive: true });
+    window.addEventListener('deviceorientation', this._onDeviceOrientation, true);
+
+    if (!isRefleksi) {
+      [60, 200, 480].forEach(function(delayMs) {
+        setTimeout(function() {
+          if (!self._ended) {
+            self.dispatchEvent({
+              type: 'inputsourceschange',
+              session: self,
+              added: [self._primaryInputSource],
+              removed: []
+            });
+          }
+        }, delayMs);
+      });
+    }
+
+    this._frameCount = 0;
+    this._startLoop();
+  }
+
+  PolyfillXRSession.prototype = Object.create(SimpleEventTarget.prototype);
+  PolyfillXRSession.prototype.constructor = PolyfillXRSession;
+
+  PolyfillXRSession.prototype._computeFrameData = function(nowTime) {
+    var now = typeof nowTime === 'number' ? nowTime : performance.now();
+    var dt = Math.max(0.001, Math.min(0.05, (now - (this._lastTickTime || now)) / 1000));
+    this._lastTickTime = now;
+
+    // Apply smooth rotational inertia when finger is released
+    if (Math.abs(this._velYaw) > 0.00005 || Math.abs(this._velPitch) > 0.00005) {
+      var frameScale = dt * 60;
+      this._targetYaw += this._velYaw * frameScale;
+      this._targetPitch = Math.max(-0.25, Math.min(1.38, this._targetPitch + this._velPitch * frameScale));
+      var friction = Math.pow(0.90, frameScale);
+      this._velYaw *= friction;
+      this._velPitch *= friction;
+      if (Math.abs(this._velYaw) < 0.00005) this._velYaw = 0;
+      if (Math.abs(this._velPitch) < 0.00005) this._velPitch = 0;
+    }
+
+    // Frame-rate independent exponential smoothing (damping)
+    var smoothFactor = 1 - Math.exp(-16 * dt);
+    var gyroSmoothFactor = 1 - Math.exp(-8 * dt);
+    this._yaw += (this._targetYaw - this._yaw) * smoothFactor;
+    this._pitch += (this._targetPitch - this._pitch) * smoothFactor;
+    this._distance += (this._targetDistance - this._distance) * smoothFactor;
+    this._gyroYaw += (this._targetGyroYaw - this._gyroYaw) * gyroSmoothFactor;
+    this._gyroPitch += (this._targetGyroPitch - this._gyroPitch) * gyroSmoothFactor;
+    this._target[0] += (this._targetCenter[0] - this._target[0]) * smoothFactor;
+    this._target[1] += (this._targetCenter[1] - this._target[1]) * smoothFactor;
+    this._target[2] += (this._targetCenter[2] - this._target[2]) * smoothFactor;
+
+    var totalYaw = this._yaw + this._gyroYaw;
+    var totalPitch = Math.max(-0.2, Math.min(1.4, this._pitch + this._gyroPitch));
+    var tx = this._target[0];
+    var ty = this._target[1];
+    var tz = this._target[2];
+
+    var horiz = this._distance * Math.cos(totalPitch);
+    var eyeX = tx + horiz * Math.sin(totalYaw);
+    var eyeY = ty + this._distance * Math.sin(totalPitch);
+    var eyeZ = tz + horiz * Math.cos(totalYaw);
+
+    var camWorldMatrix = makeLookAtWorldMatrix([eyeX, eyeY, eyeZ], [tx, ty, tz], [0, 1, 0]);
+    var viewTransform = XRRigidTransform.fromMatrix(camWorldMatrix);
+
+    var hitTransform = new XRRigidTransform(
+      { x: tx, y: ty, z: tz, w: 1 },
+      { x: 0, y: 0, z: 0, w: 1 }
+    );
+
+    var aspect = (window.innerWidth || 360) / (window.innerHeight || 640);
+    var baseLayer = this.renderState.baseLayer;
+    if (baseLayer && baseLayer.framebufferWidth && baseLayer.framebufferHeight) {
+      aspect = baseLayer.framebufferWidth / baseLayer.framebufferHeight;
+    }
+    var projMatrix = makePerspective(60 * Math.PI / 180, aspect, this.renderState.depthNear || 0.02, this.renderState.depthFar || 500);
+
+    return {
+      viewTransform: viewTransform,
+      hitTransform: hitTransform,
+      projMatrix: projMatrix
+    };
+  };
+
+  PolyfillXRSession.prototype._startLoop = function() {
+    var self = this;
+    function tick(time) {
+      if (self._ended) return;
+      self._nativeRaf = window.requestAnimationFrame(tick);
+      if (self._rafCallbacks.length === 0) return;
+
+      var data = self._computeFrameData(time);
+      var view = {
+        eye: 'none',
+        projectionMatrix: data.projMatrix,
+        transform: data.viewTransform,
+        recommendedViewportScale: 1,
+        requestViewportScale: function() {}
+      };
+      var viewerPose = {
+        transform: data.viewTransform,
+        views: [view],
+        emulatedPosition: false
+      };
+      var hitPose = {
+        transform: data.hitTransform,
+        emulatedPosition: false
+      };
+
+      var frame = {
+        session: self,
+        predictedDisplayTime: time,
+        trackedAnchors: new Set(),
+        detectedPlanes: new Set(),
+        getViewerPose: function() {
+          return viewerPose;
+        },
+        getPose: function() {
+          return {
+            transform: data.viewTransform,
+            linearVelocity: null,
+            angularVelocity: null,
+            emulatedPosition: false
+          };
+        },
+        getHitTestResults: function() {
+          return [{
+            getPose: function() {
+              return hitPose;
+            },
+            createAnchor: function() {
+              return Promise.resolve({ anchorSpace: new XRSpace(), delete: function() {} });
+            }
+          }];
+        },
+        getHitTestResultsForTransientInput: function() {
+          return [];
+        },
+        createAnchor: function() {
+          return Promise.resolve({ anchorSpace: new XRSpace(), delete: function() {} });
+        }
+      };
+
+      self._lastFrame = frame;
+      self._frameCount = (self._frameCount || 0) + 1;
+      var cbs = self._rafCallbacks.slice();
+      self._rafCallbacks.length = 0;
+      for (var i = 0; i < cbs.length; i++) {
+        try {
+          cbs[i].fn(time, frame);
+        } catch (err) {
+          console.warn('XR frame callback warning:', err);
+        }
+      }
+
+      // Automatically trigger initial floor placement in AR once hit-test pose is established
+      if (
+        (self._frameCount === 10 || self._frameCount === 26) &&
+        self.inputSources &&
+        self.inputSources.length > 0
+      ) {
+        var selectEvt = {
+          frame: frame,
+          inputSource: self._primaryInputSource,
+          session: self
+        };
+        self.dispatchEvent(Object.assign({ type: 'selectstart' }, selectEvt));
+        self.dispatchEvent(Object.assign({ type: 'select' }, selectEvt));
+        self.dispatchEvent(Object.assign({ type: 'selectend' }, selectEvt));
+
+        // In Dilatasi AR, switch to Eksplorasi mode on initial placement so the 3D Gajah & scale slider are immediately visible
+        if (self._frameCount === 26 && (window.location.pathname || '').toLowerCase().indexOf('dilatasi') !== -1) {
+          setTimeout(function() {
+            try {
+              var btns = document.querySelectorAll('button');
+              for (var bi = 0; bi < btns.length; bi++) {
+                var t = (btns[bi].textContent || '').trim().toLowerCase();
+                if (t === 'eksplorasi') {
+                  btns[bi].click();
+                  break;
+                }
+              }
+            } catch (e) {}
+          }, 80);
+        }
+      }
+    }
+    this._nativeRaf = window.requestAnimationFrame(tick);
+  };
+
+  PolyfillXRSession.prototype.requestAnimationFrame = function(fn) {
+    var id = ++this._rafId;
+    this._rafCallbacks.push({ id: id, fn: fn });
+    return id;
+  };
+
+  PolyfillXRSession.prototype.cancelAnimationFrame = function(id) {
+    this._rafCallbacks = this._rafCallbacks.filter(function(item) { return item.id !== id; });
+  };
+
+  PolyfillXRSession.prototype.updateRenderState = function(state) {
+    if (!state) return;
+    Object.assign(this.renderState, state);
+  };
+
+  PolyfillXRSession.prototype.updateTargetFrameRate = function() {
+    return Promise.resolve();
+  };
+
+  PolyfillXRSession.prototype.requestReferenceSpace = function(type) {
+    return Promise.resolve(new XRReferenceSpace(type));
+  };
+
+  PolyfillXRSession.prototype.requestHitTestSource = function() {
+    return Promise.resolve({
+      cancel: function() {}
+    });
+  };
+
+  PolyfillXRSession.prototype.requestHitTestSourceForTransientInput = function() {
+    return Promise.resolve({
+      cancel: function() {}
+    });
+  };
+
+  PolyfillXRSession.prototype.end = function() {
+    if (this._ended) return Promise.resolve();
+    this._ended = true;
+    if (this._nativeRaf) {
+      window.cancelAnimationFrame(this._nativeRaf);
+    }
+    this._rafCallbacks.length = 0;
+    window.removeEventListener('pointerdown', this._onPointerDown, true);
+    window.removeEventListener('pointermove', this._onPointerMove, true);
+    window.removeEventListener('pointerup', this._onPointerUp, true);
+    window.removeEventListener('pointercancel', this._onPointerUp, true);
+    window.removeEventListener('touchmove', this._onTouchMove);
+    window.removeEventListener('touchend', this._onTouchEnd);
+    window.removeEventListener('deviceorientation', this._onDeviceOrientation, true);
+
+    if (window.__activeXRSession === this) {
+      window.__activeXRSession = null;
+    }
+    this.dispatchEvent({ type: 'end', session: this });
+    if (window.__arCameraActive) {
+      window.__closeARCamera();
+    }
+    return Promise.resolve();
+  };
+
+  // --- 9. Install navigator.xr System ---
+  var xrSystem = new SimpleEventTarget();
+  xrSystem.isSessionSupported = function(mode) {
+    if (mode === 'immersive-ar' || mode === 'inline') {
+      return Promise.resolve(true);
+    }
+    return Promise.resolve(false);
+  };
+  xrSystem.requestSession = async function(mode, options) {
+    if (window.__activeXRSession) {
+      try { await window.__activeXRSession.end(); } catch (e) {}
+    }
+    await window.__openARCamera(true);
+    var session = new PolyfillXRSession(mode, options);
+    window.__activeXRSession = session;
+    return session;
+  };
+  xrSystem.offerSession = function(mode, options) {
+    return Promise.resolve(null);
+  };
+
+  try {
+    Object.defineProperty(navigator, 'xr', {
+      value: xrSystem,
+      configurable: true,
+      writable: true
+    });
+  } catch (e) {
+    navigator.xr = xrSystem;
+  }
+})();
