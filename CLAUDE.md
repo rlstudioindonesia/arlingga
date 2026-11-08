@@ -69,8 +69,14 @@ tulis teks UI dalam Bahasa Indonesia.
       (dikenali dari warnanya, `GRASS.ground`) diberi `public/grass-floor.jpg`
       dan dicampur `public/earth-floor.jpg` lewat `onBeforeCompile` (derau fbm
       berbasis posisi dunia, jadi bercak tanah tidak berulang; tanah ±50%,
-      ambang `smoothstep(0.44, 0.54)`). Ubin = 1/8
-      lebar tanah terkecil, kecuali `GRASS.tile` (Dilatasi 3,2).
+      ambang tegas `smoothstep(0.478, 0.502)` + tepi tanah lebih gelap). Ubin =
+      1/8 lebar tanah terkecil, kecuali `GRASS.tile` (Dilatasi 3,2). Tekstur
+      HD 1024 px dibakar ulang dengan `tools/floor/bake_floor.py`.
+      **Perbukitan**: di luar area papan (`GRASS.flat`: otomatis 0,75 × lebar
+      papan; manual untuk Koordinat, Dilatasi, Refleksi) bidang tanah dibagi
+      96×96 dan dinaikkan di vertex shader; normal dari kemiringan. Semua
+      dihitung di ruang lokal grup papan (`uArRoot`, diperbarui tiap frame)
+      agar pola & bukit tidak bergeser saat modul me-zoom grupnya.
   - `ar-ui.js`: header seragam `#ar-head`, pop-up `.ar-pop`, panel
     `.ar-panel`, dan penyembunyian tombol duplikat (`data-ar-hide`).
   - `ar-theme.css`: satu tema warna untuk semua modul.
@@ -122,15 +128,18 @@ Catatan per modul:
   `tools/rig/bird_rig.py` (kepak sayap), `tools/rig/human_rig.py`
   (supervisor) dan `tools/rig/elephant_rig.py` (gajah: kepala, telinga,
   4 ruas belalai; masukannya Elephant.glb tanpa rig dari riwayat git).
-- Aset bersama di `rotasi/`: `Palm.glb` (kelapa), `Bush.glb` (semak, dipakai
+- Aset bersama di `rotasi/`: `Palm.glb` (kelapa, 10 ribu segitiga via
+  `tools/mesh-optimizer/palm_lite.py`), `Cottage.glb` (12 ribu), `Bush.glb` (semak, dipakai
   di kelima modul), `Monkey.glb`, `Wolf.glb`, `Cottage.glb`. `bird/Nest.glb`
   = pohon bersarang (sarang di (0,30; 0,9; 0,07) model) untuk sasaran &
   pengecoh di Koordinat. Model ber-rig yang dipakai berulang dikloning dengan
   `__arSkClone` (kerangka sendiri).
 - Anggaran kasar per frame di HP:
-  - Koordinat sekitar 30 ribu segitiga;
-  - Refleksi, modul terberat, sekitar 670 ribu.
-  - Satu model sebaiknya ≤ 10 ribu segitiga, kecuali palem (sekitar 25 ribu).
+  - terukur (renderer.info): Koordinat ±165 ribu, Rotasi ±160 ribu,
+    Translasi ±195 ribu, Dilatasi ±210 ribu, Refleksi ±340 ribu (terberat;
+    144 bata = 144 draw call).
+  - Satu model sebaiknya ≤ 10 ribu segitiga. Refleksi: Wall.glb 12 ribu,
+    WallLow.glb 9,5 ribu, Brick.glb 300.
 
 ## Build rilis (R8)
 

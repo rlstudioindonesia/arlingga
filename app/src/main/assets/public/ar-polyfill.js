@@ -1764,11 +1764,13 @@
   // pencampurnya derau fbm berbasis posisi dunia di shader, jadi bercak tanah
   // berbeda-beda bentuk/ukurannya dan tidak berulang. Material tanah dikenali
   // dari warnanya per modul; ukuran ubin = 1/8 lebar tanah terkecil.
-  var GRASS = { img: null, earth: null, ready: false, Tex: null, n: 0, t: 0, tile: { dilatasi: 3.2 }, ground: {
+  var GRASS = { img: null, earth: null, ready: false, Tex: null, n: 0, t: 0, tile: { dilatasi: 3.2 }, flat: null, Plane: null,
+    flatCfg: { dilatasi: { x: 2.5, y: -2.5, r: 17 }, refleksi: { x: 0, y: -0.5, r: 16.5 }, bird: { x: 0, y: 0, r: 17 } },
+    ref: null, rootInv: null, rootUp: null, rootScale: 1, ground: {
     bird: [0x8b5a2b], dilatasi: [0x7a5a3a], rotasi: [0x7d5d3d], translasi: [0x8a6240],
     refleksi: [0x6c9a46, 0x7f9a4e, 0x94905a]
   } };
-  window.__arGrassDebug = function() { return { ready: GRASS.ready, tex: !!GRASS.Tex, n: GRASS.n, mod: currentModuleId(), src: GRASS.img && GRASS.img.src }; };
+  window.__arGrassDebug = function() { return { ready: GRASS.ready, tex: !!GRASS.Tex, plane: !!GRASS.Plane, flat: GRASS.flat, n: GRASS.n, mod: currentModuleId() }; };
   function grassColorMatch(m, list) {
     if (!m || !m.color || !m.isMeshStandardMaterial) return false;
     var h = m.color.getHex ? (m.color.getHexString ? parseInt(m.color.getHexString(), 16) : m.color.getHex()) : -1;
@@ -1779,29 +1781,69 @@
     return false;
   }
   // Campur tanah ke rumput: topeng derau fbm dari posisi dunia (xz / skala).
+  // Perbukitan (naik-turun kontur) di luar area papan: area dalam radius
+  // uArFlat.z dari pusat papan tetap rata (koordinat & objek di y = 0 benar),
+  // lalu bukit naik perlahan sampai 1,7x radius. Tinggi dari derau 2 oktaf.
+  var AR_GLSL_NOISE =
+    'varying vec3 vArW;\nuniform vec3 uArFlat;\nuniform vec2 uArHill;\nuniform mat4 uArRoot;\nuniform vec3 uArUp;\n' +
+    'float arH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
+    'float arN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);' +
+    ' return mix(mix(arH(i), arH(i + vec2(1.0, 0.0)), f.x), mix(arH(i + vec2(0.0, 1.0)), arH(i + vec2(1.0, 1.0)), f.x), f.y); }\n' +
+    'float arF(vec2 p){ float v = 0.0, a = 0.55; for (int k = 0; k < 4; k++) { v += a * arN(p); p = p * 2.03 + vec2(17.3, 9.1); a *= 0.5; } return v; }\n' +
+    'float arHt(vec2 w){ if (uArHill.x <= 0.0) return 0.0; float d = length(w - uArFlat.xy);' +
+    ' float m = smoothstep(uArFlat.z, uArFlat.z * 1.7, d); if (m <= 0.0) return 0.0;' +
+    ' vec2 q = w / uArHill.y; float h = arN(q) * 0.65 + arN(q * 2.07 + vec2(3.7, 1.3)) * 0.35;' +
+    ' return m * uArHill.x * smoothstep(0.3, 0.85, h); }\n';
+  // Semua dihitung di ruang lokal grup papan (uArRoot = invers matriks dunia
+  // grup, diperbarui tiap frame): pola & bukit menempel pada papan walau
+  // modul memperbesar/menggeser grupnya (zoom Koordinat).
   function grassMixShader(m, earthTex, tile) {
-    var u = { tArEarth: { value: earthTex }, uArPatch: { value: tile * 2.6 }, uArEarthRep: { value: 0.83 } };
+    var F = GRASS.flat || { x: 0, y: 0, r: 0 };
+    var u = { tArEarth: { value: earthTex }, uArPatch: { value: tile * 2.6 }, uArEarthRep: { value: 0.83 },
+      uArFlat: { value: { x: F.x, y: F.y, z: F.r } }, uArHill: { value: { x: F.r * 0.3, y: F.r * 1.1 } },
+      uArRoot: { value: GRASS.rootInv }, uArUp: { value: GRASS.rootUp } };
     m.userData.__arMixU = u;
-    m.customProgramCacheKey = function() { return 'arGrassMix'; };
+    m.customProgramCacheKey = function() { return 'arGrassMix2'; };
     m.onBeforeCompile = function(sh) {
       sh.uniforms.tArEarth = u.tArEarth; sh.uniforms.uArPatch = u.uArPatch; sh.uniforms.uArEarthRep = u.uArEarthRep;
-      sh.vertexShader = 'varying vec3 vArW;\n' + sh.vertexShader.replace('#include <project_vertex>',
-        '#include <project_vertex>\n vArW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
-      sh.fragmentShader = 'varying vec3 vArW;\nuniform sampler2D tArEarth;\nuniform float uArPatch;\nuniform float uArEarthRep;\n' +
-        'float arH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
-        'float arN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);' +
-        ' return mix(mix(arH(i), arH(i + vec2(1.0, 0.0)), f.x), mix(arH(i + vec2(0.0, 1.0)), arH(i + vec2(1.0, 1.0)), f.x), f.y); }\n' +
-        'float arF(vec2 p){ float v = 0.0, a = 0.55; for (int k = 0; k < 4; k++) { v += a * arN(p); p = p * 2.03 + vec2(17.3, 9.1); a *= 0.5; } return v; }\n' +
-        sh.fragmentShader.replace('#include <map_fragment>',
+      sh.uniforms.uArFlat = u.uArFlat; sh.uniforms.uArHill = u.uArHill; sh.uniforms.uArRoot = u.uArRoot; sh.uniforms.uArUp = u.uArUp;
+      sh.vertexShader = AR_GLSL_NOISE + sh.vertexShader.replace('#include <project_vertex>',
+        'vec4 arWp = modelMatrix * vec4(transformed, 1.0);\n vArW = (uArRoot * arWp).xyz;\n' +
+        ' float arHh = arHt(vArW.xz);\n arWp.xyz += uArUp * arHh;\n vArW.y += arHh;\n' +
+        ' vec4 mvPosition = viewMatrix * arWp;\n gl_Position = projectionMatrix * mvPosition;');
+      sh.fragmentShader = AR_GLSL_NOISE + 'uniform sampler2D tArEarth;\nuniform float uArPatch;\nuniform float uArEarthRep;\n' +
+        sh.fragmentShader.replace('#include <normal_fragment_maps>',
+          '#include <normal_fragment_maps>\n' +
+          // normal dari kemiringan bukit -> lereng terang/gelap, kontur terbaca
+          ' { float arE2 = uArHill.y * 0.04; vec2 aw = vArW.xz;' +
+          ' float hx = arHt(aw + vec2(arE2, 0.0)) - arHt(aw - vec2(arE2, 0.0));' +
+          ' float hz = arHt(aw + vec2(0.0, arE2)) - arHt(aw - vec2(0.0, arE2));' +
+          ' if (abs(hx) + abs(hz) > 1e-6) normal = normalize((viewMatrix * vec4(normalize(vec3(-hx / (2.0 * arE2), 1.0, -hz / (2.0 * arE2))), 0.0)).xyz); }\n'
+        ).replace('#include <map_fragment>',
           '#include <map_fragment>\n' +
           '#ifdef USE_MAP\n' +
           ' vec2 arP = vArW.xz / uArPatch;\n' +
-          ' float arM = arF(arP + 0.35 * vec2(arN(arP * 3.1), arN(arP * 3.1 + 5.2)));\n' +
-          ' arM = smoothstep(0.44, 0.54, arM);\n' +
+          // tepi bercak tegas & bergerigi halus (rumput menjorok), tanah sedikit
+          // lebih gelap di tepinya agar tampak berkedalaman
+          ' float arR = arF(arP + 0.35 * vec2(arN(arP * 3.1), arN(arP * 3.1 + 5.2))) + 0.05 * (arN(arP * 15.0) - 0.5);\n' +
+          ' float arM = smoothstep(0.478, 0.502, arR);\n' +
           ' vec4 arE = texture2D(tArEarth, vMapUv * uArEarthRep + vec2(0.37, 0.11));\n' +
-          ' diffuseColor.rgb = mix(diffuseColor.rgb, arE.rgb, arM);\n' +
+          ' arE.rgb *= 0.74 + 0.26 * smoothstep(0.49, 0.57, arR);\n' +
+          ' diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.12 * smoothstep(0.43, 0.49, arR)), arE.rgb, arM);\n' +
           '#endif');
     };
+  }
+  // Bidang tanah bersegmen sedikit diganti bidang 96x96 agar bisa berbukit
+  function grassSubdivide(o, f) {
+    var g = o.geometry;
+    if (!GRASS.Plane || !g || g.userData.__arHill || !g.attributes.position || g.attributes.position.count > 6000) return;
+    if (g.type !== 'PlaneGeometry' && g.type !== 'CircleGeometry') return;
+    if (!GRASS.flat || f.w / (GRASS.rootScale || 1) < GRASS.flat.r * 2.2) return;   // seluruhnya di area rata
+    var bb = g.boundingBox; if (!bb) return;
+    var ng = new GRASS.Plane(bb.max.x - bb.min.x, bb.max.y - bb.min.y, 96, 96);
+    ng.translate((bb.max.x + bb.min.x) / 2, (bb.max.y + bb.min.y) / 2, (bb.max.z + bb.min.z) / 2);
+    ng.userData.__arHill = true;
+    o.geometry = ng;
   }
   function arGrassFloor(scene) {
     var now = Date.now();                     // berbasis waktu: Translasi hanya me-render saat ada perubahan
@@ -1820,6 +1862,7 @@
     scene.traverse(function(o) {
       var m = o.material;
       if (!GRASS.Tex && m && m.map && m.map.isTexture) GRASS.Tex = m.map.constructor;
+      if (!GRASS.Plane && o.geometry && o.geometry.type === 'PlaneGeometry') GRASS.Plane = o.geometry.constructor;
       if (!o.isMesh || !o.geometry || Array.isArray(m)) return;
       if (m && m.userData && m.userData.__arGrass) {
         if (m.map && m.color.r > 0.99 && m.color.g > 0.99) return;   // masih terpasang
@@ -1837,14 +1880,34 @@
     GRASS.idle = 0; GRASS.applied = true;
     var minW = found.reduce(function(a, f) { return Math.min(a, f.w); }, 1e9);
     var tile = GRASS.tile[currentModuleId()] || minW / 8;          // Dilatasi: tanahnya satu bidang raksasa
+    if (!GRASS.flat) {
+      // ruang acuan = grup induk papan (bidang tanah terkecil)
+      var ref = found.filter(function(f) { return f.w === minW; })[0].o;
+      GRASS.ref = ref.parent || ref;
+      GRASS.rootInv = GRASS.ref.matrixWorld.clone().invert();
+      var re = GRASS.ref.matrixWorld.elements;
+      GRASS.rootScale = Math.hypot(re[0], re[1], re[2]) || 1;
+      GRASS.rootUp = { x: re[4], y: re[5], z: re[6] };
+      // area rata = papan; Dilatasi & Refleksi diatur manual (ruang lokal)
+      var fc = GRASS.flatCfg[currentModuleId()];
+      if (fc) GRASS.flat = fc;
+      else {
+        var me = ref.matrixWorld.elements, ri = GRASS.rootInv.elements;
+        var lx = ri[0] * me[12] + ri[4] * me[13] + ri[8] * me[14] + ri[12];
+        var lz = ri[2] * me[12] + ri[6] * me[13] + ri[10] * me[14] + ri[14];
+        GRASS.flat = { x: lx, y: lz, r: 0.75 * minW / GRASS.rootScale };   // >= setengah diagonal papan
+      }
+    }
+    tile = tile / (GRASS.rootScale || 1);
     found.forEach(function(f) {
+      try { grassSubdivide(f.o, f); } catch (e) {}
       var t = new GRASS.Tex(GRASS.img);
       t.wrapS = t.wrapT = 1000;                                         // RepeatWrapping
-      t.repeat.set(Math.max(1, f.w / tile), Math.max(1, f.h / tile));
-      t.colorSpace = 'srgb'; t.anisotropy = 4; t.needsUpdate = true;
+      t.repeat.set(Math.max(1, f.w / (tile * GRASS.rootScale)), Math.max(1, f.h / (tile * GRASS.rootScale)));
+      t.colorSpace = 'srgb'; t.anisotropy = 8; t.needsUpdate = true;
       if (f.m.map && f.m.userData.__arGrass) f.m.map.dispose();
       var te = new GRASS.Tex(GRASS.earth);
-      te.wrapS = te.wrapT = 1000; te.colorSpace = 'srgb'; te.anisotropy = 4; te.needsUpdate = true;
+      te.wrapS = te.wrapT = 1000; te.colorSpace = 'srgb'; te.anisotropy = 8; te.needsUpdate = true;
       f.m.map = t; f.m.color.setRGB(1, 1, 1); f.m.roughness = 1;
       grassMixShader(f.m, te, tile);
       f.m.userData.__arGrass = true; f.m.needsUpdate = true;
@@ -1854,6 +1917,7 @@
   window.__arRenderHook = function(scene, camera, renderer) {
     try { if (!renderer || !renderer.getRenderTarget || renderer.getRenderTarget() === null) perfHook(renderer); } catch (e) {}
     try { if (scene && scene.isScene && (!renderer || !renderer.getRenderTarget || renderer.getRenderTarget() === null)) arGrassFloor(scene); } catch (e) {}
+    try { if (GRASS.ref && GRASS.rootInv) { GRASS.ref.updateWorldMatrix(true, false); GRASS.rootInv.copy(GRASS.ref.matrixWorld).invert(); var ue = GRASS.ref.matrixWorld.elements; GRASS.rootUp.x = ue[4]; GRASS.rootUp.y = ue[5]; GRASS.rootUp.z = ue[6]; } } catch (e) {}
     try {
       if (!ARC.on || !camera || !camera.isPerspectiveCamera || !scene || !scene.isScene) return;
       if (renderer && renderer.getRenderTarget && renderer.getRenderTarget() !== null) return;
