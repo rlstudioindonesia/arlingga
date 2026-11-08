@@ -472,11 +472,13 @@ REFLEKSI_VILLAGE_FN = (
     'kids.push(M("coneGeometry",[1.45,1.2,4],[x,4.48,0],{color:"#a5452f",roughness:.7},{rotation:[0,Math.PI/4,0]}))};'
     ''
     # dua rumah desa simetris di balik tembok
-    'const house=(x,z,r)=>{kids.push(J(__ArGlbR,{url:"../rotasi/Cottage.glb",position:[x,0,z],scale:1.9,rot:r},"h"+x))};'
-    'house(-6.6,-5.4,.25);house(6.6,-5.4,-.25);house(0,-8.6,0);'
+    'const house=(x,z,r)=>{kids.push(J(__ArGlbR,{url:"../rotasi/Cottage.glb",position:[x,0,z],scale:2.35,rot:r},"h"+x))};'
+    'house(-6.8,-6.2,.25);house(6.8,-6.2,-.25);house(0,-9.3,0);'
     # pepohonan simetris di luar tembok + sepasang semak di samping gerbang
-    'const tree=(x,z,s)=>{kids.push(J(__ArGlbR,{url:"../rotasi/Palm.glb",position:[x,0,z],scale:2.1*s,rot:x*.7+z},"t"+x+"_"+z))};'
-    '[[7.0,2.4,1],[9.2,-2.6,1.1]].forEach(t=>{tree(t[0],t[1],t[2]);tree(-t[0],t[1],t[2])});'
+    'const tree=(x,z,s)=>{kids.push(J(__ArGlbR,{url:"../rotasi/Palm.glb",position:[x,0,z],scale:3.3*s,rot:x*.7+z},"t"+x+"_"+z))};'
+    '[[7.0,2.4,1],[9.2,-2.6,1.1],[13.4,-6.5,1.05],[13.8,-12.6,.95],[8.6,-14.4,1.1],[3.2,-14.8,.9],[15.6,1.4,1],[11.6,6.8,.9]].forEach(t=>{tree(t[0],t[1],t[2]);tree(-t[0],t[1],t[2])});'
+    # semak tambahan di luar tembok (lingkungan tidak gundul)
+    '[[12.6,-2.4],[12.9,-9.4],[11.2,-13.2],[5.6,-13.4],[.0,-13.6],[14.8,-4.8],[9.4,4.2],[14.2,4.6]].forEach((b,i)=>{kids.push(J(__ArGlbR,{url:"../rotasi/Bush.glb",position:[b[0],0,b[1]],scale:.62+(i%3)*.1,rot:i*1.7},"ob"+i));b[0]&&kids.push(J(__ArGlbR,{url:"../rotasi/Bush.glb",position:[-b[0],0,b[1]],scale:.62+(i%3)*.1,rot:-i*1.7},"oc"+i))});'
     '[[6.4,.95]].forEach(b=>{kids.push(J(__ArGlbR,{url:"../rotasi/Bush.glb",position:[b[0],0,b[1]],scale:.62,rot:.4},"gb1"));kids.push(J(__ArGlbR,{url:"../rotasi/Bush.glb",position:[-b[0],0,b[1]],scale:.62,rot:-.4},"gb2"))});'
     'return J("group",{children:kids})}'
 )
@@ -587,11 +589,13 @@ ROTASI_FOREST_FN = (
     # sisi depan (menghadap kamera, z+) dibiarkan terbuka agar kisi tidak tertutup
     'if(Math.sin(a)>.4)continue;'
     'out.push(J(qj,{position:[Math.cos(a)*r,0,Math.sin(a)*r],type:i%3===1?"oak":"pine"},"f"+i))}'
+    'for(let i=0;i<16;i++){const a=i/16*Math.PI*2+.19,r=(11+(i%3)*.9)*c;if(Math.sin(a)>.62)continue;'
+    'out.push(J(qj,{position:[Math.cos(a)*r,0,Math.sin(a)*r],type:i%2?"oak":"pine"},"g"+i))}'
     # batu, semak, kayu tumbang
     'const R=[[6.0,.4,.32],[-6.2,1.6,.26],[2.4,-6.1,.3],[-3.1,6.0,.24],[5.6,-3.6,.22],[-5.4,-4.2,.3]];'
     'R.forEach((b,i)=>out.push(M("dodecahedronGeometry",[b[2]*c,0],[b[0]*c,b[2]*c*.55,b[1]*c],{color:i%2?"#8d8f8a":"#7b7d78",roughness:.95},{rotation:[i,i*2,0]})));'
-    'const S=[[5.9,2.4],[-5.9,-1.9],[-1.6,-6.2],[6.1,-1.2],[-6.0,3.4]];'
-    'S.forEach((b,i)=>out.push(J(__ArRotGlb,{url:"./Bush.glb",position:[b[0]*c,0,b[1]*c],scale:.42*c,rot:i*1.9},"bu"+i)));'
+    'const S=[[5.9,2.4],[-5.9,-1.9],[-1.6,-6.2],[6.1,-1.2],[-6.0,3.4],[3.6,-6.3],[-4.4,-5.8],[6.7,4.6],[-6.8,5.2],[1.2,-7.4],[-7.6,.6],[7.7,-.4],[4.2,7.2],[-3.9,7.6],[.4,8.1]];'
+    'S.forEach((b,i)=>out.push(J(__ArRotGlb,{url:"./Bush.glb",position:[b[0]*c,0,b[1]*c],scale:(.58+(i%3)*.08)*c,rot:i*1.9},"bu"+i)));'
     'out.push(M("cylinderGeometry",[.12*c,.14*c,1.6*c,8],[5.9*c,.12*c,6.2*c],{color:"#7a5230",roughness:.9},{rotation:[0,.6,Math.PI/2]}));'
     'out.push(M("cylinderGeometry",[.1*c,.12*c,1.3*c,8],[-6.3*c,.1*c,-5.8*c],{color:"#6b4728",roughness:.9},{rotation:[0,-.9,Math.PI/2]}));'
     'return out}'
@@ -663,7 +667,7 @@ ROTASI_COTTAGE_FN = (
     'new W7().load("./Cottage.glb",gl=>{if(dead||!g.current)return;root=gl.scene;'
     'root.traverse(o=>{if(o.isMesh){o.castShadow=!0}});g.current.add(root)},void 0,e=>console.warn("Cottage.glb gagal dimuat",e));'
     'return()=>{dead=!0;try{root&&g.current&&g.current.remove(root)}catch(e){}}},[]);'
-    'return te.jsxDEV("group",{ref:g,scale:.14,rotation:[0,-Math.PI/2,0]},void 0,!1,void 0,this)}'
+    'return te.jsxDEV("group",{ref:g,scale:.25,rotation:[0,-Math.PI/2,0]},void 0,!1,void 0,this)}'
 )
 
 
@@ -675,6 +679,12 @@ def patch_rotasi_cottage() -> None:
         if "function __ArCottage()" not in js:
             st = js.find("function Jj(") if "function __arForestEls(c)" not in js else js.find("function __arForestEls(c)")
             js = js[:st] + ROTASI_COTTAGE_FN + js[st:]; changed = True
+        elif ROTASI_COTTAGE_FN not in js:
+            # versi lama (mis. skala berbeda) -> ganti dengan versi terbaru
+            st = js.find("function __ArCottage()")
+            tail = ',void 0,!1,void 0,this)}'
+            en = js.find(tail, st) + len(tail)
+            js = js[:st] + ROTASI_COTTAGE_FN + js[en:]; changed = True
         start = js.find('te.jsxDEV("group",{scale:.4,children:[te.jsxDEV(bs,{args:[.5,.4,.5]')
         if start >= 0:
             end = js.find(',te.jsxDEV(sl,{position:[0,.35,0],fontSize:.04,color:"#0d9488"', start)
@@ -698,7 +708,7 @@ ROTASI_PALM_FN = (
     'P.then(sc=>{if(dead||!g.current)return;inst=sc.clone(!0);g.current.add(inst)}).catch(err=>console.warn("Palm.glb gagal dimuat",err));'
     'return()=>{dead=!0;try{inst&&g.current&&g.current.remove(inst)}catch(err){}}},[]);'
     'const h=Math.abs(Math.sin((c[0]+1)*12.9898+(c[2]+1)*78.233))*1e4%1,'
-    's=(e==="oak"?.24:e==="bush"?.16:.21)*(.85+h*.35);'
+    's=(e==="oak"?.31:e==="bush"?.21:.27)*(.85+h*.35);'
     'return te.jsxDEV("group",{ref:g,position:c,rotation:[0,h*Math.PI*2,0],scale:s},void 0,!1,void 0,this)}'
 )
 
@@ -783,7 +793,7 @@ DILATASI_HELPERS = (
     '.catch(err=>console.warn("Palm.glb gagal dimuat",err));'
     'return()=>{dead=!0;try{inst&&g.current&&g.current.remove(inst)}catch(err){}}},[]);'
     'const h=Math.abs(Math.sin((c[0]+1)*12.9898+(c[2]+1)*78.233))*1e4%1;'
-    'return O.jsxDEV("group",{ref:g,name:"arDeco",position:c,rotation:[0,h*Math.PI*2,0],scale:2.3*e*(.85+h*.3)},void 0,!1,void 0,this)}'
+    'return O.jsxDEV("group",{ref:g,name:"arDeco",position:c,rotation:[0,h*Math.PI*2,0],scale:3.6*e*(.85+h*.3)},void 0,!1,void 0,this)}'
 )
 DILATASI_FOREST = [
     # nama komponen, tanda tangan, isi baru
@@ -793,14 +803,14 @@ DILATASI_FOREST = [
      'function UX({position:c,scale:e=1}){/*ar-dil-palm*/return O.jsxDEV(__arDilPalm,{position:c,scale:e*1.1},void 0,!1,void 0,this)}'),
     ("PX", "function PX({position:c,scale:e=1,rotation:t=0})",
      'function PX({position:c,scale:e=1,rotation:t=0}){/*ar-dil-monkey*/return O.jsxDEV(__arDilAnimal,'
-     '{position:c,scale:e,rotation:t,url:"../rotasi/Monkey.glb",k:1.2,R:1.4,sp:.12,walk:!0},void 0,!1,void 0,this)}'),
+     '{position:c,scale:e,rotation:t,url:"../rotasi/Monkey.glb",k:.85,R:1.4,sp:.12,walk:!0},void 0,!1,void 0,this)}'),
     # semak bundar -> semak "Blossom Bush"
     ("OX", "function OX({position:c,scale:e=1})",
      'function OX({position:c,scale:e=1}){/*ar-dil-bush*/const h=Math.abs(Math.sin((c[0]+e)*12.9898+e*78.233))*1e4%1;'
      'return O.jsxDEV(__arDilModel,{url:"../rotasi/Bush.glb",position:[c[0],c[1]-e*.3,c[2]],scale:e*.8,ro:h*6.283},void 0,!1,void 0,this)}'),
     ("FX", "function FX({position:c,scale:e=1,rotation:t=0})",
      'function FX({position:c,scale:e=1,rotation:t=0}){/*ar-dil-wolf*/return O.jsxDEV(__arDilAnimal,'
-     '{position:c,scale:e,rotation:t,url:"../rotasi/Wolf.glb",k:1.1,R:2.2,sp:-.3},void 0,!1,void 0,this)}'),
+     '{position:c,scale:e,rotation:t,url:"../rotasi/Wolf.glb",k:.8,R:2.2,sp:-.3},void 0,!1,void 0,this)}'),
 ]
 
 
@@ -914,15 +924,19 @@ TRANSLASI_PATCHES += [
      "this.loadModels();{/*ar-bush*/let _b=new Yt;this.gameBoard.add(_b);" + TRANSLASI_GLB_HELPER +
      "for(let i=0;i<7;i++){const a=Math.PI*(.95+i*.185),r=.262;window.__arGlb(dm,\"../rotasi/Bush.glb\").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.034);c.position.set(Math.cos(a)*r,0,Math.sin(a)*r);c.rotation.y=i*1.7;_b.add(c)}).catch(()=>{})}}"
      "for(let h=0;h<12;h++){let p=this.createTree(h%3)"),
+    # skala seimbang: semak ~0,9 kotak (dulu 1,9 kotak, lebih tinggi dari rumah);
+    # 22 semak melingkari papan agar lingkungan tidak gundul
+    ("for(let i=0;i<7;i++){const a=Math.PI*(.95+i*.185),r=.262;window.__arGlb(dm,\"../rotasi/Bush.glb\").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.034);",
+     "for(let i=0;i<22;i++){const a=i*.2856+.15,r=.205+(i%4)*.034+(i%3)*.012;window.__arGlb(dm,\"../rotasi/Bush.glb\").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.016+(i%3)*.003);"),
 ]
 TRANSLASI_TREE = ('createTree(e=0){/*ar-palm*/let t=new Yt;' + TRANSLASI_GLB_HELPER +
     'window.__arGlb(dm,"../rotasi/Palm.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.38);t.add(c)}).catch(()=>{});return t}')
 TRANSLASI_HOUSE = ('createHouse(){/*ar-cottage*/let e=new Yt;' + TRANSLASI_GLB_HELPER +
-    'window.__arGlb(dm,"../rotasi/Cottage.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.3);e.add(c)}).catch(()=>{});return e}')
+    'window.__arGlb(dm,"../rotasi/Cottage.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.375);e.add(c)}).catch(()=>{});return e}')
 
 # Anak ayam (Meshy "Fluffy Little Chick", 7.000 segitiga) menggantikan burung primitif
 TRANSLASI_BIRD = ('createBird(){/*ar-chick*/let e=new Yt;' + TRANSLASI_GLB_HELPER +
-    'window.__arGlb(dm,"./Chick.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.075);e.add(c)}).catch(()=>{});return e}')
+    'window.__arGlb(dm,"./Chick.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.044);e.add(c)}).catch(()=>{});return e}')
 
 
 def _replace_method(js, sig, new):
@@ -1148,7 +1162,7 @@ BIRD_GLB_HELPER = (
     'MA(()=>{ha&&g.current&&(g.current.visible=!window.__arCameraActive&&!window.location.search.includes("marker=1"))});'
     'return K.jsxDEV("group",{ref:g,position:p,scale:s,rotation:[0,ro,0]},void 0,!1,void 0,this)}'
     'function __ArBushB({position:r,scale:e}){return K.jsxDEV(__ArGlbInst,{url:"../rotasi/Bush.glb",position:r,scale:e*.62,rotation:r[0]*3.1+r[2],shadow:!1},void 0,!1,void 0,this)}'
-    'function __ArPalmB({position:r,scale:e}){return K.jsxDEV(__ArGlbInst,{url:"../rotasi/Palm.glb",position:r,scale:e*1.25,rotation:r[0]*2.7+r[2]*1.3},void 0,!1,void 0,this)}'
+    'function __ArPalmB({position:r,scale:e}){return K.jsxDEV(__ArGlbInst,{url:"../rotasi/Palm.glb",position:r,scale:e*3,rotation:r[0]*2.7+r[2]*1.3},void 0,!1,void 0,this)}'
 )
 BIRD_PEAK_FN = (
     'function pz({position:r,isTarget:e,lowSpecMode:t}){/*ar-nest-tree*/'
@@ -1508,6 +1522,46 @@ def patch_refleksi_texts() -> None:
         print(f"[soal] refleksi: {n} teks soal disesuaikan dengan tembok")
 
 
+# Garis kisi koordinat di semua modul dibuat kuning mencolok (kontras di atas
+# rumput hijau & tanah cokelat), sumbu tetap merah/biru/hijau seperti semula.
+VIVID_GRIDS = [
+    ("rotasi", "assets/index-*.js",
+     'sectionColor:"#3f2b19",cellColor:"#3f2b19",cellThickness:1.1,sectionThickness:1.1',
+     'sectionColor:"#ffe14d",cellColor:"#ffe14d",cellThickness:1.4,sectionThickness:1.4'),
+    ("dilatasi", "assets/index-*.js",
+     'cellThickness:1,cellColor:"#5e4329",sectionSize:1,sectionThickness:1.5,sectionColor:"#5e4329"',
+     'cellThickness:1.4,cellColor:"#ffe14d",sectionSize:1,sectionThickness:1.4,sectionColor:"#ffe14d"'),
+    ("translasi", "main-*.js", "new wu(o,10,4140825,4140825)", "new wu(o,10,16769357,16769357)"),
+    # Refleksi: kisi tegak bidang cermin (dulu biru pucat 22%) -> kuning tegas
+    ("refleksi", "assets/index-D*.js",
+     'q.jsxDEV("planeGeometry",{args:[.015,11]}',
+     'q.jsxDEV("planeGeometry",{args:[.03,11]}'),
+    ("refleksi", "assets/index-D*.js",
+     'q.jsxDEV("planeGeometry",{args:[18,.015]}',
+     'q.jsxDEV("planeGeometry",{args:[18,.03]}'),
+    ("refleksi", "assets/index-D*.js",
+     'color:"#d6ecff",transparent:!0,opacity:.22,depthWrite:!1',
+     'color:"#ffe14d",transparent:!0,opacity:.85,depthWrite:!1'),
+    # Refleksi: kisi lantai (tampak seperti ubin) dihilangkan; lantai alun-alun
+    # menjadi rumput + tanah alami (ar-polyfill.js bagian 13)
+    ("refleksi", "assets/index-D*.js",
+     'q.jsxDEV("gridHelper",{args:[20,20,"#5b3d24","#73553a"],position:[0,.004,0]}',
+     'q.jsxDEV("gridHelper",{args:[20,20,"#5b3d24","#73553a"],position:[0,.004,0],visible:!1}'),
+]
+
+
+def patch_vivid_grids() -> None:
+    for module, pattern, old, new in VIVID_GRIDS:
+        for path in glob.glob(os.path.join(PUBLIC, module, pattern)):
+            with open(path, encoding="utf-8") as fh:
+                js = fh.read()
+            n = 0 if (old in new and new in js) else js.count(old)
+            if n:
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(js.replace(old, new))
+            print(f"[kisi] {os.path.relpath(path, PUBLIC)}: {old[:40]!r} x{n}")
+
+
 RENDER_HOOK_RE = re.compile(r"render=function\((\w+),(\w+)\)\{if\(\2!==void 0&&\2\.isCamera!==!0\)")
 
 
@@ -1563,6 +1617,7 @@ def main() -> int:
     patch_bird_model()
     patch_bird_nest()
     patch_render_hook()
+    patch_vivid_grids()
     patch_refleksi_texts()
     patch_refleksi_no_emulator()
     patch_quiz_variety()

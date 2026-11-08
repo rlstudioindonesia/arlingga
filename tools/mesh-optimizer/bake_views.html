@@ -1,0 +1,24 @@
+<!doctype html><html><head><script type="importmap">{"imports":{"three":"./package/build/three.module.js","three/addons/":"./package/examples/jsm/"}}</script></head>
+<body style="margin:0"><script type="module">
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const q=new URLSearchParams(location.search);const f=q.get('f');const bg=q.get('bg')||'#9a978d';
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.outputColorSpace=THREE.SRGBColorSpace;document.body.appendChild(r.domElement);
+const s=new THREE.Scene();s.background=new THREE.Color(bg);
+s.add(new THREE.HemisphereLight(0xffffff,0x8a7f70,1.55));
+new GLTFLoader().load('./'+f,gl=>{const o=gl.scene;const b=new THREE.Box3().setFromObject(o);o.position.sub(new THREE.Vector3((b.min.x+b.max.x)/2,b.min.y,(b.min.z+b.max.z)/2));s.add(o);
+ const B=new THREE.Box3().setFromObject(o);const hx=(B.max.x-B.min.x)/2,H=B.max.y,hz=(B.max.z-B.min.z)/2;
+ const views={front:{w:1024,h:862,pos:[0,H/2,5],up:[0,1,0],l:-hx,r:hx,t:H,b:0,light:[0.4,1,1]},
+  back:{w:1024,h:862,pos:[0,H/2,-5],up:[0,1,0],l:-hx,r:hx,t:H,b:0,light:[-0.4,1,-1]},
+  top:{w:1024,h:162,pos:[0,5,0],up:[0,0,-1],l:-hx,r:hx,t:hz,b:-hz,light:[0.3,1,0.4]},
+  left:{w:376,h:162,pos:[-5,H/2,0],up:[0,1,0],l:-hz,r:hz,t:H,b:0,light:[-1,1,0.3]},
+  right:{w:376,h:162,pos:[5,H/2,0],up:[0,1,0],l:-hz,r:hz,t:H,b:0,light:[1,1,0.3]}};
+ const out={};const d=new THREE.DirectionalLight(0xffffff,1.4);s.add(d);
+ for(const [k,v] of Object.entries(views)){r.setSize(v.w,v.h,false);const c=new THREE.OrthographicCamera(v.l,v.r,v.t,v.b,.01,20);
+  if(k==='top'){c.top=v.t;c.bottom=v.b;}
+  c.position.set(...v.pos);c.up.set(...v.up);c.lookAt(0,k==='top'?0:H/2,0);c.updateProjectionMatrix();
+  if(k==='top'){c.position.set(0,5,0);c.lookAt(0,0,0);} 
+  if(k==='front'||k==='back'||k==='left'||k==='right'){ /* ortho bounds relative to camera center */ c.left=v.l;c.right=v.r;c.top=H/2;c.bottom=-H/2;c.updateProjectionMatrix(); }
+  d.position.set(...v.light);r.render(s,c);out[k]=r.domElement.toDataURL('image/png');}
+ window.__out=out;window.__dims={w:hx*2,h:H,d:hz*2};window.__ready=true;});
+</script></body></html>
