@@ -305,6 +305,12 @@ ASSET_POLISH = [
      "new Ke({color:16447213,emissive:16447213,emissiveIntensity:.28,roughness:.85})",
      "new Ke({color:12886650,emissive:12886650,emissiveIntensity:.12,roughness:.95})"),
     ("translasi", "main-*.js", "new wu(o,10,1400790,10073562)", "new wu(o,10,7032627,7032627)"),
+    # Translasi: papan menyatu dengan tanah seperti Dilatasi (tanpa alas krem,
+    # garis kisi cokelat tua yang samar)
+    ("translasi", "main-*.js",
+     "new Ke({color:12886650,emissive:12886650,emissiveIntensity:.12,roughness:.95})",
+     "new Ke({color:9068864,roughness:.95})"),
+    ("translasi", "main-*.js", "new wu(o,10,7032627,7032627)", "new wu(o,10,4140825,4140825)"),
     # Dilatasi: tanah lebih cerah (sama nuansa dengan modul lain), grid lembut
     ("dilatasi", "assets/index-*.js", 'color:"#4b3621",roughness:.9', 'color:"#7a5a3a",roughness:.95'),
     ("dilatasi", "assets/index-*.js", 'color:"#4d331e",roughness:.95', 'color:"#7a5a3a",roughness:.97'),
@@ -570,18 +576,20 @@ ROTASI_FOREST_FN = (
     'M=(g,a,pos,mat,x)=>J("mesh",Object.assign({position:pos,children:[J(g,{args:a}),J("meshStandardMaterial",mat)]},x||{})),'
     'out=[],cam=!!window.__arCameraActive;'
     # lantai hutan (tidak ditampilkan saat kamera AR agar lantai asli terlihat)
-    'cam||out.push(M("circleGeometry",[90*c,64],[0,-.036,0],{color:"#6b4f33",roughness:1},{rotation:[-Math.PI/2,0,0]}));'
+    'cam||out.push(M("circleGeometry",[90*c,64],[0,-.036,0],{color:"#7d5d3d",roughness:1},{rotation:[-Math.PI/2,0,0]}));'
     'cam||out.push(M("circleGeometry",[6.4*c,48],[0,-.034,0],{color:"#7d5d3d",roughness:1},{rotation:[-Math.PI/2,0,0]}));'
     # cincin pepohonan memakai komponen pohon bawaan modul (qj)
-    'const N=12;for(let i=0;i<N;i++){const a=i/N*Math.PI*2+(i%3)*.07,r=(i%2?7.6:6.7)*c+(i%5)*.12*c;'
+    'const N=12;for(let i=0;i<N;i++){const a=i/N*Math.PI*2+(i%3)*.07,r=(i%2?8.6:7.7)*c+(i%5)*.12*c;'
+    # sisi depan (menghadap kamera, z+) dibiarkan terbuka agar kisi tidak tertutup
+    'if(Math.sin(a)>.4)continue;'
     'out.push(J(qj,{position:[Math.cos(a)*r,0,Math.sin(a)*r],type:i%3===1?"oak":"pine"},"f"+i))}'
     # batu, semak, kayu tumbang
     'const R=[[6.0,.4,.32],[-6.2,1.6,.26],[2.4,-6.1,.3],[-3.1,6.0,.24],[5.6,-3.6,.22],[-5.4,-4.2,.3]];'
     'R.forEach((b,i)=>out.push(M("dodecahedronGeometry",[b[2]*c,0],[b[0]*c,b[2]*c*.55,b[1]*c],{color:i%2?"#8d8f8a":"#7b7d78",roughness:.95},{rotation:[i,i*2,0]})));'
-    'const S=[[5.9,2.4],[-5.9,-1.9],[1.2,6.1],[-1.6,-6.2],[6.1,-1.2],[-6.0,3.4]];'
+    'const S=[[5.9,2.4],[-5.9,-1.9],[-1.6,-6.2],[6.1,-1.2],[-6.0,3.4]];'
     'S.forEach((b,i)=>out.push(M("sphereGeometry",[.42*c,10,8],[b[0]*c,.25*c,b[1]*c],{color:i%2?"#4f9a3e":"#5aa845",roughness:.85})));'
-    'out.push(M("cylinderGeometry",[.12*c,.14*c,1.6*c,8],[4.6*c,.12*c,5.0*c],{color:"#7a5230",roughness:.9},{rotation:[0,.6,Math.PI/2]}));'
-    'out.push(M("cylinderGeometry",[.1*c,.12*c,1.3*c,8],[-5.0*c,.1*c,-4.6*c],{color:"#6b4728",roughness:.9},{rotation:[0,-.9,Math.PI/2]}));'
+    'out.push(M("cylinderGeometry",[.12*c,.14*c,1.6*c,8],[5.9*c,.12*c,6.2*c],{color:"#7a5230",roughness:.9},{rotation:[0,.6,Math.PI/2]}));'
+    'out.push(M("cylinderGeometry",[.1*c,.12*c,1.3*c,8],[-6.3*c,.1*c,-5.8*c],{color:"#6b4728",roughness:.9},{rotation:[0,-.9,Math.PI/2]}));'
     'return out}'
 )
 
@@ -615,6 +623,14 @@ def patch_rotasi_forest() -> None:
             ('[[-5.2*c,-5.2*c],[5.2*c,-5.2*c],[-5.2*c,5.2*c],[5.2*c,5.2*c]].map(', '[].map('),  # tiang & bola emas dihapus
             ('opacity:.18,depthWrite:!1', 'opacity:.05,depthWrite:!1'),            # warna kuadran lembut, menyatu dgn tanah
             ('opacity:.09,depthWrite:!1', 'opacity:.05,depthWrite:!1'),
+            # menyatu seperti Dilatasi: kisi cokelat tua samar (bukan putih),
+            # alas papan setipis kertas sehingga tepinya tidak terlihat
+            ('sectionColor:"#ffffff",cellColor:"#e2e8f0",fadeDistance:10', 'sectionColor:"#3f2b19",cellColor:"#3f2b19",cellThickness:1.1,sectionThickness:1.1,fadeDistance:10'),
+            ('args:[10.6*c,.03,10.6*c],position:[0,-.02,0]', 'args:[10.6*c,.002,10.6*c],position:[0,-.006,0]'),
+            ('opacity:.05,depthWrite:!1', 'opacity:.03,depthWrite:!1'),
+            # pohon tidak lagi ditaruh di atas kisi (menumpuk dgn garis, angka & hewan);
+            # pepohonan tetap mengelilingi papan
+            ('(Z=e.trees)==null?void 0:Z.map(', '(Z=e.trees)==null?void 0:Z.filter(()=>!1).map('),
         ]
         for a, b in reps:
             if a in js:
@@ -697,21 +713,116 @@ def patch_rotasi_palm() -> None:
 # sehingga perhitungan dilatasi tetap benar. Mendukung opasitas (gajah bayangan)
 # dan warna sorot saat jawaban benar.
 DILATASI_ELEPHANT_FN = (
-    'function vL({scaleFactor:c,targetPosition:e=[0,0,0],initialPosition:t,opacity:r=1,skinColor:a="#7A8B99",earColor:o="#697885"}){/*ar-elephant-glb*/'
-    'const d=qe.useRef(null),inner=qe.useRef(null),mats=qe.useRef([]);'
+    'function vL({scaleFactor:c,targetPosition:e=[0,0,0],initialPosition:t,opacity:r=1,skinColor:a="#7A8B99",earColor:o="#697885"}){/*ar-elephant-glb-anim*/'
+    'const d=qe.useRef(null),inner=qe.useRef(null),mats=qe.useRef([]),anim=qe.useRef(null);'
     'qe.useEffect(()=>{d.current&&t&&d.current.position.set(...t)},[t]);'
     'qe.useEffect(()=>{let dead=!1,inst=null;'
-    'const P=window.__arElephP||(window.__arElephP=new Promise((res,rej)=>new Q3().load("./Elephant.glb",gl=>res(gl.scene),void 0,rej)));'
-    'P.then(sc=>{if(dead||!inner.current)return;inst=sc.clone(!0);const ms=[];'
-    'inst.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.castShadow=!0;ms.push(m.material)}});'
-    'mats.current=ms;inner.current.add(inst);apply()}).catch(err=>console.warn("Elephant.glb gagal dimuat",err));'
-    'return()=>{dead=!0;try{inst&&inner.current&&inner.current.remove(inst)}catch(err){}}},[]);'
+    'const P=window.__arElephP||(window.__arElephP=__arDilLoad("./Elephant.glb"));'
+    'P.then(gl=>{if(dead||!inner.current)return;inst=__arSkClone(gl.scene);const ms=[];'
+    'inst.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.castShadow=!0;m.frustumCulled=!1;ms.push(m.material)}});'
+    'mats.current=ms;inner.current.add(inst);'
+    # animasi Idle: belalai berayun/melengkung, kepala mengangguk, telinga mengipas
+    'const clip=gl.animations&&gl.animations[0];if(clip){const mx=new lG(inst),act=mx.clipAction(clip);act.time=Math.random()*clip.duration;act.play();anim.current=mx}'
+    'apply()}).catch(err=>console.warn("Elephant.glb gagal dimuat",err));'
+    'return()=>{dead=!0;try{anim.current&&anim.current.stopAllAction();inst&&inner.current&&inner.current.remove(inst)}catch(err){}}},[]);'
     'const apply=()=>{const hi=a!=="#7A8B99";mats.current.forEach(m=>{m.transparent=r<1;m.opacity=r;m.depthWrite=r>=1;'
     'if(m.color){m.color.set("#ffffff");if(hi){const t=m.color.clone().set(a);m.color.lerp(t,.38)}}m.needsUpdate=!0})};'
     'qe.useEffect(apply,[r,a]);'
-    'ud(()=>{d.current&&(mL.set(c,c,c),d.current.scale.lerp(mL,.1),gL.set(e[0],e[1],e[2]),d.current.position.lerp(gL,.1))});'
+    'ud((st0,dt)=>{anim.current&&anim.current.update(Math.min(dt||0,.05));d.current&&(mL.set(c,c,c),d.current.scale.lerp(mL,.1),gL.set(e[0],e[1],e[2]),d.current.position.lerp(gL,.1))});'
     'return O.jsxDEV("group",{ref:d,children:O.jsxDEV("group",{ref:inner,scale:[4.6,3.9,3.2],position:[0,0,.727]},void 0,!1,void 0,this)},void 0,!1,void 0,this)}'
 )
+
+# --- Dilatasi: hutan diganti model 3D: rusa -> monyet, dinosaurus -> serigala,
+# pohon kerucut/bulat -> palem. Model ber-rig dikloning dengan kerangka sendiri
+# (__arSkClone) & dimuat sekali (cache). Hewan berkeliling pelan sambil
+# memutar animasi larinya.
+DILATASI_HELPERS = (
+    'function __arDilLoad(u){/*ar-dil-helpers*/window.__arDilC=window.__arDilC||{};'
+    'return window.__arDilC[u]||(window.__arDilC[u]=new Promise((res,rej)=>new Q3().load(u,res,void 0,rej)))}'
+    'function __arSkClone(src){const c=src.clone(!0),bones={};c.traverse(o=>{o.isBone&&(bones[o.name]=o)});'
+    'c.traverse(o=>{if(o.isSkinnedMesh){const sk=o.skeleton;o.bind(new sk.constructor(sk.bones.map(b=>bones[b.name]||b),sk.boneInverses),o.bindMatrix)}});return c}'
+    'function __arDilAnimal({position:c,scale:e=1,rotation:t=0,url:u,k:k,R:R0,sp:sp}){'
+    'const g=qe.useRef(null),inner=qe.useRef(null),st=qe.useRef({});'
+    'qe.useEffect(()=>{let dead=!1,inst=null;'
+    '__arDilLoad(u).then(gl=>{if(dead||!inner.current)return;inst=__arSkClone(gl.scene);'
+    'inst.traverse(o=>{if(o.isMesh){o.castShadow=!0;o.frustumCulled=!1}});inner.current.add(inst);'
+    'const clip=gl.animations&&gl.animations[0];if(clip){const mx=new lG(inst),act=mx.clipAction(clip);act.timeScale=.7;act.time=Math.random()*clip.duration;act.play();st.current.mx=mx}})'
+    '.catch(err=>console.warn(u+" gagal dimuat",err));'
+    'return()=>{dead=!0;try{st.current.mx&&st.current.mx.stopAllAction();inst&&inner.current&&inner.current.remove(inst)}catch(err){}}},[]);'
+    'ud((f,dt)=>{const s=st.current;s.mx&&s.mx.update(Math.min(dt||0,.05));if(!g.current)return;'
+    'const th=t+f.clock.getElapsedTime()*sp,x=c[0]+Math.cos(th)*R0*e,z=c[2]+Math.sin(th)*R0*e;'
+    'g.current.position.set(x,A4(x,z),z);g.current.rotation.y=sp>0?-th:Math.PI-th});'
+    'return O.jsxDEV("group",{ref:g,name:"arDeco",position:c,scale:[e,e,e],children:O.jsxDEV("group",{ref:inner,scale:k},void 0,!1,void 0,this)},void 0,!1,void 0,this)}'
+    'function __arDilPalm({position:c,scale:e=1}){'
+    'const g=qe.useRef(null);'
+    'qe.useEffect(()=>{let dead=!1,inst=null;'
+    '__arDilLoad("../rotasi/Palm.glb").then(gl=>{if(dead||!g.current)return;inst=gl.scene.clone(!0);inst.traverse(o=>{o.isMesh&&(o.castShadow=!0)});g.current.add(inst)})'
+    '.catch(err=>console.warn("Palm.glb gagal dimuat",err));'
+    'return()=>{dead=!0;try{inst&&g.current&&g.current.remove(inst)}catch(err){}}},[]);'
+    'const h=Math.abs(Math.sin((c[0]+1)*12.9898+(c[2]+1)*78.233))*1e4%1;'
+    'return O.jsxDEV("group",{ref:g,name:"arDeco",position:c,rotation:[0,h*Math.PI*2,0],scale:2.3*e*(.85+h*.3)},void 0,!1,void 0,this)}'
+)
+DILATASI_FOREST = [
+    # nama komponen, tanda tangan, isi baru
+    ("BX", "function BX({position:c,scale:e=1})",
+     'function BX({position:c,scale:e=1}){/*ar-dil-palm*/return O.jsxDEV(__arDilPalm,{position:c,scale:e},void 0,!1,void 0,this)}'),
+    ("UX", "function UX({position:c,scale:e=1})",
+     'function UX({position:c,scale:e=1}){/*ar-dil-palm*/return O.jsxDEV(__arDilPalm,{position:c,scale:e*1.1},void 0,!1,void 0,this)}'),
+    ("PX", "function PX({position:c,scale:e=1,rotation:t=0})",
+     'function PX({position:c,scale:e=1,rotation:t=0}){/*ar-dil-monkey*/return O.jsxDEV(__arDilAnimal,'
+     '{position:c,scale:e,rotation:t,url:"../rotasi/Monkey.glb",k:1.2,R:1.4,sp:.35},void 0,!1,void 0,this)}'),
+    ("FX", "function FX({position:c,scale:e=1,rotation:t=0})",
+     'function FX({position:c,scale:e=1,rotation:t=0}){/*ar-dil-wolf*/return O.jsxDEV(__arDilAnimal,'
+     '{position:c,scale:e,rotation:t,url:"../rotasi/Wolf.glb",k:1.1,R:2.2,sp:-.3},void 0,!1,void 0,this)}'),
+]
+
+
+DILATASI_DECO_WRAP = [
+    ('O.jsxDEV(OX,{position:[f.x,f.y+f.s*.3,f.z],scale:f.s}',
+     'O.jsxDEV("group",{name:"arDeco",position:[f.x,f.y+f.s*.3,f.z],children:O.jsxDEV(OX,{position:[0,0,0],scale:f.s})}'),
+    ('O.jsxDEV(LX,{position:[f.x,f.y,f.z],scale:f.s}',
+     'O.jsxDEV("group",{name:"arDeco",position:[f.x,f.y,f.z],children:O.jsxDEV(LX,{position:[0,0,0],scale:f.s})}'),
+    ('O.jsxDEV(kX,{position:[f.x,f.y,f.z],scale:1,rotation:f.r}',
+     'O.jsxDEV("group",{name:"arDeco",position:[f.x,f.y,f.z],children:O.jsxDEV(kX,{position:[0,0,0],scale:1,rotation:f.r})}'),
+]
+
+
+def patch_dilatasi_forest() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "dilatasi", "assets", "index-*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        changed = []
+        # fungsi bantu disisipkan / diperbarui tepat sebelum komponen rusa (PX)
+        px = js.find("function PX(")
+        if px < 0:
+            print("[3d]   dilatasi: PERINGATAN komponen hutan tidak ditemukan", file=sys.stderr); continue
+        st = js.find("function __arDilLoad(")
+        if st < 0:
+            js = js[:px] + DILATASI_HELPERS + js[px:]; changed.append("helper")
+        elif js[st:px] != DILATASI_HELPERS:
+            js = js[:st] + DILATASI_HELPERS + js[px:]; changed.append("helper")
+        for name, sig, new in DILATASI_FOREST:
+            a = js.find(sig)
+            b = js.find("function ", a + 20)
+            if a < 0 or b < 0:
+                print(f"[3d]   dilatasi: PERINGATAN {name} tidak ditemukan", file=sys.stderr); continue
+            if js[a:b] != new:
+                js = js[:a] + new + js[b:]; changed.append(name)
+        # semak, kolam & menara pengawas juga dekorasi (arDeco): tidak ikut
+        # menentukan pusat diorama di mode AR, yang jauh disembunyikan
+        for o2, n2 in DILATASI_DECO_WRAP:
+            if o2 in js:
+                js = js.replace(o2, n2); changed.append("dekorasi")
+        # 10 palem (bukan 14 pohon) agar tetap ringan di HP
+        old = "for(let z=0;z<14;z++){const G=N(3);G&&f.push("
+        if old in js:
+            js = js.replace(old, "for(let z=0;z<10;z++){const G=N(3);G&&f.push("); changed.append("jumlah pohon")
+        if changed:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(js)
+            print("[3d]   dilatasi: hutan (monyet, serigala, palem) dipasang: " + ", ".join(changed))
+        else:
+            print("[3d]   dilatasi: hutan (monyet, serigala, palem) sudah terpasang")
 
 
 def patch_dilatasi_elephant() -> None:
@@ -746,6 +857,8 @@ TRANSLASI_PATCHES = [
     ("let m=p[y],g=y%2===0?\"x\":\"z\",v=y%4<2?1:-1,b=0,E=0;g===\"x\"?(b=v*(f+Math.random()*(h-f)),E=(Math.random()-.5)*(h*2)):(E=v*(f+Math.random()*(h-f)),b=(Math.random()-.5)*(h*2));",
      "let m=p[y],_t=y<this.trees.length,_j=_t?y:y-this.trees.length,_nn=_t?this.trees.length:this.ruins.length,_a=_t?Math.PI*(.88+1.24*_j/Math.max(1,_nn-1)):Math.PI*(.12+.76*_j/Math.max(1,_nn-1)),_r=_t?h+.014:f+.016,b=Math.cos(_a)*_r,E=Math.sin(_a)*_r;"),
     ("m.position.set(b,D,E),m.rotation.set(0,Math.random()*Math.PI*2,0)}", "m.position.set(b,D,E),m.rotation.set(0,_a*1.7,0)}"),
+    # Reruntuhan mengikuti tepi persegi papan (di luar kisi, tidak menumpuk di sudut)
+    ("_r=_t?h+.014:f+.016,", "_r=_t?h+.014:(f+.03)/Math.max(Math.abs(Math.cos(_a)),Math.abs(Math.sin(_a))),"),
 ]
 TRANSLASI_GLB_HELPER = (
     'window.__arGlb=window.__arGlb||function(L,url){window.__arGlbC=window.__arGlbC||{};'
@@ -1173,6 +1286,7 @@ def main() -> int:
     patch_rotasi_forest()
     patch_rotasi_cottage()
     patch_rotasi_palm()
+    patch_dilatasi_forest()
     patch_dilatasi_elephant()
     patch_translasi_scene()
     patch_refleksi_wallgate()

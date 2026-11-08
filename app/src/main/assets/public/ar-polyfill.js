@@ -1621,14 +1621,21 @@
   function pinchEnd(ev) { delete arPinch.pts[ev.pointerId]; if (Object.keys(arPinch.pts).length < 2) arPinch.d0 = 0; }
   document.addEventListener('pointerup', pinchEnd, true);
   document.addEventListener('pointercancel', pinchEnd, true);
+  // Dekorasi (name "arDeco": pohon, hewan sekitar) tidak ikut menentukan
+  // pusat & ukuran diorama; yang jauh dari diorama disembunyikan di AR.
+  function decoRoot(o) {
+    for (var i = 0; o && i < 8; i++, o = o.parent) if (o.name === 'arDeco') return o;
+    return null;
+  }
   function measureScene(scene, vp) {
     scene.updateMatrixWorld();
-    var boxes = [], hide = [];
+    var boxes = [], hide = [], decos = [];
     scene.traverse(function(o) {
       if (o.name === 'arGround') hide.push(o);
+      if (o.name === 'arDeco') decos.push(o);
     });
     scene.traverseVisible(function(o) {
-      if (!o.isMesh || !o.geometry || o.name === 'arGround') return;
+      if (!o.isMesh || !o.geometry || o.name === 'arGround' || decoRoot(o)) return;
       var mt = Array.isArray(o.material) ? o.material[0] : o.material;
       if (mt && (mt.visible === false || (mt.transparent && mt.opacity < 0.05))) return;
       var g = o.geometry; if (!g.boundingBox && g.computeBoundingBox) g.computeBoundingBox();
@@ -1673,7 +1680,12 @@
     var mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
     rest.forEach(function(b) { for (var a = 0; a < 3; a++) { mn[a] = Math.min(mn[a], b.mn[a]); mx[a] = Math.max(mx[a], b.mx[a]); } });
     var width = Math.max(1e-4, Math.max(mx[0] - mn[0], mx[2] - mn[2]));
-    return { G: [(mn[0] + mx[0]) / 2, mn[1], (mn[2] + mx[2]) / 2], width: width, hide: hide, n: rest.length };
+    var G = [(mn[0] + mx[0]) / 2, mn[1], (mn[2] + mx[2]) / 2];
+    decos.forEach(function(d) {
+      var e = d.matrixWorld.elements;
+      if (Math.hypot(e[12] - G[0], e[14] - G[2]) > 0.95 * width) hide.push(d);
+    });
+    return { G: G, width: width, hide: hide, n: rest.length };
   }
   function inv4(m) {
     var a = m, o = new Array(16);
