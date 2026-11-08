@@ -1774,7 +1774,10 @@
   // berbeda-beda bentuk/ukurannya dan tidak berulang. Material tanah dikenali
   // dari warnanya per modul; ukuran ubin = 1/8 lebar tanah terkecil.
   var GRASS = { img: null, earth: null, ready: false, Tex: null, n: 0, t: 0, tile: { dilatasi: 3.2 }, flat: null, Plane: null,
-    flatCfg: { dilatasi: { x: 2.5, y: -2.5, r: 17 }, refleksi: { x: 0, y: -0.5, r: 16.5 }, bird: { x: 0, y: 0, r: 17 } },
+    flatCfg: { dilatasi: { x: 2.5, y: -2.5, r: 17 }, refleksi: { x: 0, y: -0.5, r: 16.5 }, bird: { x: 0, y: 0, r: 17 },
+      // Translasi: petak tanah 30/96 = 0,31 > lebar papan; area rata dilebarkan agar segitiga
+      // tanah di sekitar papan tidak ikut miring dan menutupi garis kisi
+      translasi: { x: 0, y: 0, r: 1.1 } },
     ref: null, rootInv: null, rootUp: null, rootScale: 1, ground: {
     bird: [0x8b5a2b], dilatasi: [0x7a5a3a], rotasi: [0x7d5d3d], translasi: [0x8a6240],
     refleksi: [0x6c9a46, 0x7f9a4e, 0x94905a, 0xa7875c]
