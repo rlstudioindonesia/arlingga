@@ -128,6 +128,9 @@ Catatan per modul:
   `tools/rig/bird_rig.py` (kepak sayap), `tools/rig/human_rig.py`
   (supervisor) dan `tools/rig/elephant_rig.py` (gajah: kepala, telinga,
   4 ruas belalai; masukannya Elephant.glb tanpa rig dari riwayat git).
+- Tembok desa Refleksi: segmen ±3,2 saling bertumpuk 13% (`seg/1,6`),
+  diperpanjang 0,3 di tiap ujung agar rapat. Animasi bata: dipasang satu per
+  satu kiri→kanan, baris dari bawah, turun 0,9 dengan pantulan kecil.
 - Aset bersama di `rotasi/`: `Palm.glb` (kelapa, 10 ribu segitiga via
   `tools/mesh-optimizer/palm_lite.py`), `Cottage.glb` (12 ribu), `Bush.glb` (semak, dipakai
   di kelima modul), `Monkey.glb`, `Wolf.glb`, `Cottage.glb`. `bird/Nest.glb`
@@ -136,10 +139,13 @@ Catatan per modul:
   `__arSkClone` (kerangka sendiri).
 - Anggaran kasar per frame di HP:
   - terukur (renderer.info): Koordinat ±165 ribu, Rotasi ±160 ribu,
-    Translasi ±195 ribu, Dilatasi ±210 ribu, Refleksi ±340 ribu (terberat;
-    144 bata = 144 draw call).
-  - Satu model sebaiknya ≤ 10 ribu segitiga. Refleksi: Wall.glb 12 ribu,
-    WallLow.glb 9,5 ribu, Brick.glb 300.
+    Translasi ±195 ribu, Dilatasi ±210 ribu, Refleksi ±430 ribu (terberat;
+    17 segmen tembok desa 16 ribu + 144 bata = 144 draw call).
+  - Satu model sebaiknya ≤ 10 ribu segitiga. Refleksi: WallLow.glb 16 ribu
+    (asli; tembok desa), Wall.glb tidak dirender, Brick.glb 300.
+  - **Jangan** `KEEP_BORDER=0` untuk model tembok/batu: jahitan UV robek dan
+    permukaan jadi pecahan segitiga (pernah terjadi pada WallLow). Selalu
+    periksa hasil penyederhanaan dari dekat, bukan hanya dari jauh.
 
 ## Build rilis (R8)
 
