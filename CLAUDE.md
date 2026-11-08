@@ -227,8 +227,9 @@ unicode-font-resolver v1.0.1.
 
 ## Rumput 3D, tinggi tanah & tulisan (ar-polyfill.js)
 
-- **Rumput 3D** (`arBuildBlades`): rumpun helai (4 segitiga) digabung jadi satu
-  mesh anak `GRASS.ref`, maks. ±9 ribu rumpun. Hanya tumbuh di bagian rumput
+- **Rumput 3D tambahan** (`arBuildBlades`, sedikit saja; rumput utama tetap
+  tekstur lantai): 3 helai tipis melengkung per rumpun (3 segitiga/helai),
+  digabung jadi satu mesh anak `GRASS.ref`, maks. 2.500 rumpun (Refleksi 700). Hanya tumbuh di bagian rumput
   (topeng tanah dihitung di GPU dengan derau yang sama dengan lantai), menjauhi
   garis kisi (pita 0,2 kotak), mengikuti bukit, bergoyang (`uArTime`).
   Konfigurasi per modul di `BLADES.cfg` (jarak kisi, pusat, setengah lebar
@@ -242,3 +243,5 @@ unicode-font-resolver v1.0.1.
   (`createTextSprite`); keduanya dipatch lewat `VIVID_GRIDS`.
 - Gajah asli & bayangan Dilatasi memakai jam animasi yang sama
   (`mixer.setTime(clock.elapsedTime % durasi)`), jadi geraknya serempak.
+- Koordinat: angka sasaran tidak ditulis di panel (siswa memperkirakan dari
+  tanda sarang); hanya "Posisi" yang tampil (CSS di `ar-theme.css`).

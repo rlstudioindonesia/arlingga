@@ -1009,3 +1009,9 @@ html[data-ar-module="refleksi"] .ar-panel [class*="rounded-md"][class*="overflow
 html[data-ar-module="refleksi"] .ar-panel [class*="justify-between"][class*="w-full"][class*="shadow-inner"] > span[class*="text-slate-500"] {
   display: none !important;
 }
+
+/* Koordinat (eksplorasi): angka sasaran tidak ditulis; siswa memperkirakan
+   titik dari tanda sarang di animasi. Posisi burung tetap tampil. */
+html[data-ar-module="bird"] .ar-panel [class*="font-mono"][class*="justify-between"] > div:first-child {
+  display: none !important;
+}
