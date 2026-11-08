@@ -869,3 +869,35 @@ html[data-ar-module="bird"][data-ar-cam="1"] [class*="h-[100dvh]"][class*="bg-gr
 html:not([data-ar-cam="1"]) body { background: linear-gradient(180deg, #4f9bff 0%, #a9d3ff 50%, #e6f1ff 100%) fixed !important; }
 html[data-ar-module="refleksi"]:not([data-ar-cam="1"]) [class*="h-screen"][class*="bg-slate-900"] { background: #a9d3ff !important; }
 html[data-ar-cam="1"] body { background: transparent !important; }
+
+/* Dilatasi: langit cerah yang sama dengan modul lain (bukan latar gelap) */
+html[data-ar-module="dilatasi"]:not([data-ar-cam="1"]) [class*="h-[100dvh]"][class*="bg-[var(--color-bg-dark)]"],
+html[data-ar-module="dilatasi"]:not([data-ar-cam="1"]) .ar-viewport {
+  background: linear-gradient(180deg, #4f9bff 0%, #a9d3ff 55%, #e6f1ff 100%) !important;
+  border-color: transparent !important;
+}
+
+/* ---------------------------------------------------------------
+ * Latar di belakang lapisan 3D = langit (atas) + tanah modul (bawah).
+ * Saat lapisan 3D digeser agar tidak tertutup panel soal, celah yang
+ * terbuka tampak menyatu dengan lingkungan (bukan pita pucat/bingkai).
+ * ------------------------------------------------------------- */
+html[data-ar-module="bird"]      { --ar-soil: #8b5a2b; --ar-horizon: 34%; }
+html[data-ar-module="translasi"] { --ar-soil: #5f4630; --ar-horizon: 8%; }
+html[data-ar-module="dilatasi"]  { --ar-soil: #6e5034; --ar-horizon: 10%; }
+html[data-ar-module="rotasi"]    { --ar-soil: #5d4430; --ar-horizon: 8%; }
+html[data-ar-module="refleksi"]  { --ar-soil: #6fa84a; --ar-horizon: 52%; }
+html[data-ar-module]:not([data-ar-cam="1"]) body,
+html[data-ar-module="translasi"]:not([data-ar-cam="1"]) .bg-jungle,
+html[data-ar-module="bird"]:not([data-ar-cam="1"]) [class*="h-[100dvh]"][class*="bg-gradient-to-b"],
+html[data-ar-module="dilatasi"]:not([data-ar-cam="1"]) [class*="h-[100dvh]"][class*="bg-[var(--color-bg-dark)]"],
+html[data-ar-module="dilatasi"]:not([data-ar-cam="1"]) .ar-viewport,
+html[data-ar-module="refleksi"]:not([data-ar-cam="1"]) [class*="h-screen"][class*="bg-slate-900"] {
+  background: linear-gradient(180deg, #4f9bff 0%, #a9d3ff var(--ar-horizon), var(--ar-soil) var(--ar-horizon), var(--ar-soil) 100%) !important;
+}
+/* Dilatasi: hilangkan bingkai membulat di sekeliling area 3D */
+html[data-ar-module="dilatasi"] .ar-viewport {
+  border: 0 !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+}

@@ -279,6 +279,38 @@ ASSET_POLISH = [
      'hemisphereLight",{intensity:.7,color:"#93c5fd",groundColor:"#0a1f4d"}',
      'hemisphereLight",{intensity:.8,color:"#dbeeff",groundColor:"#8a6240"}'),
 
+
+    # ===== Lingkungan menyatu (papan koordinat + sekeliling) =====
+    # Koordinat: tanah luas berwarna sama di bawah terrain (disembunyikan saat kamera AR)
+    ("bird", "assets/index-*.js",
+     'return y.computeVertexNormals(),y},[r,e,f,h]);return K.jsxDEV("group",{children:[',
+     'return y.computeVertexNormals(),y},[r,e,f,h]);return K.jsxDEV("group",{children:[!(cam||window.__arCameraActive||window.location.search.includes("marker=1"))&&K.jsxDEV("mesh",{rotation:[-Math.PI/2,0,0],position:[0,-.34,0],children:[K.jsxDEV("circleGeometry",{args:[400,48]}),K.jsxDEV("meshStandardMaterial",{color:"#8B5A2B",roughness:.9})]},"arGround"),'),
+    # Dilatasi: tanah dasar diperluas hingga cakrawala & warna kuadran dilembutkan
+    ("dilatasi", "assets/index-*.js", 'planeGeometry",{args:[30,30]}', 'planeGeometry",{args:[800,800]}'),
+    ("dilatasi", "assets/index-*.js",
+     'meshBasicMaterial",{color:"#4fb3ff",transparent:!0,opacity:.12',
+     'meshBasicMaterial",{color:"#4fb3ff",transparent:!0,opacity:.04'),
+    # Translasi: tanah luas di sekitar papan (disembunyikan saat AR)
+    ("translasi", "main-*.js",
+     "s.rotation.x=-Math.PI/2,this.gameBoard.add(s);",
+     "s.rotation.x=-Math.PI/2,this.gameBoard.add(s);{let _gd=new re(new zs(30,30),new Ke({color:9068864,roughness:.95}));_gd.rotation.x=-Math.PI/2,_gd.position.y=-.004,this.__arGd=_gd,this.gameBoard.add(_gd)}"),
+    ("translasi", "main-*.js",
+     "ngZone.runOutsideAngular(()=>{if(this.controls.update(),",
+     "ngZone.runOutsideAngular(()=>{if(this.__arGd&&(this.__arGd.visible=!this.isAR&&!window.__arCameraActive),this.controls.update(),"),
+
+
+    # Translasi: papan koordinat menyatu dengan tanah (tanpa bingkai biru tegas)
+    ("translasi", "main-*.js", "new Ke({color:1007541,roughness:.6})", "new Ke({color:9068864,roughness:.95})"),
+    ("translasi", "main-*.js",
+     "new Ke({color:16447213,emissive:16447213,emissiveIntensity:.28,roughness:.85})",
+     "new Ke({color:12886650,emissive:12886650,emissiveIntensity:.12,roughness:.95})"),
+    ("translasi", "main-*.js", "new wu(o,10,1400790,10073562)", "new wu(o,10,7032627,7032627)"),
+    # Dilatasi: tanah lebih cerah (sama nuansa dengan modul lain), grid lembut
+    ("dilatasi", "assets/index-*.js", 'color:"#4b3621",roughness:.9', 'color:"#7a5a3a",roughness:.95'),
+    ("dilatasi", "assets/index-*.js", 'color:"#4d331e",roughness:.95', 'color:"#7a5a3a",roughness:.97'),
+    ("dilatasi", "assets/index-*.js", 'cellColor:"#333333"', 'cellColor:"#5e4329"'),
+    ("dilatasi", "assets/index-*.js", 'sectionColor:"#555555"', 'sectionColor:"#5e4329"'),
+
     # ===== Translasi =====
     # Langit gradasi biru Transformath
     ("translasi", "main-*.js", "this.scene.background=new He(8900331)", "this.scene.background=" + SKY_TEX),
@@ -414,19 +446,11 @@ REFLEKSI_VILLAGE_FN = (
     'kids.push(M("coneGeometry",[1.45,1.2,4],[x,4.48,0],{color:"#a5452f",roughness:.7},{rotation:[0,Math.PI/4,0]}))};'
     'tower(-5);tower(5);'
     # dua rumah desa simetris di balik tembok
-    'const house=(x,z)=>{kids.push(J("group",{position:[x,0,z],children:['
-    'M("boxGeometry",[3,2,2.6],[0,1,0],{color:"#f1e3c6",roughness:.9}),'
-    'M("coneGeometry",[2.45,1.5,4],[0,2.75,0],{color:"#a5452f",roughness:.7},{rotation:[0,Math.PI/4,0]}),'
-    'M("boxGeometry",[.6,1.15,.06],[0,.58,1.31],{color:"#6b4226",roughness:.8}),'
-    'M("boxGeometry",[.55,.5,.06],[-.95,1.2,1.31],{color:"#9ed0ff",roughness:.3}),'
-    'M("boxGeometry",[.55,.5,.06],[.95,1.2,1.31],{color:"#9ed0ff",roughness:.3})]}))};'
-    'house(-7.6,-6.5);house(7.6,-6.5);'
+    'const house=(x,z,r)=>{kids.push(J(__ArGlbR,{url:"../rotasi/Cottage.glb",position:[x,0,z],scale:1.9,rot:r},"h"+x))};'
+    'house(-6.6,-5.4,.25);house(6.6,-5.4,-.25);house(0,-8.6,0);'
     # pepohonan simetris di luar tembok + sepasang semak di samping gerbang
-    'const tree=(x,z,s)=>{kids.push(J("group",{position:[x,0,z],scale:s,children:['
-    'M("cylinderGeometry",[.16,.24,1.3,8],[0,.65,0],{color:"#7a5230",roughness:.9}),'
-    'M("coneGeometry",[1.05,1.7,9],[0,1.9,0],{color:"#3f8f3a",roughness:.8}),'
-    'M("coneGeometry",[.78,1.35,9],[0,2.65,0],{color:"#4fa344",roughness:.8})]}))};'
-    '[[8.6,3.2,1.05],[13.2,1.6,1.2],[12.6,8.4,1.25]].forEach(t=>{tree(t[0],t[1],t[2]);tree(-t[0],t[1],t[2])});'
+    'const tree=(x,z,s)=>{kids.push(J(__ArGlbR,{url:"../rotasi/Palm.glb",position:[x,0,z],scale:2.1*s,rot:x*.7+z},"t"+x+"_"+z))};'
+    '[[7.0,2.4,1],[9.2,-2.6,1.1],[3.0,-8.4,1.05]].forEach(t=>{tree(t[0],t[1],t[2]);tree(-t[0],t[1],t[2])});'
     '[[6.4,.95]].forEach(b=>{kids.push(M("sphereGeometry",[.55,10,8],[b[0],.35,b[1]],{color:"#4f9a3e",roughness:.85}));kids.push(M("sphereGeometry",[.55,10,8],[-b[0],.35,b[1]],{color:"#4f9a3e",roughness:.85}))});'
     'return J("group",{children:kids})}'
 )
@@ -444,6 +468,9 @@ def patch_refleksi_village() -> None:
         if js[start:end] == REFLEKSI_VILLAGE_FN:
             print("[3d]   refleksi: suasana desa sudah terpasang")
             continue
+        if "function __ArGlbR(" not in js:
+            js = js[:start] + REFLEKSI_GLB_COMP + js[start:]
+            start = js.find("function OJ({isARActive:u}={})"); end = js.find("function ", start + 20)
         js = js[:start] + REFLEKSI_VILLAGE_FN + js[end:]
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(js)
@@ -664,7 +691,7 @@ DILATASI_ELEPHANT_FN = (
     'mats.current=ms;inner.current.add(inst);apply()}).catch(err=>console.warn("Elephant.glb gagal dimuat",err));'
     'return()=>{dead=!0;try{inst&&inner.current&&inner.current.remove(inst)}catch(err){}}},[]);'
     'const apply=()=>{const hi=a!=="#7A8B99";mats.current.forEach(m=>{m.transparent=r<1;m.opacity=r;m.depthWrite=r>=1;'
-    'm.color&&m.color.set(hi?a:"#ffffff");m.needsUpdate=!0})};'
+    'if(m.color){m.color.set("#ffffff");if(hi){const t=m.color.clone().set(a);m.color.lerp(t,.38)}}m.needsUpdate=!0})};'
     'qe.useEffect(apply,[r,a]);'
     'ud(()=>{d.current&&(mL.set(c,c,c),d.current.scale.lerp(mL,.1),gL.set(e[0],e[1],e[2]),d.current.position.lerp(gL,.1))});'
     'return O.jsxDEV("group",{ref:d,children:O.jsxDEV("group",{ref:inner,scale:[4.6,3.9,3.2],position:[0,0,.727]},void 0,!1,void 0,this)},void 0,!1,void 0,this)}'
@@ -685,6 +712,80 @@ def patch_dilatasi_elephant() -> None:
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(js)
         print("[3d]   dilatasi: model gajah GLB dipasang")
+
+# --- Translasi: guncangan lembut, rumah cottage, pohon palem tertata ---
+TRANSLASI_PATCHES = [
+    # Papan TIDAK bergetar (titik koordinat mudah dibaca); hanya goyangan lembut sekitar
+    ("this.shakeTime+=.05;let i=.005;this.gameBoard.position.set(this.arPlacedPosition.x+(Math.random()-.5)*i,this.arPlacedPosition.y,this.arPlacedPosition.z+(Math.random()-.5)*i),",
+     "this.shakeTime+=.02;this.gameBoard.position.copy(this.arPlacedPosition),"),
+    ("r.rotation.z=Math.sin(this.shakeTime+s)*.03,r.rotation.x=Math.cos(this.shakeTime+s)*.03",
+     "r.rotation.z=Math.sin(this.shakeTime+s)*.012,r.rotation.x=Math.cos(this.shakeTime+s)*.012"),
+    ("r.rotation.z=Math.sin(this.shakeTime+s*2)*.03,r.rotation.x=Math.cos(this.shakeTime+s*2)*.03",
+     "r.rotation.z=Math.sin(this.shakeTime+s*2)*.012,r.rotation.x=Math.cos(this.shakeTime+s*2)*.012"),
+    ("Math.sin(this.shakeTime*1.5)*.02,", "Math.sin(this.shakeTime*1.5)*.006,"),
+    ("Math.cos(this.shakeTime*1.2)*.02)", "Math.cos(this.shakeTime*1.2)*.006)"),
+    # 12 pohon palem (bukan 24 pohon acak) -> rapi & ringan
+    ("for(let h=0;h<24;h++){let p=this.createTree(h%3)", "for(let h=0;h<12;h++){let p=this.createTree(h%3)"),
+    # Penataan melingkar yang teratur (pohon & reruntuhan berselang-seling)
+    ("let m=p[y],g=y%2===0?\"x\":\"z\",v=y%4<2?1:-1,b=0,E=0;g===\"x\"?(b=v*(f+Math.random()*(h-f)),E=(Math.random()-.5)*(h*2)):(E=v*(f+Math.random()*(h-f)),b=(Math.random()-.5)*(h*2));",
+     "let m=p[y],_t=y<this.trees.length,_j=_t?y:y-this.trees.length,_nn=_t?this.trees.length:this.ruins.length,_a=_t?Math.PI*(.88+1.24*_j/Math.max(1,_nn-1)):Math.PI*(.12+.76*_j/Math.max(1,_nn-1)),_r=_t?h+.014:f+.016,b=Math.cos(_a)*_r,E=Math.sin(_a)*_r;"),
+    ("m.position.set(b,D,E),m.rotation.set(0,Math.random()*Math.PI*2,0)}", "m.position.set(b,D,E),m.rotation.set(0,_a*1.7,0)}"),
+]
+TRANSLASI_GLB_HELPER = (
+    'window.__arGlb=window.__arGlb||function(L,url){window.__arGlbC=window.__arGlbC||{};'
+    'return window.__arGlbC[url]||(window.__arGlbC[url]=new Promise((res,rej)=>new L().load(url,g=>res(g.scene),void 0,rej)))};'
+)
+TRANSLASI_TREE = ('createTree(e=0){/*ar-palm*/let t=new Yt;' + TRANSLASI_GLB_HELPER +
+    'window.__arGlb(dm,"../rotasi/Palm.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.38);t.add(c)}).catch(()=>{});return t}')
+TRANSLASI_HOUSE = ('createHouse(){/*ar-cottage*/let e=new Yt;' + TRANSLASI_GLB_HELPER +
+    'window.__arGlb(dm,"../rotasi/Cottage.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.3);e.add(c)}).catch(()=>{});return e}')
+
+
+def _replace_method(js, sig, new):
+    st = js.find(sig)
+    if st < 0:
+        return js, False
+    # akhir method: cari "}" penutup dengan menghitung kurung kurawal
+    i = js.find("{", st); depth = 0
+    while True:
+        ch = js[i]
+        if ch == "{": depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0: break
+        i += 1
+    if js[st:i + 1] == new:
+        return js, False
+    return js[:st] + new + js[i + 1:], True
+
+
+def patch_translasi_scene() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "translasi", "main-*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        changed = False
+        for old, new in TRANSLASI_PATCHES:
+            if old in js:
+                js = js.replace(old, new); changed = True
+        for sig, new in (("createTree(e=0){", TRANSLASI_TREE), ("createHouse(){", TRANSLASI_HOUSE)):
+            js, ch = _replace_method(js, sig, new); changed |= ch
+        if changed:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(js)
+            print("[3d]   translasi: guncangan lembut, rumah & palem dipasang")
+        else:
+            print("[3d]   translasi: adegan sudah diperbarui")
+
+
+# --- Refleksi: rumah desa = cottage, pohon = palem ---
+REFLEKSI_GLB_COMP = (
+    'function __ArGlbR({url:u,position:p,scale:s,rot:r}){/*ar-glb-r*/const g=ue.useRef(null);'
+    'ue.useEffect(()=>{let dead=!1,inst=null;window.__arGlbC=window.__arGlbC||{};'
+    'const P=window.__arGlbC[u]||(window.__arGlbC[u]=new Promise((res,rej)=>new FF().load(u,x=>res(x.scene),void 0,rej)));'
+    'P.then(sc=>{if(dead||!g.current)return;inst=sc.clone(!0);g.current.add(inst)}).catch(()=>{});'
+    'return()=>{dead=!0;try{inst&&g.current&&g.current.remove(inst)}catch(e){}}},[u]);'
+    'return q.jsxDEV("group",{ref:g,position:p,scale:s,rotation:[0,r||0,0]},void 0,!1,void 0,this)}'
+)
 
 MODULES = ["bird", "refleksi", "translasi", "rotasi", "dilatasi"]
 
@@ -843,6 +944,7 @@ def main() -> int:
     patch_rotasi_cottage()
     patch_rotasi_palm()
     patch_dilatasi_elephant()
+    patch_translasi_scene()
     return 0
 
 

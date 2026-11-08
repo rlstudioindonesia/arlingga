@@ -1126,8 +1126,145 @@
     return best;
   }
   var markerState = { mode: null, centered: false, last: null };
+
+  // --- 9b. Stabilisasi giroskop (3DoF, seperti rotasi kepala di Oculus) ---
+  // Saat kamera AR aktif, rotasi HP dibaca dari sensor (deviceorientation) dan
+  // lapisan 3D dikoreksi dengan homografi rotasi kamera H = B·Rrelᵀ·A, sehingga
+  // objek tetap "menempel" pada titik lantai yang sama walau HP diputar,
+  // dimiringkan, atau digeser arah pandangnya. (Perpindahan posisi HP/6DoF
+  // memerlukan ARCore dan tidak dapat diukur dari giroskop saja.)
+  var GY = { on: false, q: null, ref: null, sm: null, raf: 0, last: 0 };
+  function eulerToMat(a, b, g) {
+    var d = Math.PI / 180; a *= d; b *= d; g *= d;
+    var ca = Math.cos(a), sa = Math.sin(a), cb = Math.cos(b), sb = Math.sin(b), cg = Math.cos(g), sg = Math.sin(g);
+    // R = Rz(alpha)·Rx(beta)·Ry(gamma)  (perangkat -> bumi, spesifikasi W3C)
+    return [
+      ca * cg - sa * sb * sg, -sa * cb, ca * sg + sa * sb * cg,
+      sa * cg + ca * sb * sg,  ca * cb, sa * sg - ca * sb * cg,
+      -cb * sg,                sb,      cb * cg
+    ];
+  }
+  function mmul(A, B) {
+    var C = new Array(9);
+    for (var i = 0; i < 3; i++) for (var j = 0; j < 3; j++)
+      C[i * 3 + j] = A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j];
+    return C;
+  }
+  function mT(A) { return [A[0], A[3], A[6], A[1], A[4], A[7], A[2], A[5], A[8]]; }
+  function rotZ(t) { var c = Math.cos(t), s = Math.sin(t); return [c, -s, 0, s, c, 0, 0, 0, 1]; }
+  function screenAngle() {
+    try { if (screen.orientation && typeof screen.orientation.angle === 'number') return screen.orientation.angle; } catch (e) {}
+    return typeof window.orientation === 'number' ? window.orientation : 0;
+  }
+  function matToQuat(m) {
+    var t = m[0] + m[4] + m[8], x, y, z, w, s;
+    if (t > 0) { s = Math.sqrt(t + 1) * 2; w = s / 4; x = (m[7] - m[5]) / s; y = (m[2] - m[6]) / s; z = (m[3] - m[1]) / s; }
+    else if (m[0] > m[4] && m[0] > m[8]) { s = Math.sqrt(1 + m[0] - m[4] - m[8]) * 2; w = (m[7] - m[5]) / s; x = s / 4; y = (m[1] + m[3]) / s; z = (m[2] + m[6]) / s; }
+    else if (m[4] > m[8]) { s = Math.sqrt(1 + m[4] - m[0] - m[8]) * 2; w = (m[2] - m[6]) / s; x = (m[1] + m[3]) / s; y = s / 4; z = (m[5] + m[7]) / s; }
+    else { s = Math.sqrt(1 + m[8] - m[0] - m[4]) * 2; w = (m[3] - m[1]) / s; x = (m[2] + m[6]) / s; y = (m[5] + m[7]) / s; z = s / 4; }
+    return [x, y, z, w];
+  }
+  function quatToMat(q) {
+    var x = q[0], y = q[1], z = q[2], w = q[3];
+    return [1 - 2 * (y * y + z * z), 2 * (x * y - z * w), 2 * (x * z + y * w),
+            2 * (x * y + z * w), 1 - 2 * (x * x + z * z), 2 * (y * z - x * w),
+            2 * (x * z - y * w), 2 * (y * z + x * w), 1 - 2 * (x * x + y * y)];
+  }
+  function slerp(a, b, t) {
+    var d = a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3];
+    if (d < 0) { b = [-b[0], -b[1], -b[2], -b[3]]; d = -d; }
+    if (d > 0.9995) {
+      var r = [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t, a[3] + (b[3] - a[3]) * t];
+      var n = Math.hypot(r[0], r[1], r[2], r[3]); return [r[0] / n, r[1] / n, r[2] / n, r[3] / n];
+    }
+    var th = Math.acos(d), sn = Math.sin(th), wa = Math.sin((1 - t) * th) / sn, wb = Math.sin(t * th) / sn;
+    return [a[0] * wa + b[0] * wb, a[1] * wa + b[1] * wb, a[2] * wa + b[2] * wb, a[3] * wa + b[3] * wb];
+  }
+  window.addEventListener('deviceorientation', function(e) {
+    if (e.alpha === null || e.beta === null || e.gamma === null) return;
+    // Kerangka layar (memperhitungkan HP vertikal / horizontal)
+    var R = mmul(eulerToMat(e.alpha, e.beta, e.gamma), rotZ(-screenAngle() * Math.PI / 180));
+    GY.q = matToQuat(R);
+    GY.last = Date.now();
+    if (!GY.ref) GY.ref = GY.q.slice();
+    if (!GY.sm) GY.sm = GY.q.slice();
+  }, true);
+  function gyroWanted() {
+    return !!window.__arCameraActive && !(markerState.last && markerState.last.mode === 'qr') && GY.q && (Date.now() - GY.last < 5000);
+  }
+  window.__arRecenter = function() { if (GY.q) { GY.ref = GY.q.slice(); GY.sm = GY.q.slice(); } commitAll(); };
+  // Homografi rotasi kamera (piksel layar -> piksel layar), kolom-mayor untuk CSS matrix3d
+  function gyroHomography() {
+    if (!GY.ref || !GY.sm) return null;
+    var W = window.innerWidth, H = window.innerHeight;
+    // fokus kamera belakang HP: ~68° pada sisi panjang layar
+    var f = (Math.max(W, H) / 2) / Math.tan(34 * Math.PI / 180);
+    var cx = W / 2, cy = H / 2;
+    var M = mmul(mT(quatToMat(GY.sm)), quatToMat(GY.ref));   // arah lama (perangkat) -> arah sekarang (perangkat)
+    var A = [1 / f, 0, -cx / f, 0, -1 / f, cy / f, 0, 0, -1];
+    var B = [f, 0, -cx, 0, -f, -cy, 0, 0, -1];
+    var Hm = mmul(B, mmul(M, A));
+    if (Math.abs(Hm[8]) < 1e-9) return null;
+    for (var i = 0; i < 9; i++) Hm[i] /= Hm[8];
+    // Objek berada di belakang kamera (HP diputar > 90°): sembunyikan
+    var dz = M[6] * 0 + M[7] * 0 + M[8] * -1;
+    return { h: Hm, behind: dz > -0.05 };
+  }
+  // --- Pipa transformasi lapisan 3D: penempatan dasar + koreksi giroskop ---
+  function setBase(c, ox, oy, tx, ty, s, useGyro) {
+    if (!c) return;
+    c.__arBase = { ox: ox, oy: oy, tx: tx, ty: ty, s: s, g: !!useGyro };
+    commit(c);
+  }
+  function clearBase(c) { if (c) { c.__arBase = null; commit(c); } }
+  function commit(c) {
+    var b = c.__arBase;
+    var parts = '';
+    var gy = gyroWanted() ? gyroHomography() : null;
+    if (gy && (!b || b.g)) {
+      var h = gy.h;
+      parts += 'matrix3d(' + [h[0], h[3], 0, h[6], h[1], h[4], 0, h[7], 0, 0, 1, 0, h[2], h[5], 0, h[8]].map(function(v) { return +v.toFixed(6); }).join(',') + ') ';
+      c.style.visibility = gy.behind ? 'hidden' : '';
+    } else {
+      c.style.visibility = '';
+    }
+    if (b) {
+      parts += 'translate(' + (b.tx + b.ox).toFixed(1) + 'px,' + (b.ty + b.oy).toFixed(1) + 'px) scale(' + b.s.toFixed(4) + ') translate(' + (-b.ox).toFixed(1) + 'px,' + (-b.oy).toFixed(1) + 'px)';
+    }
+    c.style.transformOrigin = '0px 0px';
+    c.style.transform = parts.trim();
+  }
+  function commitAll() { var c = findMainCanvas(); if (c) commit(c); }
+  // Penghalusan berbasis waktu (konstanta ~40 ms) agar hasilnya sama di HP cepat
+  // maupun lambat; diperbarui tiap frame DAN tiap data sensor masuk.
+  function gyroStep() {
+    try {
+      var want = gyroWanted();
+      var c = findMainCanvas();
+      var now = performance.now();
+      var dt = Math.min(0.25, Math.max(0, (now - (GY.t || now)) / 1000)); GY.t = now;
+      if (want && c) {
+        if (!GY.on) { GY.on = true; GY.ref = GY.q.slice(); GY.sm = GY.q.slice(); }
+        GY.sm = slerp(GY.sm, GY.q, 1 - Math.exp(-dt / 0.04));
+        c.style.transition = 'none';
+        commit(c);
+      } else if (GY.on) {
+        GY.on = false;
+        if (c) { c.style.transition = 'transform 0.25s ease-out'; commit(c); }
+      }
+    } catch (e) {}
+  }
+  (function gyroLoop() { gyroStep(); requestAnimationFrame(gyroLoop); })();
+  window.addEventListener('deviceorientation', function() { if (GY.on) gyroStep(); }, true);
+  window.addEventListener('ar-camera-state', function(ev) {
+    // Kamera baru dinyalakan: titik acuan = arah HP saat ini
+    if (ev && ev.detail && ev.detail.active && GY.q) { GY.ref = GY.q.slice(); GY.sm = GY.q.slice(); }
+    gyroStep();   // kamera dimatikan: koreksi langsung dilepas
+  });
+
   function clearCanvasTransform(c) {
     if (!c) return;
+    c.__arBase = null;
     c.style.transform = '';
     c.style.transformOrigin = '';
     c.style.webkitMaskImage = '';
@@ -1154,9 +1291,7 @@
       var fcx = fw / 2, fcy = fh * cal.cy;
       c.style.webkitMaskImage = '';
       c.style.maskImage = '';
-      c.style.transformOrigin = fcx.toFixed(1) + 'px ' + fcy.toFixed(1) + 'px';
-      c.style.transform = 'translate(' + (fl.x * window.innerWidth - fcx).toFixed(1) + 'px,' +
-        (fl.y * window.innerHeight - fcy).toFixed(1) + 'px) scale(' + fs.toFixed(4) + ')';
+      setBase(c, fcx, fcy, fl.x * window.innerWidth - fcx, fl.y * window.innerHeight - fcy, fs, true);
       c.setAttribute('data-ar-marker', 'full');
       return;
     }
@@ -1168,8 +1303,7 @@
     var cy = H * cal.cy;
     var tx = st.nx * window.innerWidth - cx;
     var ty = st.ny * window.innerHeight - cy;
-    c.style.transformOrigin = cx.toFixed(1) + 'px ' + cy.toFixed(1) + 'px';
-    c.style.transform = 'translate(' + tx.toFixed(1) + 'px,' + ty.toFixed(1) + 'px) scale(' + scale.toFixed(4) + ')';
+    setBase(c, cx, cy, tx, ty, scale, false);
     // Batasi area tampil menjadi "pijakan" bulat seukuran QR (tepi lembut),
     // sehingga lantai/grid tak terbatas tidak membentuk kotak tajam.
     var r0 = (W * 0.46).toFixed(1), r1 = (W * 0.56).toFixed(1);
@@ -1208,7 +1342,8 @@
   var lastTap = null;
   document.addEventListener('pointerup', function(ev) {
     try {
-      if (!markerState.last || markerState.last.mode !== 'full') return;
+      var camFree = !markerState.last && !!window.__arCameraActive;
+      if (!camFree && (!markerState.last || markerState.last.mode !== 'full')) return;
       if (!ev.target || ev.target.tagName !== 'CANVAS') return;
       var now = Date.now();
       if (lastTap && now - lastTap.t < 350 && Math.abs(ev.clientX - lastTap.x) < 40 && Math.abs(ev.clientY - lastTap.y) < 40) {
@@ -1217,7 +1352,9 @@
           y: Math.max(0.3, Math.min(0.85, ev.clientY / window.innerHeight))
         };
         lastTap = null;
-        applyMarker();
+        // Titik lantai baru = acuan giroskop baru (objek ditancapkan di sini)
+        if (GY.q) { GY.ref = GY.q.slice(); GY.sm = GY.q.slice(); }
+        if (markerState.last) applyMarker(); else fitCanvasToFreeArea(true);
         return;
       }
       lastTap = { t: now, x: ev.clientX, y: ev.clientY };
@@ -1258,7 +1395,7 @@
     var r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0;
   }
-  function fitCanvasToFreeArea() {
+  function fitCanvasToFreeArea(force) {
     if (markerState.last) return;
     var c = findMainCanvas();
     if (!c) return;
@@ -1291,14 +1428,18 @@
     var freeCenter = top + 8 + freeH / 2;
     var need = cal.h * H * 1.25;
     var scale = Math.max(0.55, Math.min(1, freeH / need));
-    var cy = cal.cy * (c.offsetHeight || H);
-    var ty = freeCenter - cal.cy * H;
-    var t = 'translate(0px,' + ty.toFixed(1) + 'px) scale(' + scale.toFixed(3) + ')';
-    if (c.__arFitT !== t) {
-      c.__arFitT = t;
-      c.style.transition = 'transform 0.35s ease-out';
-      c.style.transformOrigin = ((c.offsetWidth || W) / 2).toFixed(1) + 'px ' + cy.toFixed(1) + 'px';
-      c.style.transform = t;
+    var ox = (c.offsetWidth || W) / 2, oy = cal.cy * (c.offsetHeight || H);
+    var tx = 0, ty = freeCenter - cal.cy * H;
+    // Mode kamera: titik lantai pilihan siswa (ketuk 2x) menjadi pusat objek
+    if (window.__arCameraActive && markerState.floor) {
+      tx = markerState.floor.x * W - ox;
+      ty = markerState.floor.y * H - oy;
+    }
+    var key = [ox, oy, tx, ty, scale].map(function(v) { return v.toFixed(1); }).join(',');
+    if (force || c.__arFitKey !== key || !c.__arBase) {
+      c.__arFitKey = key;
+      if (!GY.on) c.style.transition = 'transform 0.35s ease-out';
+      setBase(c, ox, oy, tx, ty, scale, true);
     }
   }
   setInterval(function() { try { fitCanvasToFreeArea(); } catch (e) {} }, 400);
