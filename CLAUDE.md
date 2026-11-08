@@ -1,0 +1,140 @@
+# Transformath — catatan kerja untuk Claude
+
+Aplikasi Android (Jetpack Compose) untuk siswa SMP 13+ yang belajar transformasi
+geometri lewat AR. **Sepenuhnya offline** (tanpa database online). Riwayat
+pengerjaan disimpan di perangkat. Pengguna berbahasa Indonesia, jadi balas dan
+tulis teks UI dalam Bahasa Indonesia.
+
+## Arsitektur singkat
+
+- **Native** (`app/src/main/java/com/example/`)
+  - `ui/screens/ARScreen.kt`: layar utama. Berisi WebView persisten
+    (WebViewAssetLoader, `https://appassets.androidplatform.net/assets/`) dan
+    `AndroidARBridge` (JS → Kotlin): `chooseARMode`, `toggleCamera`,
+    `navigateHome`, `openHelp`, `recordProgress`, `hasAppControls`, dan
+    `arcore*`. Kamera berada di belakang WebView transparan.
+  - `ar/ArCoreCameraView.kt` dan `ar/ArCoreState.kt`: sesi ARCore (6DoF).
+    Gambar kamera digambar dengan EGL ke **TextureView**. Jangan pakai
+    SurfaceView, karena Column induk punya background opak. Tiap frame menulis
+    JSON `{"tr","v","p","a","aid"}`:
+    - `v`: pose kamera, column-major;
+    - `p`: proyeksi (near .05, far 50);
+    - `a`: posisi jangkar lantai.
+    Bila ARCore tidak tersedia atau gagal, `NativeARCameraPreview` (Camera2)
+    dipakai bersama mode giroskop.
+  - `ui/screens/ARBarcodeScannerScreen.kt`: mode "Pindai QR di Buku"
+    (ZXing, setengah resolusi, QR horizontal/vertikal). Memanggil
+    `__arSetMarker`.
+  - `ui/components/ArModeChooserDialog.kt`: tombol Mode AR menawarkan dua
+    pilihan, "AR Kamera" atau "Pindai QR". Aplikasi tidak memindai QR saat
+    dibuka.
+  - `data/ProgressRepository.kt` dan `ui/components/HistoryScreen.kt`:
+    riwayat offline.
+  - `util/OfflineFontResolver.kt`: font troika dilayani dari aset; semua
+    request eksternal diblokir.
+- **Modul AR web** (`app/src/main/assets/public/<modul>`): bundle *prebuilt*
+  (tanpa source).
+
+  | Folder | Nama di UI | Teknologi |
+  |---|---|---|
+  | `bird` | Koordinat | React + r3f |
+  | `refleksi` | Refleksi | React + r3f |
+  | `rotasi` | Rotasi | React + r3f |
+  | `dilatasi` | Dilatasi | React + r3f |
+  | `translasi` | Translasi | Angular + three |
+
+  Aset GLB tiap modul ada di folder modulnya.
+- **File bersama** (di `public/`, disisipkan ke setiap `index.html`):
+  - `ar-polyfill.js`: transparansi kamera dan mode marker (QR / AR Besar).
+    Juga berisi:
+    - fit objek ke area bebas: `FIT_CAL`, `MARKER_CAL`;
+    - giroskop 3DoF (bagian 9b);
+    - riwayat `__arRecord`;
+    - **ARCore** (bagian 12, `ARC` dan `window.__arRenderHook`).
+  - `ar-ui.js`: header seragam `#ar-head`, pop-up `.ar-pop`, panel
+    `.ar-panel`, dan penyembunyian tombol duplikat (`data-ar-hide`).
+  - `ar-theme.css`: satu tema warna untuk semua modul.
+
+## Aturan penting: bundle dipatch lewat skrip
+
+Semua perubahan pada bundle JS/CSS/HTML modul dilakukan lewat
+**`tools/ar-theme/apply_ar_theme.py`**, yang mengganti string secara
+idempoten. Langkahnya:
+
+1. Tambahkan patch (pasangan `old → new`, atau `_replace_method` untuk method
+   Angular) di skrip, lalu daftarkan di `main()`.
+2. Jalankan `python3 tools/ar-theme/apply_ar_theme.py` **dua kali**. Run kedua
+   harus melaporkan "sudah …" atau 0 perubahan (idempoten).
+3. Jalankan `node --check` pada bundle yang berubah.
+
+Jangan mengedit bundle langsung tanpa memasukkannya ke skrip, karena perubahan
+bisa hilang. Hindari patch yang `new`-nya mengandung `old` (akan dobel saat
+dijalankan ulang).
+
+### Nama hasil minify (untuk menulis patch)
+
+| Modul | Nama |
+|---|---|
+| refleksi | GLTFLoader `FF`, React `ue`, JSX `q.jsxDEV`, useFrame `Gi` |
+| rotasi | GLTFLoader `W7`, React `ke`, JSX `te.jsxDEV`, useFrame `Xh`; pohon `qj`, papan `Jj`, monyet `Yj`, predator `Zj` |
+| dilatasi | GLTFLoader `Q3`, React `qe`, JSX `O.jsxDEV`, useFrame `ud`; gajah `vL` |
+| translasi | GLTFLoader `dm`, Group `Yt`, Mesh `re`, MeshStandardMaterial `Ke`, MeshBasicMaterial `En` |
+| bird | React `He`, useFrame `MA`, JSX `K.jsxDEV`; burung `pj`; sumbu `fj` |
+
+Catatan per modul:
+- **translasi**: helper GLB yang dipakai bersama adalah `window.__arGlb(dm, url)`.
+- **bird**: tidak punya GLTFLoader, jadi parser GLB dibuat sendiri
+  (`__arParseGLB`).
+
+## Model 3D
+
+- Unggahan pengguna (Meshy, dll.) selalu **dikompres**:
+  - `tools/mesh-optimizer/decimate_tex.py SRC OUT TARGET_TRIS` memakai
+    pymeshlab (quadric dengan tekstur) dan JPEG 1024. Pasangannya
+    `glb_load.py`. Dependensi: `pip install pymeshlab` dan apt
+    `libopengl0 libglu1-mesa`.
+  - Untuk palem: `palm_split.py`.
+- Rig dan animasi buatan sendiri ada di `tools/wolf-rig` (serigala berlari),
+  `tools/rig/bird_rig.py` (kepak sayap) dan `tools/rig/human_rig.py`
+  (supervisor).
+- Anggaran kasar per frame di HP:
+  - Koordinat sekitar 30 ribu segitiga;
+  - Refleksi, modul terberat, sekitar 670 ribu.
+  - Satu model sebaiknya ≤ 10 ribu segitiga, kecuali palem (sekitar 25 ribu).
+
+## Pengujian (tanpa Android SDK di sandbox)
+
+Kotlin **tidak bisa dikompilasi** di sandbox (tidak ada Android SDK). Bagian
+web diuji dengan Playwright (Chromium swiftshader). Sajikan aset dulu:
+
+```bash
+cd app/src/main/assets && python3 -m http.server 8765
+```
+
+Lalu jalankan:
+- `node tools/testing/ar_modes_test.js translasi bird`: kamera dan giroskop,
+  ketuk-2x titik lantai, mode QR, AR Besar, kamera mati.
+- `OUT=/tmp/ar-shots node tools/testing/arcore_test.js translasi`: jembatan
+  ARCore palsu dengan kamera mengorbit. Objek harus tetap di tempat dan
+  sisinya terlihat. Tangkapan layar disimpan di `$OUT`.
+
+Font troika harus di-*route* ke `public/fonts/unicode-font-resolver`. Kalau
+tidak, adegan gagal render. Skrip uji sudah melakukannya.
+
+## Logika soal (sudah dicek benar)
+
+- **Translasi**: a = x′ − x, b = y′ − y.
+- **Refleksi**: lima level (sumbu-Y; x = 1; y = 3; y = x; x = −1). Teks
+  menyebut "tembok".
+- **Rotasi**: berlawanan jarum jam. 90° memetakan (x, y) → (−y, x), 180°
+  memetakan → (−x, −y), dan 270° memetakan → (y, −x).
+- **Dilatasi**: A′ = k·A dengan pusat (0, 0).
+- **Koordinat**: y di layar adalah −z di adegan; toleransi 0,4.
+
+## Alur git
+
+- Kerjakan di branch yang ditentukan sesi.
+- Bila pengguna berkata "merge dulu", buat PR lalu merge. Setelah merge,
+  pastikan commit terakhir ada di `main` dengan
+  `git merge-base --is-ancestor`.
+- Setelah merge, mulai pekerjaan baru dari `origin/main`.
