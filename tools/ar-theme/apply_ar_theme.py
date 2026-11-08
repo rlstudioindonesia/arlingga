@@ -192,7 +192,7 @@ ASSET_POLISH = [
      "camera:{position:[0,-.2,3.7],fov:50,near:.01,far:100}"),
     ("refleksi", "assets/index-D*.js",
      "uq,{makeDefault:!0,minDistance:1,",
-     "uq,{makeDefault:!0,target:[0,-.74,0],minDistance:.7,"),
+     "uq,{makeDefault:!0,target:[0,-1.02,0],minDistance:.7,"),
     # Latar & cahaya bernuansa navy Transformath
     ("refleksi", "assets/index-D*.js", '"#0f172a"', '"#0a1f4d"'),
     ("refleksi", "assets/index-D*.js",
@@ -214,6 +214,39 @@ ASSET_POLISH = [
     ("refleksi", "assets/index-D*.js",
      'color:t||r&&s?"#10b981":"#f43f5e"',
      'color:t||r&&s?"#10b981":"#7fcbff"'),
+
+    # ===== Tampilan awal seragam (seluruh area main terlihat, seperti Translasi) =====
+    ("bird", "assets/index-*.js", "camera:{position:[0,5,10],fov:50}", "camera:{position:[0,15,17],fov:50}"),
+    ("bird", "assets/index-*.js",
+     "defPose=arNow?{x:0,y:.22,s:.58}:{x:0,y:0,s:1}",
+     "defPose=arNow?{x:0,y:.22,s:.58}:{x:0,y:-.6,s:.44}"),
+    ("dilatasi", "assets/index-*.js", "camera:{position:[0,2,8],fov:50}", "camera:{position:[3.5,15,15.5],fov:50}"),
+    ("dilatasi", "assets/index-*.js",
+     "autoRotateSpeed:.5,maxPolarAngle:Math.PI/2-.1}",
+     "autoRotateSpeed:.5,maxPolarAngle:Math.PI/2-.1,target:[3.5,-2.2,-3.5]}"),
+    ("rotasi", "assets/index-*.js", "camera:{position:[0,1.2,2.5],fov:40}", "camera:{position:[0,1.45,3.05],fov:40}"),
+    ("translasi", "main-*.js", "this.camera.position.set(0,.35,.45)", "this.camera.position.set(0,.4,.53)"),
+
+    # ===== Koordinat: hilangkan grid tak terbatas di cakrawala (tampilan bersih) =====
+    ("bird", "assets/index-*.js",
+     "K.jsxDEV(Lne,{position:[0,-.3+.004,0],infiniteGrid:!0",
+     "!1&&K.jsxDEV(Lne,{position:[0,-.3+.004,0],infiniteGrid:!0"),
+    ("bird", "assets/index-*.js", "!isAr&&K.jsxDEV(ere,{sunP", "!1&&K.jsxDEV(ere,{sunP"),
+    # ===== Refleksi: lantai tanah & langit cerah seperti modul lain =====
+    ("refleksi", "assets/index-D*.js",
+     'meshStandardMaterial",{color:"#0a1f4d",roughness:.8,metalness:.2,transparent:!!u',
+     'meshStandardMaterial",{color:"#8a6240",roughness:.95,metalness:0,transparent:!!u'),
+    ("refleksi", "assets/index-D*.js",
+     'meshBasicMaterial",{color:"#3b82f6",transparent:!0,opacity:.15,depthWrite:!1,side:ds}',
+     'meshBasicMaterial",{color:"#b08a5e",transparent:!0,opacity:.45,depthWrite:!1,side:ds}'),
+    ("refleksi", "assets/index-D*.js",
+     'gridHelper",{args:[20,20,"#3f7ae0","#1b3f86"]',
+     'gridHelper",{args:[20,20,"#5b3d24","#73553a"]'),
+    ("refleksi", "assets/index-D*.js", '"color",{attach:"background",args:["#0a1f4d"]}', '"color",{attach:"background",args:["#a9d3ff"]}'),
+    ("refleksi", "assets/index-D*.js", 'T.background=new no("#0a1f4d")', 'T.background=new no("#a9d3ff")'),
+    ("refleksi", "assets/index-D*.js",
+     'hemisphereLight",{intensity:.7,color:"#93c5fd",groundColor:"#0a1f4d"}',
+     'hemisphereLight",{intensity:.8,color:"#dbeeff",groundColor:"#8a6240"}'),
 
     # ===== Translasi =====
     # Langit gradasi biru Transformath
@@ -445,7 +478,12 @@ def patch_asset_polish() -> None:
         for path in glob.glob(os.path.join(PUBLIC, module, pattern)):
             with open(path, encoding="utf-8") as fh:
                 js = fh.read()
-            n = js.count(old)
+            # Lewati bila hasil penggantian sudah ada (agar aman dijalankan ulang
+            # untuk pola yang teks barunya memuat teks lama).
+            if new in js and old in new:
+                n = 0
+            else:
+                n = js.count(old)
             if n:
                 js = js.replace(old, new)
                 with open(path, "w", encoding="utf-8") as fh:

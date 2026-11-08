@@ -109,8 +109,32 @@ private val CORS_HEADERS = mapOf(
 class AndroidARBridge(
   private val onCameraStatusChanged: (Boolean) -> Unit,
   private val onRequestCameraPermission: () -> Unit,
-  private val onRecordProgress: (String) -> Unit = {}
+  private val onRecordProgress: (String) -> Unit = {},
+  private val onNavigateHome: () -> Unit = {},
+  private val onToggleCamera: () -> Unit = {},
+  private val onOpenHelp: () -> Unit = {},
+  private val appControls: Boolean = false
 ) {
+  /** Tombol di header seragam modul AR (web) memanggil aksi aplikasi ini. */
+  @JavascriptInterface
+  fun navigateHome() {
+    onNavigateHome()
+  }
+
+  @JavascriptInterface
+  fun toggleCamera() {
+    onToggleCamera()
+  }
+
+  @JavascriptInterface
+  fun openHelp() {
+    onOpenHelp()
+  }
+
+  /** Dipakai header web untuk menampilkan tombol aplikasi (kembali/kamera/panduan). */
+  @JavascriptInterface
+  fun hasAppControls(): Boolean = appControls
+
   /** Riwayat pengerjaan dari modul AR (disimpan offline di perangkat). */
   @JavascriptInterface
   fun recordProgress(json: String) {
@@ -404,7 +428,11 @@ fun ARScreen() {
                           }
                         }
                       },
-                      onRecordProgress = { json -> ProgressRepository.record(ctx, json) }
+                      onRecordProgress = { json -> ProgressRepository.record(ctx, json) },
+                      onNavigateHome = { post { selectModule(ARModule.HUB) } },
+                      onToggleCamera = { post { toggleCamera() } },
+                      onOpenHelp = { post { showHelpDialog = true } },
+                      appControls = true
                     ),
                     "AndroidBridge"
                   )
@@ -656,116 +684,9 @@ fun ARScreen() {
           )
         }
 
-        // Floating Back Button, Module Title Overlay, Reload/Help Actions, and Camera FAB in WebXR 3D scenes
-        if (currentModule.isWebXRModule) {
-          Row(
-            modifier = Modifier
-              .fillMaxWidth()
-              .align(Alignment.TopCenter)
-              .statusBarsPadding()
-              .padding(top = 12.dp, start = 14.dp, end = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
-          ) {
-            Row(
-              modifier = Modifier
-                .weight(1f, fill = false)
-                .padding(end = 6.dp),
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-              Box(
-                modifier = Modifier
-                  .size(42.dp)
-                  .clip(CircleShape)
-                  .background(Color(0xD90A3277))
-                  .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
-                  .clickable { selectModule(ARModule.HUB) }
-                  .testTag("btn_back_home"),
-                contentAlignment = Alignment.Center
-              ) {
-                Icon(
-                  imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                  contentDescription = "Kembali ke Beranda",
-                  tint = Color.White,
-                  modifier = Modifier.size(20.dp)
-                )
-              }
-
-              Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = Color(0xD90A3277),
-                border = BorderStroke(1.dp, Color.White.copy(alpha = 0.2f)),
-                shadowElevation = 4.dp
-              ) {
-                Row(
-                  modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp),
-                  verticalAlignment = Alignment.CenterVertically,
-                  horizontalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                  Text(
-                    text = currentModule.icon,
-                    fontSize = 14.sp
-                  )
-                  Text(
-                    text = currentModule.title,
-                    color = Color.White,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    maxLines = 1
-                  )
-                }
-              }
-            }
-
-            Row(
-              verticalAlignment = Alignment.CenterVertically,
-              horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-              FloatingCameraFAB(
-                isCameraActive = isCameraActive,
-                hasCameraPermission = hasCameraPermission,
-                onToggleCamera = { toggleCamera() }
-              )
-
-              Box(
-                modifier = Modifier
-                  .size(40.dp)
-                  .clip(CircleShape)
-                  .background(Color(0xD90A3277))
-                  .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
-                  .clickable { reloadCurrentModule() }
-                  .testTag("btn_reload_module"),
-                contentAlignment = Alignment.Center
-              ) {
-                Icon(
-                  imageVector = Icons.Default.Refresh,
-                  contentDescription = "Muat Ulang Modul AR",
-                  tint = Color.White,
-                  modifier = Modifier.size(18.dp)
-                )
-              }
-
-              Box(
-                modifier = Modifier
-                  .size(40.dp)
-                  .clip(CircleShape)
-                  .background(Color(0xD90A3277))
-                  .border(1.dp, Color.White.copy(alpha = 0.2f), CircleShape)
-                  .clickable { showHelpDialog = true }
-                  .testTag("btn_help_module"),
-                contentAlignment = Alignment.Center
-              ) {
-                Icon(
-                  imageVector = Icons.AutoMirrored.Filled.HelpOutline,
-                  contentDescription = "Panduan Modul AR",
-                  tint = Color.White,
-                  modifier = Modifier.size(18.dp)
-                )
-              }
-            }
-          }
-        }
+        // Kontrol modul (Kembali, Kamera AR, Panduan) kini berada di header seragam
+        // di dalam halaman modul (ar-ui.js) dan memanggil AndroidBridge, sehingga
+        // tidak ada lagi baris tombol melayang yang menumpuk di atas header modul.
 
         // Module Loading Overlay (only for 3D WebXR modules)
         if (currentModule.isWebXRModule && isLoading && !isLoadError && !isInitialSplash) {
