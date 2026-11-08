@@ -6,15 +6,53 @@
   window.__arStream = null;
   window.__activeXRSession = null;
 
-  // --- 0. GPU RAM Protection: Cap devicePixelRatio for WebGL in Android WebView ---
+  // --- 0. Resolusi render: devicePixelRatio dibatasi 1,75 ---
+  // (dulu 1,0: di layar HP 2,5-3x tampilan 3D jadi pecah/buram dan harus
+  // di-zoom). 1,75 tajam namun hemat GPU; bila HP tidak kuat, kualitas
+  // adaptif (bagian 0a) menurunkannya bertahap sampai 1,0.
+  var DPR_MAX = 1.75;
   try {
     var realDpr = window.devicePixelRatio || 1;
-    var safeDpr = Math.min(realDpr, 1.0);
+    var safeDpr = Math.min(realDpr, DPR_MAX);
     Object.defineProperty(window, 'devicePixelRatio', {
       get: function() { return safeDpr; },
       configurable: true
     });
   } catch (e) {}
+
+  // --- 0a. Kualitas adaptif agar tidak lag ---
+  // FPS diukur dari requestAnimationFrame. Tiap kali < 24 fps selama 3 detik,
+  // turun satu tingkat: resolusi render -0,25 (mis. 1,75 -> 1,5 -> 1,25 ->
+  // 1,0), lalu bayangan diperbarui tiap 6 frame. Tidak pernah di bawah 1,0
+  // agar tampilan tidak pecah. Diterapkan lewat __arRenderHook.
+  var PERF = { fps: 60, slow: 0, level: 0, ratio: 0, shadowLite: false, r: null, n: 0, last: 0, acc: 0, cnt: 0 };
+  window.__arPerf = function() { return { fps: Math.round(PERF.fps), level: PERF.level, ratio: PERF.r ? PERF.r.getPixelRatio() : null }; };
+  (function perfLoop(t) {
+    try {
+      if (PERF.last && t - PERF.last < 250 && !document.hidden) { PERF.acc += t - PERF.last; PERF.cnt++; }
+      PERF.last = t;
+      if (PERF.acc >= 1000) {
+        PERF.fps = PERF.cnt * 1000 / PERF.acc; PERF.acc = 0; PERF.cnt = 0;
+        PERF.slow = PERF.fps < 24 ? PERF.slow + 1 : 0;
+        if (PERF.slow >= 3 && PERF.r) {
+          PERF.slow = 0;
+          var cur = PERF.r.getPixelRatio();
+          if (cur > 1.01) { PERF.ratio = Math.max(1, Math.round((cur - 0.25) * 4) / 4); safeDpr = PERF.ratio; PERF.level++; }
+          else if (!PERF.shadowLite) { PERF.shadowLite = true; PERF.level++; }
+        }
+      }
+    } catch (e) {}
+    requestAnimationFrame(perfLoop);
+  })(0);
+  function perfHook(renderer) {
+    if (!renderer || !renderer.shadowMap) return;
+    PERF.r = renderer;
+    if (PERF.shadowLite && renderer.shadowMap.enabled) {
+      renderer.shadowMap.autoUpdate = false;
+      if (PERF.n++ % 6 === 0) renderer.shadowMap.needsUpdate = true;
+    }
+    if (PERF.ratio && renderer.getPixelRatio() > PERF.ratio + 0.01) renderer.setPixelRatio(PERF.ratio);
+  }
 
   // --- 0b. ServiceWorker & PWA Disabler: Completely disable ServiceWorker and PWA install prompts ---
   try {
@@ -1814,6 +1852,7 @@
   }
   // Dipanggil dari WebGLRenderer.render setiap modul (disisipkan apply_ar_theme.py)
   window.__arRenderHook = function(scene, camera, renderer) {
+    try { if (!renderer || !renderer.getRenderTarget || renderer.getRenderTarget() === null) perfHook(renderer); } catch (e) {}
     try { if (scene && scene.isScene && (!renderer || !renderer.getRenderTarget || renderer.getRenderTarget() === null)) arGrassFloor(scene); } catch (e) {}
     try {
       if (!ARC.on || !camera || !camera.isPerspectiveCamera || !scene || !scene.isScene) return;
