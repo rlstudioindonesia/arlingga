@@ -42,7 +42,7 @@ tulis teks UI dalam Bahasa Indonesia.
   | Folder | Nama di UI | Teknologi |
   |---|---|---|
   | `bird` | Koordinat | React + r3f |
-  | `refleksi` | Refleksi | React + r3f |
+  | `refleksi` | Refleksi | React + r3f (emulator WebXR dihapus) |
   | `rotasi` | Rotasi | React + r3f |
   | `dilatasi` | Dilatasi | React + r3f |
   | `translasi` | Translasi | Angular + three |
@@ -148,6 +148,13 @@ Lalu jalankan:
 
 Font troika harus di-*route* ke `public/fonts/unicode-font-resolver`. Kalau
 tidak, adegan gagal render. Skrip uji sudah melakukannya.
+
+Data font sudah dipangkas oleh `tools/fonts/trim_font_resolver.py` (6,3 MB →
+±1,2 MB): hanya latin, latin-ext, greek, math, symbols, symbols-2 dengan
+sans-serif normal 100/400/700 dan italic 400/700. Yang benar-benar dipakai
+modul saat ini hanya `latin`. Bila teks 3D baru butuh aksara/bobot lain,
+ubah `KEEP_FONTS`/`KEEP_FORMS` lalu ambil ulang datanya dari
+unicode-font-resolver v1.0.1.
 
 ## Logika soal (sudah dicek benar)
 
