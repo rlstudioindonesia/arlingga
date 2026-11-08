@@ -1345,6 +1345,34 @@ def patch_asset_polish() -> None:
 
 
 # Teks soal Refleksi disesuaikan dengan objek baru (tembok desa); angka & jawaban tetap
+# --- Refleksi: emulator WebXR (iwer + 5 ruangan 3D, ~5,9 MB) dihapus ---
+# Hanya dimuat bila perangkat TIDAK mendukung WebXR; ar-polyfill.js selalu
+# menjawab "didukung", jadi kode ini tak pernah jalan. Impor dinamisnya diganti
+# agar file emulate-*.js & ruangannya bisa dihapus dari APK.
+REFLEKSI_NO_EMULATOR = [
+    ('const{emulate:s}=await hq(async()=>{const{emulate:h}=await import("./emulate-CG5iY9ND.js");return{emulate:h}},[],import.meta.url);'
+     'return t&&window.alert("emulator started"),o.setState({emulator:s(e===!0?"metaQuest3":e)}),!0}',
+     '/*ar-no-emulator*/return!1}'),
+]
+
+
+def patch_refleksi_no_emulator() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "refleksi", "assets", "index-D*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        n = 0
+        for old, new in REFLEKSI_NO_EMULATOR:
+            if old in js:
+                js = js.replace(old, new); n += 1
+        if n:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(js)
+            print("[3d]   refleksi: emulator WebXR dilepas")
+        else:
+            print("[3d]   refleksi: emulator WebXR sudah dilepas" if "/*ar-no-emulator*/" in js
+                  else "[3d]   refleksi: PERINGATAN impor emulator tidak ditemukan")
+
+
 REFLEKSI_TEXTS = [
     ('title:"Tingkat 1: Pilar Gerbang Sektor",objectName:"Pilar Gerbang Utama"', 'title:"Tingkat 1: Tembok Gerbang Desa",objectName:"Tembok Gerbang Desa"'),
     ('text:"Pilar kiri mempunyai 4 titik pembentuk:', 'text:"Tembok kiri mempunyai 4 titik sudut:'),
@@ -1435,6 +1463,7 @@ def main() -> int:
     patch_bird_nest()
     patch_render_hook()
     patch_refleksi_texts()
+    patch_refleksi_no_emulator()
     return 0
 
 
