@@ -457,10 +457,12 @@ REFLEKSI_VILLAGE_FN = (
     # semak "Blossom Bush" di sepanjang jalan setapak
     '[[-4.6,7.4],[4.9,8.2],[-6.2,12.6],[6.4,13.4],[-3.4,15.8],[3.8,16.6],[-7.6,9.6],[7.9,10.4]].forEach((c,i)=>{'
     'kids.push(J(__ArGlbR,{url:"../rotasi/Bush.glb",position:[c[0],0,c[1]],scale:.6+(i%3)*.08,rot:i*1.3},"bu"+i))});'
-    # tembok batu berbenteng (mengapit gerbang, lalu mengelilingi desa)
+    # tembok batu berbenteng (mengapit gerbang, lalu mengelilingi desa);
+    # segmen ~3,2 (tekstur batu tidak tertarik memanjang), saling bertumpuk 13%
+    # (skala seg/1,6), tembok diperpanjang 0,3 di tiap ujung agar sudut rapat
     'const CAP="#958c7b";'
-    'const wall=(x1,z1,x2,z2,h,hi)=>{const dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz),ry=-Math.atan2(dz,dx),n=Math.max(1,Math.round(L/4.0)),seg=L/n,g=[];'
-    'for(let i=0;i<n;i++){const t=-L/2+seg*(i+.5);g.push(J(__ArGlbR,{url:hi?"./Wall.glb":"./WallLow.glb",position:[t,0,0],scale:[seg/1.80,h/1.534,1.15],rot:0},"w"+i))}'
+    'const wall=(x1,z1,x2,z2,h,hi)=>{const dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz)+.6,ry=-Math.atan2(dz,dx),n=Math.max(1,Math.round(L/3.4)),seg=L/n,g=[];'
+    'for(let i=0;i<n;i++){const t=-L/2+seg*(i+.5);g.push(J(__ArGlbR,{url:hi?"./Wall.glb":"./WallLow.glb",position:[t,0,0],scale:[seg/1.6,h/1.534,1.15],rot:0},"w"+i))}'
     'kids.push(J("group",{position:[(x1+x2)/2,0,(z1+z2)/2],rotation:[0,ry,0],children:g},"wall"+x1+"_"+z1+"_"+x2))};'
     'wall(-11,0,-5.8,0,2.4,0);wall(5.8,0,11,0,2.4,0);'
     'wall(-11,0,-11,-11,2.4);wall(11,0,11,-11,2.4);wall(-11,-11,11,-11,2.4);'
@@ -1433,13 +1435,31 @@ REFLEKSI_NO_EMULATOR = [
 ]
 
 
+# --- Refleksi: animasi memasang tembok bata lebih rapi ---
+# Dulu satu baris bata jatuh BERSAMAAN dari ketinggian 5 dan muncul dari skala
+# 0 (meletup). Kini bata dipasang satu per satu kiri -> kanan, baris demi
+# baris dari bawah, turun pendek (0,9) lalu mendarat dengan pantulan kecil
+# (ease-out-back), skala mulai 75% dan goyangan kecil yang mereda.
+REFLEKSI_BRICK_ANIM = [
+    ("X.push({position:[se,ie,0],args:[k-j,B-j,h-j],yIndex:Z})",
+     "X.push({position:[se,ie,0],args:[k-j,B-j,h-j],yIndex:Z,col:K,cols:L})"),
+    ("totalY:P,isCollapsed:s}", "totalY:P,isCollapsed:s,col:X.col,cols:X.cols}"),
+    ("isCollapsed:d}){const[__bv,__sbv]", "isCollapsed:d,col:cl=0,cols:cs=1}){const[__bv,__sbv]"),
+    ("S=Math.abs(s%(f/4))*.15", "S=Math.abs(s%(f/4))*.3+cl/Math.max(1,cs-1)*.24"),
+    ("if(r)if(m.current+=C,m.current>S){const T=Math.min(1,(m.current-S)*2),R=1-Math.pow(1-T,3),D=o[1]+5,P=D+(o[1]-D)*R;h.current.position.set(o[0],P,o[2]),h.current.scale.setScalar(R)}else h.current.scale.setScalar(0);else h.current.scale.setScalar(0),m.current=0",
+     "if(r)if(m.current+=C,m.current>S){const T=Math.min(1,(m.current-S)/.42),u=T-1,E=1+2.2*u*u*u+1.2*u*u;"
+     "h.current.position.set(o[0],o[1]+.9*(1-E),o[2]),h.current.scale.setScalar(.75+.25*Math.min(1,T*1.6)),h.current.rotation.z=(1-T)*.2*Math.sin(T*10)}"
+     "else h.current.scale.setScalar(0);else h.current.scale.setScalar(0),m.current=0"),
+]
+
+
 def patch_refleksi_no_emulator() -> None:
     for path in glob.glob(os.path.join(PUBLIC, "refleksi", "assets", "index-D*.js")):
         with open(path, encoding="utf-8") as fh:
             js = fh.read()
         n = 0
-        for old, new in REFLEKSI_NO_EMULATOR:
-            if old in js:
+        for old, new in REFLEKSI_NO_EMULATOR + REFLEKSI_BRICK_ANIM:
+            if old in js and new not in js:
                 js = js.replace(old, new); n += 1
         if n:
             with open(path, "w", encoding="utf-8") as fh:
