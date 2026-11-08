@@ -527,10 +527,10 @@ ROTASI_FOREST_FN = (
     'M=(g,a,pos,mat,x)=>J("mesh",Object.assign({position:pos,children:[J(g,{args:a}),J("meshStandardMaterial",mat)]},x||{})),'
     'out=[],cam=!!window.__arCameraActive;'
     # lantai hutan (tidak ditampilkan saat kamera AR agar lantai asli terlihat)
-    'cam||out.push(M("circleGeometry",[90*c,64],[0,-.036,0],{color:"#6aa548",roughness:1},{rotation:[-Math.PI/2,0,0]}));'
-    'cam||out.push(M("circleGeometry",[6.4*c,48],[0,-.034,0],{color:"#7a5a3a",roughness:1},{rotation:[-Math.PI/2,0,0]}));'
+    'cam||out.push(M("circleGeometry",[90*c,64],[0,-.036,0],{color:"#6b4f33",roughness:1},{rotation:[-Math.PI/2,0,0]}));'
+    'cam||out.push(M("circleGeometry",[6.4*c,48],[0,-.034,0],{color:"#7d5d3d",roughness:1},{rotation:[-Math.PI/2,0,0]}));'
     # cincin pepohonan memakai komponen pohon bawaan modul (qj)
-    'const N=22;for(let i=0;i<N;i++){const a=i/N*Math.PI*2+(i%3)*.07,r=(i%2?7.6:6.7)*c+(i%5)*.12*c;'
+    'const N=12;for(let i=0;i<N;i++){const a=i/N*Math.PI*2+(i%3)*.07,r=(i%2?7.6:6.7)*c+(i%5)*.12*c;'
     'out.push(J(qj,{position:[Math.cos(a)*r,0,Math.sin(a)*r],type:i%3===1?"oak":"pine"},"f"+i))}'
     # batu, semak, kayu tumbang
     'const R=[[6.0,.4,.32],[-6.2,1.6,.26],[2.4,-6.1,.3],[-3.1,6.0,.24],[5.6,-3.6,.22],[-5.4,-4.2,.3]];'
@@ -563,10 +563,15 @@ def patch_rotasi_forest() -> None:
         if new not in js and old in js:
             js = js.replace(old, new); changed = True
         reps = [
-            ('color:"#4A2E12",roughness:.7', 'color:"#7a5a3a",roughness:.95'),      # tepi papan: tanah
-            ('color:"#22541d",roughness:.6', 'color:"#5c9a3a",roughness:.95'),      # rumput alami
+            ('Math.floor(Math.random()*8)+12', 'Math.floor(Math.random()*3)+5'),   # 5-7 pohon di papan (ringan di HP)
+            ('color:"#4A2E12",roughness:.7', 'color:"#7d5d3d",roughness:1'),      # tepi papan menyatu dgn tanah
+            ('color:"#7a5a3a",roughness:.95', 'color:"#7d5d3d",roughness:1'),
+            ('color:"#22541d",roughness:.6', 'color:"#7d5d3d",roughness:1'),      # tanah papan = tanah bundar
+            ('color:"#5c9a3a",roughness:.95', 'color:"#7d5d3d",roughness:1'),
+            ('color:"#9a7650",roughness:.95', 'color:"#7d5d3d",roughness:1'),
             ('[[-5.2*c,-5.2*c],[5.2*c,-5.2*c],[-5.2*c,5.2*c],[5.2*c,5.2*c]].map(', '[].map('),  # tiang & bola emas dihapus
-            ('opacity:.18,depthWrite:!1', 'opacity:.09,depthWrite:!1'),            # warna kuadran lebih lembut
+            ('opacity:.18,depthWrite:!1', 'opacity:.05,depthWrite:!1'),            # warna kuadran lembut, menyatu dgn tanah
+            ('opacity:.09,depthWrite:!1', 'opacity:.05,depthWrite:!1'),
         ]
         for a, b in reps:
             if a in js:
@@ -577,6 +582,71 @@ def patch_rotasi_forest() -> None:
             print("[3d]   rotasi: lingkungan hutan dipasang/diperbarui")
         else:
             print("[3d]   rotasi: lingkungan hutan sudah terpasang")
+
+# --- Rotasi: rumah Zona Aman diganti model "Cozy Clay Cottage" (rotasi/Cottage.glb) ---
+# Mesh asli 1,08 juta segitiga (39 MB) disederhanakan ke 26 ribu segitiga
+# dengan menjaga jahitan UV (tools/mesh-optimizer/decimate_tex.py): 1,5 MB.
+ROTASI_COTTAGE_FN = (
+    'function __ArCottage(){/*ar-cottage-glb*/'
+    'const g=ke.useRef(null);'
+    'ke.useEffect(()=>{let dead=!1,root=null;'
+    'new W7().load("./Cottage.glb",gl=>{if(dead||!g.current)return;root=gl.scene;'
+    'root.traverse(o=>{if(o.isMesh){o.castShadow=!0}});g.current.add(root)},void 0,e=>console.warn("Cottage.glb gagal dimuat",e));'
+    'return()=>{dead=!0;try{root&&g.current&&g.current.remove(root)}catch(e){}}},[]);'
+    'return te.jsxDEV("group",{ref:g,scale:.14,rotation:[0,-Math.PI/2,0]},void 0,!1,void 0,this)}'
+)
+
+
+def patch_rotasi_cottage() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "rotasi", "assets", "index-*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        changed = False
+        if "function __ArCottage()" not in js:
+            st = js.find("function Jj(") if "function __arForestEls(c)" not in js else js.find("function __arForestEls(c)")
+            js = js[:st] + ROTASI_COTTAGE_FN + js[st:]; changed = True
+        start = js.find('te.jsxDEV("group",{scale:.4,children:[te.jsxDEV(bs,{args:[.5,.4,.5]')
+        if start >= 0:
+            end = js.find(',te.jsxDEV(sl,{position:[0,.35,0],fontSize:.04,color:"#0d9488"', start)
+            if end > start:
+                js = js[:start] + 'te.jsxDEV(__ArCottage,{},void 0,!1,void 0,this)' + js[end:]; changed = True
+        if changed:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(js)
+            print("[3d]   rotasi: rumah cottage GLB dipasang")
+        else:
+            print("[3d]   rotasi: rumah cottage GLB sudah terpasang")
+
+# --- Rotasi: semua pohon diganti model "Tropical Palm Tree" (rotasi/Palm.glb) ---
+# Model dimuat SEKALI (cache bersama), tiap pohon memakai klon ringan dengan
+# rotasi & skala bervariasi agar alami. Kualitas asli dipertahankan.
+ROTASI_PALM_FN = (
+    'function qj({position:c,type:e="pine"}){/*ar-palm-glb*/'
+    'const g=ke.useRef(null);'
+    'ke.useEffect(()=>{let dead=!1,inst=null;'
+    'const P=window.__arPalmP||(window.__arPalmP=new Promise((res,rej)=>new W7().load("./Palm.glb",gl=>{gl.scene.traverse(o=>{o.isMesh&&(o.castShadow=!0)});res(gl.scene)},void 0,rej)));'
+    'P.then(sc=>{if(dead||!g.current)return;inst=sc.clone(!0);g.current.add(inst)}).catch(err=>console.warn("Palm.glb gagal dimuat",err));'
+    'return()=>{dead=!0;try{inst&&g.current&&g.current.remove(inst)}catch(err){}}},[]);'
+    'const h=Math.abs(Math.sin((c[0]+1)*12.9898+(c[2]+1)*78.233))*1e4%1,'
+    's=(e==="oak"?.24:e==="bush"?.16:.21)*(.85+h*.35);'
+    'return te.jsxDEV("group",{ref:g,position:c,rotation:[0,h*Math.PI*2,0],scale:s},void 0,!1,void 0,this)}'
+)
+
+
+def patch_rotasi_palm() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "rotasi", "assets", "index-*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        start = js.find('function qj({position:c,type:e="pine"})')
+        end = js.find("function ", start + 20)
+        if start < 0 or end < 0:
+            print("[3d]   rotasi: PERINGATAN komponen pohon tidak ditemukan", file=sys.stderr); continue
+        if js[start:end] == ROTASI_PALM_FN:
+            print("[3d]   rotasi: pohon palem GLB sudah terpasang"); continue
+        js = js[:start] + ROTASI_PALM_FN + js[end:]
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(js)
+        print("[3d]   rotasi: pohon palem GLB dipasang")
 
 MODULES = ["bird", "refleksi", "translasi", "rotasi", "dilatasi"]
 
@@ -732,6 +802,8 @@ def main() -> int:
     patch_rotasi_monkey()
     patch_rotasi_wolf()
     patch_rotasi_forest()
+    patch_rotasi_cottage()
+    patch_rotasi_palm()
     return 0
 
 
