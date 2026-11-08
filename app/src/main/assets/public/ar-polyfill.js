@@ -1767,7 +1767,7 @@
   }
   function arGrassFloor(scene) {
     var now = Date.now();                     // berbasis waktu: Translasi hanya me-render saat ada perubahan
-    if (now - GRASS.t < 400) return;
+    if (now - GRASS.t < (GRASS.idle > 4 ? 3000 : 400)) return;   // lambat setelah lantai terpasang
     GRASS.t = now; GRASS.n++;
     var list = GRASS.ground[currentModuleId()];
     if (!list) return;
@@ -1795,7 +1795,8 @@
       if (d[1] <= 0 || d[2] > 0.25 * d[1]) return;                     // hanya bidang/lempeng datar
       found.push({ o: o, m: m, w: d[0], h: d[1] });
     });
-    if (!found.length || !GRASS.Tex) return;
+    if (!found.length || !GRASS.Tex) { if (GRASS.applied) GRASS.idle = (GRASS.idle || 0) + 1; return; }
+    GRASS.idle = 0; GRASS.applied = true;
     var minW = found.reduce(function(a, f) { return Math.min(a, f.w); }, 1e9);
     var tile = GRASS.tile[currentModuleId()] || minW / 8;          // Dilatasi: tanahnya satu bidang raksasa
     found.forEach(function(f) {

@@ -8,7 +8,6 @@
 # (window.AndroidBridge.recordProgress, arcoreFrame, chooseARMode, ...).
 # Tanpa aturan ini R8 mengganti nama/membuangnya dan semua fitur AR,
 # riwayat, serta ARCore diam-diam berhenti bekerja.
--keepattributes JavascriptInterface
 -keepattributes *Annotation*
 -keep class com.example.ui.screens.AndroidARBridge { *; }
 -keepclassmembers class * {
