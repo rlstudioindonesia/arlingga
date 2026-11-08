@@ -201,6 +201,28 @@
   ].join(',');
   var PILL_SEL = '[class*="bg-black/60"][class*="rounded-[100px]"]';           // Rotasi: bilah tombol sudut
 
+  // Panel soal di bawah layar: lebar & posisi sama di semua modul
+  function standardizeBottom(el) {
+    if (el.__arStd) return;
+    var W = window.innerWidth, H = window.innerHeight;
+    var r = el.getBoundingClientRect();
+    if (!r.height || r.bottom < H * 0.85 || r.width < W * 0.6) return;
+    var cs = getComputedStyle(el);
+    if (cs.position === 'absolute' || cs.position === 'fixed') {
+      el.classList.add('ar-wrap-bottom');
+    } else {
+      var parent = el.parentElement;
+      var pr = parent ? parent.getBoundingClientRect() : null;
+      var pcs = parent ? getComputedStyle(parent) : null;
+      if (parent && (pcs.position === 'absolute' || pcs.position === 'fixed') && pr.width < W - 4) {
+        parent.classList.add('ar-wrap-bottom');
+      } else {
+        el.classList.add('ar-panel-std');
+      }
+    }
+    el.__arStd = true;
+  }
+
   function scanPanels() {
     var panels = document.querySelectorAll(PANEL_SEL);
     for (var i = 0; i < panels.length; i++) {
@@ -208,6 +230,7 @@
       if (el.classList.contains('ar-pop')) continue;
       if (!el.classList.contains('ar-panel')) el.classList.add('ar-panel');
       classifyButtons(el, true);
+      standardizeBottom(el);
     }
     var pills = document.querySelectorAll(PILL_SEL);
     for (var j = 0; j < pills.length; j++) pills[j].classList.add('ar-pill');

@@ -1107,7 +1107,7 @@
     bird: { cy: 0.60, fill: 1.0, floorY: 0.58 },
     refleksi: { cy: 0.36, fill: 1.0, floorY: 0.40 },
     rotasi: { cy: 0.42, fill: 1.0, floorY: 0.55 },
-    dilatasi: { cy: 0.62, fill: 1.0, floorY: 0.66 },
+    dilatasi: { cy: 0.50, fill: 1.0, floorY: 0.66 },
     translasi: { cy: 0.52, fill: 1.0, floorY: 0.55 }
   };
   function currentModuleId() {

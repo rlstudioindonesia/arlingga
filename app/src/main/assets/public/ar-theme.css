@@ -810,3 +810,22 @@ html[data-ar-module="dilatasi"] .ar-panel [class*="h-5"][class*="cursor-pointer"
 }
 html[data-ar-module="dilatasi"] .ar-panel [class*="h-5"][class*="cursor-pointer"] span { font-size: 11px !important; }
 html[data-ar-module="dilatasi"] .ar-panel .grid { gap: 6px !important; }
+
+/* ---- Lebar & posisi panel soal bawah: sama di semua modul ---- */
+.ar-wrap-bottom {
+  left: 50% !important;
+  right: auto !important;
+  bottom: 12px !important;
+  translate: none !important;
+  transform: translateX(-50%) !important;
+  width: min(calc(100vw - 24px), 420px) !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+.ar-panel-std {
+  width: min(calc(100vw - 24px), 420px) !important;
+  max-width: none !important;
+}
+/* Refleksi: info garis cermin sudah tampil di kartu Cermin atas -> panel lebih ramping */
+html[data-ar-module="refleksi"] .ar-panel [class*="bg-sky-500/10"][class*="border-sky-500/40"] { display: none !important; }
+html[data-ar-module="refleksi"] .ar-wrap-bottom .ar-panel { gap: 6px !important; }
