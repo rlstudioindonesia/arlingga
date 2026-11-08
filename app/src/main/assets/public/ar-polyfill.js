@@ -1815,7 +1815,7 @@
       uArFlat: { value: { x: F.x, y: F.y, z: F.r } }, uArHill: { value: { x: F.r * 0.3, y: F.r * 1.1 } },
       uArRoot: { value: GRASS.rootInv }, uArUp: { value: GRASS.rootUp } };
     m.userData.__arMixU = u;
-    m.customProgramCacheKey = function() { return 'arGrassMix2'; };
+    m.customProgramCacheKey = function() { return 'arGrassMix3'; };
     m.onBeforeCompile = function(sh) {
       sh.uniforms.tArEarth = u.tArEarth; sh.uniforms.uArPatch = u.uArPatch; sh.uniforms.uArEarthRep = u.uArEarthRep;
       sh.uniforms.uArFlat = u.uArFlat; sh.uniforms.uArHill = u.uArHill; sh.uniforms.uArRoot = u.uArRoot; sh.uniforms.uArUp = u.uArUp;
@@ -1841,8 +1841,14 @@
           ' float arM = smoothstep(0.508, 0.53, arR);\n' +
           // variasi terang-gelap skala besar: pengulangan ubin rumput tidak terlihat
           ' diffuseColor.rgb *= 0.86 + 0.24 * arN(vArW.xz / (uArPatch * 0.45) + vec2(7.1, 2.3));\n' +
+          // lapisan detail HD: tekstur yang sama ~3,3x lebih rapat (diputar/digeser),
+          // hanya terang-gelapnya (rata-rata luminans rumput 0,29 / tanah 0,13)
+          ' vec3 arDg = texture2D(map, mat2(0.94, -0.34, 0.34, 0.94) * vMapUv * 3.27 + vec2(0.13, 0.71)).rgb;\n' +
+          ' diffuseColor.rgb *= mix(1.0, clamp(dot(arDg, vec3(0.2126, 0.7152, 0.0722)) / 0.29, 0.55, 1.5), 0.42);\n' +
           ' vec4 arE = texture2D(tArEarth, vMapUv * uArEarthRep + vec2(0.37, 0.11));\n' +
           ' arE.rgb *= 0.8 + 0.2 * smoothstep(0.52, 0.6, arR);\n' +
+          ' vec3 arDe = texture2D(tArEarth, mat2(0.94, 0.34, -0.34, 0.94) * vMapUv * uArEarthRep * 3.27 + vec2(0.61, 0.29)).rgb;\n' +
+          ' arE.rgb *= mix(1.0, clamp(dot(arDe, vec3(0.2126, 0.7152, 0.0722)) / 0.13, 0.55, 1.5), 0.38);\n' +
           ' diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.1 * smoothstep(0.46, 0.52, arR)), arE.rgb, arM);\n' +
           '#endif');
     };
