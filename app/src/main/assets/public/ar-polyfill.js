@@ -1999,7 +1999,7 @@
   var BLADES = { cfg: {
     bird: { grid: 1, gx: 0, gz: 0, half: 15, outer: 27, h: 0.3 },
     dilatasi: { grid: 1, gx: 2.5, gz: -2.5, half: 15, outer: 27, h: 0.3 },
-    refleksi: { grid: 0, gx: 0, gz: -0.5, half: 0, outer: 17, h: 0.24 },
+    refleksi: { grid: 0, gx: 0, gz: -0.5, half: 0, outer: 17, h: 0.22, max: 700 },
     rotasi: { auto: 10.1 }, translasi: { auto: 10.3 }
   }, mesh: null, ground: null, time: { value: 0 } };
   function arBuildBlades(found, minW, tile) {
@@ -2015,8 +2015,8 @@
     if (C.auto) { grid = minL / C.auto; gx = bx; gz = bz; half = minL * 0.5; outer = minL * 2.4; H = grid * 0.3; }
     else { grid = C.grid; gx = C.gx; gz = C.gz; half = C.half; outer = C.outer; H = C.h; }
     var unit = grid || 1;
-    var sp = unit * 0.2, area = Math.PI * outer * outer;
-    if (area / (sp * sp) > 9000) sp = Math.sqrt(area / 9000);
+    var cap = C.max || 2500, sp = unit * 0.35, area = Math.PI * outer * outer;
+    if (area / (sp * sp) > cap) sp = Math.sqrt(area / cap);
     var seed = 7;
     function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
     var pos = [], col = [], root = [], nrm = [];
@@ -2035,16 +2035,26 @@
         }
         var y = gy + window.__arGroundH(px, pz, mod) + H * 0.02;
         var hs = H * (0.65 + rnd() * 0.7), shade = 0.8 + rnd() * 0.35;
-        for (var k = 0; k < 4; k++) {
-          var a = rnd() * Math.PI, w = hs * 0.12, lean = (rnd() - 0.5) * hs * 0.5;
-          var ox = (rnd() - 0.5) * sp * 0.5, oz = (rnd() - 0.5) * sp * 0.5;
-          var cx = px + ox, cz = pz + oz, dx = Math.cos(a) * w, dz = Math.sin(a) * w;
-          var tx = cx + Math.cos(a + 1.57) * lean, tz = cz + Math.sin(a + 1.57) * lean;
-          pos.push(cx - dx, y, cz - dz, cx + dx, y, cz + dz, tx, y + hs, tz);
-          var br = 0.14 * shade, bg = 0.3 * shade, bb = 0.05 * shade;
+        for (var k = 0; k < 3; k++) {
+          var a = rnd() * Math.PI * 2, w = hs * 0.028, lean = (0.25 + rnd() * 0.35) * hs;
+          var ox = (rnd() - 0.5) * sp * 0.35, oz = (rnd() - 0.5) * sp * 0.35;
+          var cx = px + ox, cz = pz + oz;
+          var nx = Math.cos(a), nz = Math.sin(a);              // arah lebar helai
+          var lx = -nz, lz = nx;                               // arah melengkung
+          var mx = cx + lx * lean * 0.35, mz = cz + lz * lean * 0.35, my = y + hs * 0.6;
+          var tx = cx + lx * lean, tz = cz + lz * lean, ty = y + hs;
+          var b0 = [cx - nx * w, y, cz - nz * w], b1 = [cx + nx * w, y, cz + nz * w];
+          var m0 = [mx - nx * w * 0.7, my, mz - nz * w * 0.7], m1 = [mx + nx * w * 0.7, my, mz + nz * w * 0.7];
+          var tp = [tx, ty, tz];
+          var tri = [b0, b1, m1, b0, m1, m0, m0, m1, tp], top = [0, 0, 0.6, 0, 0.6, 0.6, 0.6, 0.6, 1];
+          var br = 0.15 * shade, bg = 0.31 * shade, bb = 0.05 * shade;
           var tr = 0.4 * shade, tg = 0.66 * shade, tb = 0.14 * shade;
-          col.push(br, bg, bb, br, bg, bb, tr, tg, tb);
-          for (var v = 0; v < 3; v++) { root.push(px, pz, v === 2 ? 1 : 0); nrm.push(0, 1, 0); }
+          for (var v = 0; v < 9; v++) {
+            var q = tri[v], f = top[v];
+            pos.push(q[0], q[1], q[2]);
+            col.push(br + (tr - br) * f, bg + (tg - bg) * f, bb + (tb - bb) * f);
+            root.push(px, pz, f); nrm.push(0, 1, 0);
+          }
         }
       }
     }
@@ -2058,7 +2068,7 @@
     g.setAttribute('arRoot', new BA(new Float32Array(root), 3));
     var m = new ref.m.constructor({ vertexColors: true, roughness: 1, metalness: 0, side: 2 });
     var u = ref.m.userData.__arMixU;
-    m.customProgramCacheKey = function() { return 'arBlades2'; };
+    m.customProgramCacheKey = function() { return 'arBlades3'; };
     m.onBeforeCompile = function(sh) {
       sh.uniforms.uArPatch = u.uArPatch; sh.uniforms.uArTime = BLADES.time;
       sh.uniforms.uArGrid = { value: unit }; sh.uniforms.uArH = { value: H };
