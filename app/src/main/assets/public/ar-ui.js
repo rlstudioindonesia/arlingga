@@ -350,7 +350,7 @@
       },
       actions: [{ label: 'Eksplorasi', match: /^eksplorasi$/i, toggle: true },
                 { label: 'Kuis', match: /^kuis$/i, toggle: true }],
-      lift: ['.absolute.top-14[class*="bg-[#0a120e]"]', '.absolute.top-16[class*="bg-black/80"]', '.side-panel'],
+      lift: ['.absolute.top-14[class*="bg-[#0a120e]"]', '.absolute.top-14.right-3', '.side-panel'],
       after: function () {
         // Panel rumus besar menutupi gajah saat awal: kecilkan sekali saja
         // (dapat dibuka lagi lewat tombol "Panduan Rumus").
@@ -542,6 +542,12 @@
     var all = document.querySelectorAll('button');
     for (var j = 0; j < all.length; j++) {
       if (/Pindahkan Meja/i.test(all[j].textContent || '')) all[j].setAttribute('data-ar-hide', 'collapse');
+    }
+    // Dilatasi: pita "Preview Virtual 3D • Seret untuk memutar kamera" menumpuk
+    // dengan tombol Panduan Rumus di bawah header -> disembunyikan
+    var pills = document.querySelectorAll('.absolute[class*="bg-black/80"]');
+    for (var q = 0; q < pills.length; q++) {
+      if (/Preview Virtual 3D/i.test(pills[q].textContent || '')) pills[q].setAttribute('data-ar-hide', 'collapse');
     }
     if (!window.AndroidBridge) return;
     document.documentElement.setAttribute('data-ar-host', 'android');

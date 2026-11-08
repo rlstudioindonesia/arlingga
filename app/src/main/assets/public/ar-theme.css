@@ -989,3 +989,23 @@ html[data-ar-module="dilatasi"] .ar-pop :is(h1, h2, h3) {
   white-space: normal !important; overflow: visible !important; text-overflow: clip !important;
   padding-right: 44px !important; line-height: 1.25 !important;
 }
+
+/* Refleksi: isian titik A'..D' (− [angka] +) muat di layar HP.
+   Tombol −/+ ramping (tidak ikut aturan target sentuh 32 px), kotak angka
+   mengisi sisa ruang dengan huruf besar & gelap; tanda ( , ) dihilangkan. */
+html[data-ar-module="refleksi"] .ar-panel [class*="rounded-md"][class*="overflow-hidden"] {
+  flex: 1 1 0 !important; min-width: 0 !important;
+}
+html[data-ar-module="refleksi"] .ar-panel [class*="rounded-md"][class*="overflow-hidden"] > button {
+  min-width: 16px !important; width: 16px !important; min-height: 30px !important;
+  padding: 0 !important; flex: 0 0 16px !important; font-size: 14px !important; font-weight: 800 !important;
+  color: #155fd6 !important;
+}
+html[data-ar-module="refleksi"] .ar-panel [class*="rounded-md"][class*="overflow-hidden"] > input {
+  flex: 1 1 auto !important; width: auto !important; min-width: 0 !important;
+  font-size: 14px !important; font-weight: 800 !important; color: #0a2463 !important;
+  padding: 0 !important;
+}
+html[data-ar-module="refleksi"] .ar-panel [class*="justify-between"][class*="w-full"][class*="shadow-inner"] > span[class*="text-slate-500"] {
+  display: none !important;
+}
