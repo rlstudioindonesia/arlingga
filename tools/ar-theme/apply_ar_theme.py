@@ -756,6 +756,10 @@ TRANSLASI_TREE = ('createTree(e=0){/*ar-palm*/let t=new Yt;' + TRANSLASI_GLB_HEL
 TRANSLASI_HOUSE = ('createHouse(){/*ar-cottage*/let e=new Yt;' + TRANSLASI_GLB_HELPER +
     'window.__arGlb(dm,"../rotasi/Cottage.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.3);e.add(c)}).catch(()=>{});return e}')
 
+# Anak ayam (Meshy "Fluffy Little Chick", 7.000 segitiga) menggantikan burung primitif
+TRANSLASI_BIRD = ('createBird(){/*ar-chick*/let e=new Yt;' + TRANSLASI_GLB_HELPER +
+    'window.__arGlb(dm,"./Chick.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.075);e.add(c)}).catch(()=>{});return e}')
+
 
 def _replace_method(js, sig, new):
     st = js.find(sig)
@@ -783,7 +787,7 @@ def patch_translasi_scene() -> None:
         for old, new in TRANSLASI_PATCHES:
             if old in js:
                 js = js.replace(old, new); changed = True
-        for sig, new in (("createTree(e=0){", TRANSLASI_TREE), ("createHouse(){", TRANSLASI_HOUSE)):
+        for sig, new in (("createTree(e=0){", TRANSLASI_TREE), ("createHouse(){", TRANSLASI_HOUSE), ("createBird(){", TRANSLASI_BIRD)):
             js, ch = _replace_method(js, sig, new); changed |= ch
         if changed:
             with open(path, "w", encoding="utf-8") as fh:
@@ -1087,6 +1091,69 @@ def patch_asset_polish() -> None:
             print(f"[3d]   {os.path.relpath(path, PUBLIC)}: {old[:44]!r} x{n}")
 
 
+# Teks soal Refleksi disesuaikan dengan objek baru (tembok desa); angka & jawaban tetap
+REFLEKSI_TEXTS = [
+    ('title:"Tingkat 1: Pilar Gerbang Sektor",objectName:"Pilar Gerbang Utama"', 'title:"Tingkat 1: Tembok Gerbang Desa",objectName:"Tembok Gerbang Desa"'),
+    ('text:"Pilar kiri mempunyai 4 titik pembentuk:', 'text:"Tembok kiri mempunyai 4 titik sudut:'),
+    ('terhadap SUMBU-Y (x = 0) untuk mendirikan pilar cermin di sisi kanan!"', 'terhadap SUMBU-Y (x = 0) untuk membangun tembok cerminnya di sisi kanan!"'),
+    ('title:"Tingkat 2: Kabin Pos Kontrol",objectName:"Kabin Pos Kontrol"', 'title:"Tingkat 2: Tembok Pos Ronda",objectName:"Tembok Pos Ronda"'),
+    ('text:"Pos kontrol memiliki koordinat:', 'text:"Tembok pos ronda memiliki titik sudut:'),
+    ('GARIS VERTIKAL x = 1 untuk membangun kabin cermin di sebelah kanan!"', 'GARIS VERTIKAL x = 1 untuk membangun tembok cerminnya di sebelah kanan!"'),
+    ('title:"Tingkat 3: Menara Piramida Atas",objectName:"Menara Piramida Energi"', 'title:"Tingkat 3: Tembok Taman Atas",objectName:"Tembok Taman"'),
+    ('text:"Menara atas memiliki koordinat:', 'text:"Tembok taman memiliki titik sudut:'),
+    ('GARIS HORIZONTAL y = 3 (di atas lantai) untuk memproyeksikan dasar menara!"', 'GARIS HORIZONTAL y = 3 untuk membangun tembok cerminnya di bawah garis!"'),
+    ('title:"Tingkat 4: Dek Jembatan Diagonal",objectName:"Dek Jembatan Gantung"', 'title:"Tingkat 4: Tembok Sudut Desa",objectName:"Tembok Sudut Desa"'),
+    ('text:"Segmen jembatan utama memiliki titik koordinat:', 'text:"Tembok sudut desa memiliki titik sudut:'),
+    ('GARIS y = x untuk menyambung jembatan silang!"', 'GARIS y = x untuk membangun tembok cerminnya!"'),
+    ('title:"Tingkat 5: Reaktor Inti Sektor",objectName:"Reaktor Inti Futuristik"', 'title:"Tingkat 5: Tembok Balai Desa",objectName:"Tembok Balai Desa"'),
+    ('text:"Modul reaktor utama memiliki koordinat:', 'text:"Tembok balai desa memiliki titik sudut:'),
+    ('GARIS VERTIKAL x = -1 untuk melengkapi reaktor cermin di sebelah kiri!"', 'GARIS VERTIKAL x = -1 untuk membangun tembok cerminnya di sebelah kiri!"'),
+    ('Nilai X dibalik tanda menjadi positif, nilai Y tetap sama.', 'Tanda nilai X dibalik, nilai Y tetap sama.'),
+]
+
+
+def patch_refleksi_texts() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "refleksi", "assets", "index-D*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        n = 0
+        for old, new in REFLEKSI_TEXTS:
+            if old in js:
+                js = js.replace(old, new); n += 1
+        if n:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(js)
+        print(f"[soal] refleksi: {n} teks soal disesuaikan dengan tembok")
+
+
+RENDER_HOOK_RE = re.compile(r"render=function\((\w+),(\w+)\)\{if\(\2!==void 0&&\2\.isCamera!==!0\)")
+
+
+def patch_render_hook() -> None:
+    """Sisipkan window.__arRenderHook di awal WebGLRenderer.render setiap modul.
+
+    Hook ini dipakai ar-polyfill.js (ARCore 6DoF) untuk menaruh kamera 3D
+    sesuai pose kamera HP yang dilacak ARCore, sehingga objek menempel di
+    lantai nyata.
+    """
+    for path in glob.glob(os.path.join(PUBLIC, "*", "**", "*.js"), recursive=True):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        if "isCamera!==!0" not in js:
+            continue
+
+        def rep(m):
+            return (f"render=function({m.group(1)},{m.group(2)}){{window.__arRenderHook&&"
+                    f"window.__arRenderHook({m.group(1)},{m.group(2)},this);"
+                    f"if({m.group(2)}!==void 0&&{m.group(2)}.isCamera!==!0)")
+
+        new, n = RENDER_HOOK_RE.subn(rep, js)
+        if n:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(new)
+            print(f"[arcore] {os.path.relpath(path, PUBLIC)}: render hook x{n}")
+
+
 def main() -> int:
     for asset in ("ar-theme.css", "ar-ui.js"):
         if not os.path.exists(os.path.join(PUBLIC, asset)):
@@ -1111,6 +1178,8 @@ def main() -> int:
     patch_refleksi_wallgate()
     patch_refleksi_worker()
     patch_bird_model()
+    patch_render_hook()
+    patch_refleksi_texts()
     return 0
 
 

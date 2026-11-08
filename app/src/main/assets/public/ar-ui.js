@@ -518,6 +518,11 @@
   // & kembali ke beranda) disembunyikan saat berjalan di dalam aplikasi.
   var DUP_TEXT = /^(📸\s*)?(mode ar|ar aktif|mulai ar|mulai mode ar \(kamera\)|📷\s*mulai mode ar \(kamera\))$/i;
   function hideDuplicates() {
+    // Tombol "Pindahkan Meja" (Translasi) tidak diperlukan: posisi diatur dari Mode AR
+    var all = document.querySelectorAll('button');
+    for (var j = 0; j < all.length; j++) {
+      if (/Pindahkan Meja/i.test(all[j].textContent || '')) all[j].setAttribute('data-ar-hide', 'collapse');
+    }
     if (!window.AndroidBridge) return;
     document.documentElement.setAttribute('data-ar-host', 'android');
     var list = document.querySelectorAll('button');
