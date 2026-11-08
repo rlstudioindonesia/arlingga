@@ -90,6 +90,7 @@ import com.example.ui.components.ARLoadingScreen
 import com.example.ui.components.CameraPermissionBanner
 import com.example.ui.components.FloatingCameraFAB
 import com.example.ui.components.HelpDialog
+import com.example.ui.components.ArModeChooserDialog
 import com.example.ui.components.HistoryScreen
 import com.example.ui.components.HomeHubScreen
 import com.example.ui.components.NativeARCameraPreview
@@ -113,8 +114,15 @@ class AndroidARBridge(
   private val onNavigateHome: () -> Unit = {},
   private val onToggleCamera: () -> Unit = {},
   private val onOpenHelp: () -> Unit = {},
-  private val appControls: Boolean = false
+  private val appControls: Boolean = false,
+  private val onChooseARMode: () -> Unit = {}
 ) {
+  /** Tombol "Mode AR" di header modul: tampilkan pilihan AR Kamera / Pindai QR. */
+  @JavascriptInterface
+  fun chooseARMode() {
+    onChooseARMode()
+  }
+
   /** Tombol di header seragam modul AR (web) memanggil aksi aplikasi ini. */
   @JavascriptInterface
   fun navigateHome() {
@@ -173,6 +181,9 @@ fun ARScreen() {
   var showHelpDialog by remember { mutableStateOf(false) }
   var showPrivacyPolicy by remember { mutableStateOf(false) }
   var showHistory by remember { mutableStateOf(false) }
+  // Pilihan mode AR dari dalam modul & modul asal saat membuka pemindai QR
+  var showArModeChooser by remember { mutableStateOf(false) }
+  var scannerModule by remember { mutableStateOf<ARModule?>(null) }
   var showCameraNotice by remember { mutableStateOf(false) }
   var isCameraActive by remember { mutableStateOf(false) }
   var pendingPermissionRequest by remember { mutableStateOf<PermissionRequest?>(null) }
@@ -348,7 +359,8 @@ fun ARScreen() {
           hasCameraPermission = hasCameraPermission,
           isCameraActive = isCameraActive,
           onNavigateHome = { selectModule(ARModule.HUB) },
-          onToggleCamera = { selectModule(ARModule.BARCODE) },
+          onToggleCamera = {},
+          showCameraButton = false,
           onReload = { reloadCurrentModule() },
           onOpenHelp = { showHelpDialog = true }
         )
@@ -432,7 +444,8 @@ fun ARScreen() {
                       onNavigateHome = { post { selectModule(ARModule.HUB) } },
                       onToggleCamera = { post { toggleCamera() } },
                       onOpenHelp = { post { showHelpDialog = true } },
-                      appControls = true
+                      appControls = true,
+                      onChooseARMode = { post { showArModeChooser = true } }
                     ),
                     "AndroidBridge"
                   )
@@ -668,7 +681,7 @@ fun ARScreen() {
           HomeHubScreen(
             isCameraActive = isCameraActive,
             onSelectModule = { module -> selectModule(module) },
-            onStartWithCamera = { selectModule(ARModule.BARCODE) },
+            onStartWithCamera = {},
             onOpenPrivacyPolicy = { showPrivacyPolicy = true },
             onOpenHistory = { showHistory = true },
             modifier = Modifier.fillMaxSize()
@@ -680,7 +693,13 @@ fun ARScreen() {
           ARBarcodeScannerScreen(
             hasCameraPermission = hasCameraPermission,
             onRequestPermission = { permissionLauncher.launch(Manifest.permission.CAMERA) },
-            onNavigateHome = { selectModule(ARModule.HUB) }
+            onNavigateHome = {
+              // Kembali ke modul asal (bila dibuka dari tombol Mode AR modul)
+              val back = scannerModule ?: ARModule.HUB
+              scannerModule = null
+              selectModule(back)
+            },
+            lockedModule = scannerModule
           )
         }
 
@@ -779,6 +798,25 @@ fun ARScreen() {
       HelpDialog(
         onDismiss = { showHelpDialog = false },
         onOpenPrivacyPolicy = { showPrivacyPolicy = true }
+      )
+    }
+
+    // Pilihan mode AR (dari tombol "Mode AR" di header modul)
+    if (showArModeChooser) {
+      ArModeChooserDialog(
+        moduleTitle = currentModule.title,
+        onCamera = {
+          showArModeChooser = false
+          toggleCamera()
+        },
+        onScanQr = {
+          showArModeChooser = false
+          if (currentModule.isWebXRModule) {
+            scannerModule = currentModule
+            selectModule(ARModule.BARCODE)
+          }
+        },
+        onDismiss = { showArModeChooser = false }
       )
     }
 

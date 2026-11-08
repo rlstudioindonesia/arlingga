@@ -57,6 +57,7 @@ fun TopBar(
   isCameraActive: Boolean,
   onNavigateHome: () -> Unit,
   onToggleCamera: () -> Unit,
+  showCameraButton: Boolean = true,
   onReload: () -> Unit,
   onOpenHelp: () -> Unit
 ) {
@@ -158,6 +159,7 @@ fun TopBar(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp)
       ) {
+        if (showCameraButton) {
         // "Kamera AR" glossy blue pill button matching the Transformath reference header
         Box(
           modifier = Modifier
@@ -199,6 +201,8 @@ fun TopBar(
               fontWeight = FontWeight.Bold
             )
           }
+        }
+
         }
 
         // Circular gear/settings button matching the Transformath reference header

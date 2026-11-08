@@ -486,6 +486,98 @@ def patch_rotasi_monkey() -> None:
     if not os.path.exists(os.path.join(PUBLIC, "rotasi", "Monkey.glb")):
         print("[3d]   rotasi: PERINGATAN rotasi/Monkey.glb tidak ada", file=sys.stderr)
 
+# --- Rotasi: serigala (predator) diganti model 3D ber-rig (rotasi/Wolf.glb) ---
+# Model Meshy aslinya tidak punya rig; kerangka 20 tulang + bobot kulit +
+# animasi "Running" dibuat oleh tools/wolf-rig/. Animasi diputar saat mengejar.
+ROTASI_WOLF_FN = (
+    'function Zj({isMoving:c}){/*ar-wolf-glb*/'
+    'const g=ke.useRef(null),st=ke.useRef({});'
+    'ke.useEffect(()=>{let dead=!1,root=null;'
+    'new W7().load("./Wolf.glb",gl=>{if(dead||!g.current)return;root=gl.scene;'
+    'root.traverse(o=>{if(o.isMesh){o.castShadow=!0;o.frustumCulled=!1}});'
+    'g.current.add(root);const mx=new Lk(root),clip=gl.animations&&gl.animations[0],act=clip?mx.clipAction(clip):null;'
+    'act&&(act.play(),act.paused=!0);st.current={mx:mx,act:act}},void 0,e=>console.warn("Wolf.glb gagal dimuat",e));'
+    'return()=>{dead=!0;try{st.current.mx&&st.current.mx.stopAllAction();root&&g.current&&g.current.remove(root)}catch(e){}}},[]);'
+    'Xh((o,dt)=>{const s=st.current;if(!s.mx)return;if(s.act)s.act.paused=!c;s.mx.update(Math.min(dt||0,.05))});'
+    'return te.jsxDEV("group",{ref:g,scale:.13,position:[0,0,0]},void 0,!1,void 0,this)}'
+)
+
+
+def patch_rotasi_wolf() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "rotasi", "assets", "index-*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        start = js.find("function Zj({isMoving:c})")
+        end = js.find("function ", start + 20)
+        if start < 0 or end < 0:
+            print("[3d]   rotasi: PERINGATAN komponen predator tidak ditemukan", file=sys.stderr)
+            continue
+        if js[start:end] == ROTASI_WOLF_FN:
+            print("[3d]   rotasi: model serigala GLB sudah terpasang")
+            continue
+        js = js[:start] + ROTASI_WOLF_FN + js[end:]
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(js)
+        print("[3d]   rotasi: model serigala GLB dipasang")
+
+# --- Rotasi: lingkungan hutan alami di sekitar papan ---
+ROTASI_FOREST_FN = (
+    'function __arForestEls(c){/*ar-forest*/'
+    'const J=(t,p,k)=>te.jsxDEV(t,p,k,!0),'
+    'M=(g,a,pos,mat,x)=>J("mesh",Object.assign({position:pos,children:[J(g,{args:a}),J("meshStandardMaterial",mat)]},x||{})),'
+    'out=[],cam=!!window.__arCameraActive;'
+    # lantai hutan (tidak ditampilkan saat kamera AR agar lantai asli terlihat)
+    'cam||out.push(M("circleGeometry",[90*c,64],[0,-.036,0],{color:"#6aa548",roughness:1},{rotation:[-Math.PI/2,0,0]}));'
+    'cam||out.push(M("circleGeometry",[6.4*c,48],[0,-.034,0],{color:"#7a5a3a",roughness:1},{rotation:[-Math.PI/2,0,0]}));'
+    # cincin pepohonan memakai komponen pohon bawaan modul (qj)
+    'const N=22;for(let i=0;i<N;i++){const a=i/N*Math.PI*2+(i%3)*.07,r=(i%2?7.6:6.7)*c+(i%5)*.12*c;'
+    'out.push(J(qj,{position:[Math.cos(a)*r,0,Math.sin(a)*r],type:i%3===1?"oak":"pine"},"f"+i))}'
+    # batu, semak, kayu tumbang
+    'const R=[[6.0,.4,.32],[-6.2,1.6,.26],[2.4,-6.1,.3],[-3.1,6.0,.24],[5.6,-3.6,.22],[-5.4,-4.2,.3]];'
+    'R.forEach((b,i)=>out.push(M("dodecahedronGeometry",[b[2]*c,0],[b[0]*c,b[2]*c*.55,b[1]*c],{color:i%2?"#8d8f8a":"#7b7d78",roughness:.95},{rotation:[i,i*2,0]})));'
+    'const S=[[5.9,2.4],[-5.9,-1.9],[1.2,6.1],[-1.6,-6.2],[6.1,-1.2],[-6.0,3.4]];'
+    'S.forEach((b,i)=>out.push(M("sphereGeometry",[.42*c,10,8],[b[0]*c,.25*c,b[1]*c],{color:i%2?"#4f9a3e":"#5aa845",roughness:.85})));'
+    'out.push(M("cylinderGeometry",[.12*c,.14*c,1.6*c,8],[4.6*c,.12*c,5.0*c],{color:"#7a5230",roughness:.9},{rotation:[0,.6,Math.PI/2]}));'
+    'out.push(M("cylinderGeometry",[.1*c,.12*c,1.3*c,8],[-5.0*c,.1*c,-4.6*c],{color:"#6b4728",roughness:.9},{rotation:[0,-.9,Math.PI/2]}));'
+    'return out}'
+)
+
+
+def patch_rotasi_forest() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "rotasi", "assets", "index-*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        changed = False
+        # sisipkan / perbarui fungsi lingkungan hutan sebelum komponen papan (Jj)
+        if "function __arForestEls(c)" in js:
+            st = js.find("function __arForestEls(c)"); en = js.find("function Jj(", st)
+            if js[st:en] != ROTASI_FOREST_FN:
+                js = js[:st] + ROTASI_FOREST_FN + js[en:]; changed = True
+        else:
+            st = js.find("function Jj({scale:c})")
+            if st < 0:
+                print("[3d]   rotasi: PERINGATAN papan tidak ditemukan", file=sys.stderr); continue
+            js = js[:st] + ROTASI_FOREST_FN + js[st:]; changed = True
+        old = 'function Jj({scale:c}){return te.jsxDEV("group",{children:['
+        new = 'function Jj({scale:c}){return te.jsxDEV("group",{children:[...__arForestEls(c),'
+        if new not in js and old in js:
+            js = js.replace(old, new); changed = True
+        reps = [
+            ('color:"#4A2E12",roughness:.7', 'color:"#7a5a3a",roughness:.95'),      # tepi papan: tanah
+            ('color:"#22541d",roughness:.6', 'color:"#5c9a3a",roughness:.95'),      # rumput alami
+            ('[[-5.2*c,-5.2*c],[5.2*c,-5.2*c],[-5.2*c,5.2*c],[5.2*c,5.2*c]].map(', '[].map('),  # tiang & bola emas dihapus
+            ('opacity:.18,depthWrite:!1', 'opacity:.09,depthWrite:!1'),            # warna kuadran lebih lembut
+        ]
+        for a, b in reps:
+            if a in js:
+                js = js.replace(a, b); changed = True
+        if changed:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(js)
+            print("[3d]   rotasi: lingkungan hutan dipasang/diperbarui")
+        else:
+            print("[3d]   rotasi: lingkungan hutan sudah terpasang")
+
 MODULES = ["bird", "refleksi", "translasi", "rotasi", "dilatasi"]
 
 
@@ -638,6 +730,8 @@ def main() -> int:
     patch_refleksi_builder()
     patch_refleksi_village()
     patch_rotasi_monkey()
+    patch_rotasi_wolf()
+    patch_rotasi_forest()
     return 0
 
 
