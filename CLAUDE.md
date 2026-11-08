@@ -225,3 +225,20 @@ unicode-font-resolver v1.0.1.
 - Kebijakan wajib menyebut ARCore (Google Play Services for AR) dan Kebijakan
   Privasi Google.
 
+## Rumput 3D, tinggi tanah & tulisan (ar-polyfill.js)
+
+- **Rumput 3D** (`arBuildBlades`): rumpun helai (4 segitiga) digabung jadi satu
+  mesh anak `GRASS.ref`, maks. ±9 ribu rumpun. Hanya tumbuh di bagian rumput
+  (topeng tanah dihitung di GPU dengan derau yang sama dengan lantai), menjauhi
+  garis kisi (pita 0,2 kotak), mengikuti bukit, bergoyang (`uArTime`).
+  Konfigurasi per modul di `BLADES.cfg` (jarak kisi, pusat, setengah lebar
+  kisi, radius). Disembunyikan saat lantai disembunyikan atau saat ARCore aktif.
+- **Hash derau tanpa `sin()`** (`arH`) sehingga JS `window.__arGroundH(x, z, mod)`
+  memberi tinggi bukit yang identik dengan shader. Dipakai agar pohon/hewan
+  berdiri di permukaan bukit (Dilatasi: `A4`; Rotasi: pohon `qj` & semak).
+- **Tulisan mencolok** (`arTextPop`): semua angka koordinat (teks troika)
+  kuning `#ffe600`, tebal, tepi hitam, 1,35× lebih besar, selalu di atas rumput.
+  Koordinat memakai label kanvas sendiri (`eS`) dan Translasi memakai sprite
+  (`createTextSprite`); keduanya dipatch lewat `VIVID_GRIDS`.
+- Gajah asli & bayangan Dilatasi memakai jam animasi yang sama
+  (`mixer.setTime(clock.elapsedTime % durasi)`), jadi geraknya serempak.

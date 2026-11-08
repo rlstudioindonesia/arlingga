@@ -604,6 +604,7 @@ ROTASI_FOREST_FN = (
     'const P=window.__arRotC[u]||(window.__arRotC[u]=new Promise((res,rej)=>new W7().load(u,x=>res(x.scene),void 0,rej)));'
     'P.then(sc=>{if(dead||!g.current)return;inst=sc.clone(!0);inst.traverse(o=>{o.isMesh&&(o.castShadow=!0,o.receiveShadow=!0)});g.current.add(inst)}).catch(err=>console.warn(u+" gagal dimuat",err));'
     'return()=>{dead=!0;try{inst&&g.current&&g.current.remove(inst)}catch(err){}}},[u]);'
+    'Xh(()=>{g.current&&window.__arGroundH&&(g.current.position.y=window.__arGroundH(p[0],p[2],"rotasi"))});'
     'return te.jsxDEV("group",{ref:g,position:p,scale:s,rotation:[0,r||0,0]},void 0,!1,void 0,this)}'
 )
 
@@ -708,6 +709,7 @@ ROTASI_PALM_FN = (
     'return()=>{dead=!0;try{inst&&g.current&&g.current.remove(inst)}catch(err){}}},[]);'
     'const h=Math.abs(Math.sin((c[0]+1)*12.9898+(c[2]+1)*78.233))*1e4%1,'
     's=(e==="oak"?.31:e==="bush"?.21:.27)*(.85+h*.35)*(Math.max(Math.abs(c[0]),Math.abs(c[2]))>1.1?1.9:1.3);'
+    'Xh(()=>{g.current&&window.__arGroundH&&(g.current.position.y=window.__arGroundH(c[0],c[2],"rotasi"))});'   # berdiri di permukaan bukit
     'return te.jsxDEV("group",{ref:g,position:c,rotation:[0,h*Math.PI*2,0],scale:s},void 0,!1,void 0,this)}'
 )
 
@@ -742,13 +744,13 @@ DILATASI_ELEPHANT_FN = (
     'inst.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.castShadow=!0;m.frustumCulled=!1;ms.push(m.material)}});'
     'mats.current=ms;inner.current.add(inst);'
     # animasi Idle: belalai berayun/melengkung, kepala mengangguk, telinga mengipas
-    'const clip=gl.animations&&gl.animations[0];if(clip){const mx=new lG(inst),act=mx.clipAction(clip);act.time=Math.random()*clip.duration;act.play();anim.current=mx}'
+    'const clip=gl.animations&&gl.animations[0];if(clip){const mx=new lG(inst),act=mx.clipAction(clip);act.play();mx.__d=clip.duration;anim.current=mx}'
     'apply()}).catch(err=>console.warn("Elephant.glb gagal dimuat",err));'
     'return()=>{dead=!0;try{anim.current&&anim.current.stopAllAction();inst&&inner.current&&inner.current.remove(inst)}catch(err){}}},[]);'
     'const apply=()=>{const hi=a!=="#7A8B99";mats.current.forEach(m=>{m.transparent=r<1;m.opacity=r;m.depthWrite=r>=1;'
     'if(m.color){m.color.set("#ffffff");if(hi){const t=m.color.clone().set(a);m.color.lerp(t,.38)}}m.needsUpdate=!0})};'
     'qe.useEffect(apply,[r,a]);'
-    'ud((st0,dt)=>{anim.current&&anim.current.update(Math.min(dt||0,.05));d.current&&(mL.set(c,c,c),d.current.scale.lerp(mL,.1),gL.set(e[0],e[1],e[2]),d.current.position.lerp(gL,.1))});'
+    'ud((st0,dt)=>{anim.current&&anim.current.setTime(st0.clock.elapsedTime%anim.current.__d);d.current&&(mL.set(c,c,c),d.current.scale.lerp(mL,.1),gL.set(e[0],e[1],e[2]),d.current.position.lerp(gL,.1))});'
     'return O.jsxDEV("group",{ref:d,children:O.jsxDEV("group",{ref:inner,scale:[4.6,3.9,3.2],position:[0,0,.727]},void 0,!1,void 0,this)},void 0,!1,void 0,this)}'
 )
 
@@ -1545,6 +1547,25 @@ VIVID_GRIDS = [
      'cellThickness:1,cellColor:"#5e4329",sectionSize:1,sectionThickness:1.5,sectionColor:"#5e4329"',
      'cellThickness:1.4,cellColor:"#ffe14d",sectionSize:1,sectionThickness:1.4,sectionColor:"#ffe14d"'),
     ("translasi", "main-*.js", "new wu(o,10,4140825,4140825)", "new wu(o,10,16769357,16769357)"),
+    # angka koordinat Translasi: putih tebal bertepi hitam (dulu abu gelap), lebih besar,
+    # selalu tampil di atas rumput 3D
+    ("translasi", "main-*.js",
+     'r.fillStyle=t,r.strokeStyle="#1f2937",r.lineWidth=10,',
+     'r.fillStyle=t==="#1f2937"?"#ffffff":t,r.strokeStyle="#000000",r.lineWidth=16,'),
+    ("translasi", "main-*.js",
+     'r.fillStyle=t==="#1f2937"?"#ffffff":t,r.strokeStyle="#000000",r.lineWidth=16,',
+     'r.fillStyle=t==="#1f2937"?"#ffe600":t,r.strokeStyle="#000000",r.lineWidth=16,'),
+    ("translasi", "main-*.js",
+     'let o=new fl({map:s,depthTest:!0,transparent:!0}),a=new su(o);return a.scale.set(.012,.012,1),a}',
+     'let o=new fl({map:s,depthTest:!1,transparent:!0}),a=new su(o);return a.renderOrder=999,a.scale.set(.016,.016,1),a}'),
+    # Koordinat: label angka (kanvas buatan sendiri, komponen eS) kuning terang
+    # bertepi hitam & lebih besar agar mudah dihitung
+    ("bird", "assets/index-*.js",
+     'const txt=Array.isArray(a)?a.join(""):String(a??""),entry=',
+     'const txt=Array.isArray(a)?a.join(""):String(a??""),num=/^[-+]?\\d+$/.test(txt.trim()),entry='),
+    ("bird", "assets/index-*.js", 'ctx.strokeStyle=oCol||"#ffffff"', 'ctx.strokeStyle=num?"#000000":oCol||"#ffffff"'),
+    ("bird", "assets/index-*.js", 'ctx.fillStyle=col||"#ffffff"', 'ctx.fillStyle=num?"#ffe600":col||"#ffffff"'),
+    ("bird", "assets/index-*.js", 'sc=He.useMemo(()=>[i*1.15,i*1.15,1],[i])', 'sc=He.useMemo(()=>num?[i*1.7,i*1.7,1]:[i*1.15,i*1.15,1],[i,num])'),
     # Refleksi: kisi tegak bidang cermin (dulu biru pucat 22%) -> kuning tegas
     ("refleksi", "assets/index-D*.js",
      'q.jsxDEV("planeGeometry",{args:[.015,11]}',
@@ -1573,6 +1594,37 @@ def patch_vivid_grids() -> None:
                 with open(path, "w", encoding="utf-8") as fh:
                     fh.write(js.replace(old, new))
             print(f"[kisi] {os.path.relpath(path, PUBLIC)}: {old[:40]!r} x{n}")
+
+
+# Pohon/hewan/semak Dilatasi berdiri tepat di permukaan bukit lantai rumput:
+# medan hutan bawaan (A4) sudah diganti bidang rata + bukit dari ar-polyfill.js
+DILATASI_GROUND = [
+    ("function A4(c,e){const t=c-7,r=e+5,a=Math.sqrt(t*t+r*r);if(a<18)return 0;",
+     "function A4(c,e){/*ar-ground-h*/if(window.__arGroundH)return window.__arGroundH(c,e,\"dilatasi\");const t=c-7,r=e+5,a=Math.sqrt(t*t+r*r);if(a<18)return 0;"),
+]
+# Rotasi: serigala tidak berdiri dekat rumah zona aman (rumah ~2,7 kotak lebar),
+# pohon di kisi juga menjauh dari rumah
+ROTASI_SPACING = [
+    ("for(;d===r&&h===a||d===f[0]&&h===f[1]||d===0&&h===0;)",
+     "for(;d===r&&h===a||Math.hypot(d-f[0],h-f[1])<3.2||Math.hypot(d-r,h-a)<1.5||d===0&&h===0;)"),
+    ("M===0&&N===0||M===o[0]&&N===o[1]||M===f[0]&&N===f[1]||M===g[0]&&N===g[1]||b.push([M,N])",
+     "M===0&&N===0||M===o[0]&&N===o[1]||Math.hypot(M-f[0],N-f[1])<2.2||Math.hypot(M-g[0],N-g[1])<1.5||b.push([M,N])"),
+]
+
+
+def patch_ground_spacing() -> None:
+    for module, reps in (("dilatasi", DILATASI_GROUND), ("rotasi", ROTASI_SPACING)):
+        for path in glob.glob(os.path.join(PUBLIC, module, "assets", "index-*.js")):
+            with open(path, encoding="utf-8") as fh:
+                js = fh.read()
+            n = 0
+            for old, new in reps:
+                if old in js and new not in js:
+                    js = js.replace(old, new); n += 1
+            if n:
+                with open(path, "w", encoding="utf-8") as fh:
+                    fh.write(js)
+            print(f"[3d]   {module}: tanah/jarak {n} patch")
 
 
 RENDER_HOOK_RE = re.compile(r"render=function\((\w+),(\w+)\)\{if\(\2!==void 0&&\2\.isCamera!==!0\)")
@@ -1631,6 +1683,7 @@ def main() -> int:
     patch_bird_nest()
     patch_render_hook()
     patch_vivid_grids()
+    patch_ground_spacing()
     patch_refleksi_texts()
     patch_refleksi_no_emulator()
     patch_quiz_variety()

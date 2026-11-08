@@ -1782,7 +1782,7 @@
     bird: [0x8b5a2b], dilatasi: [0x7a5a3a], rotasi: [0x7d5d3d], translasi: [0x8a6240],
     refleksi: [0x6c9a46, 0x7f9a4e, 0x94905a, 0xa7875c]
   } };
-  window.__arGrassDebug = function() { return { ready: GRASS.ready, tex: !!GRASS.Tex, plane: !!GRASS.Plane, flat: GRASS.flat, n: GRASS.n, mod: currentModuleId() }; };
+  window.__arGrassDebug = function() { return { blades: BLADES.mesh ? BLADES.mesh.geometry.attributes.position.count / 3 : 0, ready: GRASS.ready, tex: !!GRASS.Tex, plane: !!GRASS.Plane, flat: GRASS.flat, n: GRASS.n, mod: currentModuleId() }; };
   function grassColorMatch(m, list) {
     if (!m || !m.color || !m.isMeshStandardMaterial) return false;
     var h = m.color.getHex ? (m.color.getHexString ? parseInt(m.color.getHexString(), 16) : m.color.getHex()) : -1;
@@ -1798,7 +1798,7 @@
   // lalu bukit naik perlahan sampai 1,7x radius. Tinggi dari derau 2 oktaf.
   var AR_GLSL_NOISE =
     'varying vec3 vArW;\nuniform vec3 uArFlat;\nuniform vec2 uArHill;\nuniform mat4 uArRoot;\nuniform vec3 uArUp;\n' +
-    'float arH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
+    'float arH(vec2 p){ vec3 p3 = fract(vec3(p.xyx) * 0.1031); p3 += dot(p3, p3.yzx + 33.33); return fract((p3.x + p3.y) * p3.z); }\n' +
     'float arN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);' +
     ' return mix(mix(arH(i), arH(i + vec2(1.0, 0.0)), f.x), mix(arH(i + vec2(0.0, 1.0)), arH(i + vec2(1.0, 1.0)), f.x), f.y); }\n' +
     'float arF(vec2 p){ float v = 0.0, a = 0.55; for (int k = 0; k < 4; k++) { v += a * arN(p); p = p * 2.03 + vec2(17.3, 9.1); a *= 0.5; } return v; }\n' +
@@ -1963,11 +1963,178 @@
       grassMixShader(f.m, te, tile);
       f.m.userData.__arGrass = true; f.m.needsUpdate = true;
     });
+    try { arBuildBlades(found, minW, tile); } catch (e) {}
+  }
+
+  // --- Tinggi tanah (bukit) di JS, identik dengan arHt() di shader ---
+  function arFr(x) { return x - Math.floor(x); }
+  function arHJ(x, y) {
+    var a = arFr(x * 0.1031), b = arFr(y * 0.1031), c = arFr(x * 0.1031);
+    var d = a * (b + 33.33) + b * (c + 33.33) + c * (a + 33.33);
+    a += d; b += d; c += d;
+    return arFr((a + b) * c);
+  }
+  function arNJ(x, y) {
+    var ix = Math.floor(x), iy = Math.floor(y), fx = x - ix, fy = y - iy;
+    fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    var a = arHJ(ix, iy), b = arHJ(ix + 1, iy), c = arHJ(ix, iy + 1), d = arHJ(ix + 1, iy + 1);
+    return (a + (b - a) * fx) + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy;
+  }
+  function arSS(e0, e1, x) { var t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); }
+  // (x, z) dalam ruang lokal grup papan -> tinggi bukit di titik itu
+  window.__arGroundH = function(x, z, mod) {
+    var F = GRASS.flat || (mod && GRASS.flatCfg[mod]);
+    if (!F || !(F.r > 0)) return 0;
+    var d = Math.hypot(x - F.x, z - F.y), m = arSS(F.r, F.r * 1.7, d);
+    if (m <= 0) return 0;
+    var qx = x / (F.r * 1.1), qz = z / (F.r * 1.1);
+    var h = arNJ(qx, qz) * 0.65 + arNJ(qx * 2.07 + 3.7, qz * 2.07 + 1.3) * 0.35;
+    return m * F.r * 0.3 * arSS(0.3, 0.85, h);
+  };
+
+  // --- Rumput 3D: rumpun helai yang berdiri & bergoyang ---
+  // Hanya tumbuh di bagian rumput (topeng tanah dihitung di GPU dengan derau
+  // yang sama dengan lantai), menjauhi garis kisi agar koordinat terbaca, dan
+  // mengikuti tinggi bukit. grid = jarak garis kisi (ruang lokal papan).
+  var BLADES = { cfg: {
+    bird: { grid: 1, gx: 0, gz: 0, half: 15, outer: 27, h: 0.3 },
+    dilatasi: { grid: 1, gx: 2.5, gz: -2.5, half: 15, outer: 27, h: 0.3 },
+    refleksi: { grid: 0, gx: 0, gz: -0.5, half: 0, outer: 17, h: 0.24 },
+    rotasi: { auto: 10.1 }, translasi: { auto: 10.3 }
+  }, mesh: null, ground: null, time: { value: 0 } };
+  function arBuildBlades(found, minW, tile) {
+    var mod = currentModuleId(), C = BLADES.cfg[mod];
+    if (!C || BLADES.mesh || !GRASS.ref || !GRASS.flat) return;
+    var ref = found.filter(function(f) { return f.w === minW; })[0];
+    var rs = GRASS.rootScale || 1, minL = minW / rs;
+    var me = ref.o.matrixWorld.elements, ri = GRASS.rootInv.elements;
+    var gy = ri[1] * me[12] + ri[5] * me[13] + ri[9] * me[14] + ri[13];
+    var bx = ri[0] * me[12] + ri[4] * me[13] + ri[8] * me[14] + ri[12];
+    var bz = ri[2] * me[12] + ri[6] * me[13] + ri[10] * me[14] + ri[14];
+    var grid, gx, gz, half, outer, H;
+    if (C.auto) { grid = minL / C.auto; gx = bx; gz = bz; half = minL * 0.5; outer = minL * 2.4; H = grid * 0.3; }
+    else { grid = C.grid; gx = C.gx; gz = C.gz; half = C.half; outer = C.outer; H = C.h; }
+    var unit = grid || 1;
+    var sp = unit * 0.2, area = Math.PI * outer * outer;
+    if (area / (sp * sp) > 9000) sp = Math.sqrt(area / 9000);
+    var seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    var pos = [], col = [], root = [], nrm = [];
+    var Fc = GRASS.flat;
+    for (var x = gx - outer; x < gx + outer; x += sp) {
+      for (var z = gz - outer; z < gz + outer; z += sp) {
+        var px = x + (rnd() - 0.5) * sp, pz = z + (rnd() - 0.5) * sp;
+        if (Math.hypot(px - Fc.x, pz - Fc.y) > outer) continue;
+        if (grid > 0) {
+          var inGrid = Math.abs(px - gx) < half + grid * 0.15 && Math.abs(pz - gz) < half + grid * 0.15;
+          if (inGrid) {
+            var ux = arFr((px - gx) / grid), uz = arFr((pz - gz) / grid);
+            var dl = Math.min(ux, 1 - ux, uz, 1 - uz);
+            if (dl < 0.2) continue;                                       // jauhi garis kisi
+          }
+        }
+        var y = gy + window.__arGroundH(px, pz, mod) + H * 0.02;
+        var hs = H * (0.65 + rnd() * 0.7), shade = 0.8 + rnd() * 0.35;
+        for (var k = 0; k < 4; k++) {
+          var a = rnd() * Math.PI, w = hs * 0.12, lean = (rnd() - 0.5) * hs * 0.5;
+          var ox = (rnd() - 0.5) * sp * 0.5, oz = (rnd() - 0.5) * sp * 0.5;
+          var cx = px + ox, cz = pz + oz, dx = Math.cos(a) * w, dz = Math.sin(a) * w;
+          var tx = cx + Math.cos(a + 1.57) * lean, tz = cz + Math.sin(a + 1.57) * lean;
+          pos.push(cx - dx, y, cz - dz, cx + dx, y, cz + dz, tx, y + hs, tz);
+          var br = 0.14 * shade, bg = 0.3 * shade, bb = 0.05 * shade;
+          var tr = 0.4 * shade, tg = 0.66 * shade, tb = 0.14 * shade;
+          col.push(br, bg, bb, br, bg, bb, tr, tg, tb);
+          for (var v = 0; v < 3; v++) { root.push(px, pz, v === 2 ? 1 : 0); nrm.push(0, 1, 0); }
+        }
+      }
+    }
+    if (!pos.length) return;
+    var BG = Object.getPrototypeOf(GRASS.Plane.prototype).constructor;
+    var BA = ref.o.geometry.attributes.position.constructor;
+    var g = new BG();
+    g.setAttribute('position', new BA(new Float32Array(pos), 3));
+    g.setAttribute('color', new BA(new Float32Array(col), 3));
+    g.setAttribute('normal', new BA(new Float32Array(nrm), 3));
+    g.setAttribute('arRoot', new BA(new Float32Array(root), 3));
+    var m = new ref.m.constructor({ vertexColors: true, roughness: 1, metalness: 0, side: 2 });
+    var u = ref.m.userData.__arMixU;
+    m.customProgramCacheKey = function() { return 'arBlades2'; };
+    m.onBeforeCompile = function(sh) {
+      sh.uniforms.uArPatch = u.uArPatch; sh.uniforms.uArTime = BLADES.time;
+      sh.uniforms.uArGrid = { value: unit }; sh.uniforms.uArH = { value: H };
+      sh.uniforms.uArFlat = u.uArFlat; sh.uniforms.uArHill = u.uArHill;
+      sh.vertexShader = AR_GLSL_NOISE.replace('varying vec3 vArW;\n', '') +
+        'attribute vec3 arRoot;\nuniform float uArPatch;\nuniform float uArTime;\nuniform float uArGrid;\nuniform float uArH;\n' +
+        sh.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\n' +
+          // tidak tumbuh di bercak tanah (topeng sama dengan lantai)
+          ' vec2 arP = arRoot.xy / uArPatch;\n' +
+          ' float arR = arF(arP + 0.35 * vec2(arN(arP * 3.1), arN(arP * 3.1 + 5.2))) + 0.05 * (arN(arP * 15.0) - 0.5);\n' +
+          ' float arKeep = 1.0 - smoothstep(0.49, 0.515, arR);\n' +
+          ' float arTop = arRoot.z;\n' +
+          ' transformed.y = mix(transformed.y - uArH * 1.8, transformed.y, arKeep);\n' +
+          // goyangan angin di ujung helai
+          ' float arW = sin(uArTime * 1.7 + arRoot.x * 2.3 / uArGrid + arRoot.y * 1.7 / uArGrid);\n' +
+          ' transformed.x += arTop * arW * uArH * 0.16;\n' +
+          ' transformed.z += arTop * cos(uArTime * 1.3 + arRoot.x * 1.1 / uArGrid) * uArH * 0.1;\n');
+      // kedua sisi helai diterangi seperti lantai (normal selalu ke atas)
+      sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>',
+        '#include <normal_fragment_begin>\n normal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);');
+    };
+    var mesh = new ref.o.constructor(g, m);
+    mesh.name = 'arBlades'; mesh.frustumCulled = false; mesh.castShadow = false; mesh.receiveShadow = true;
+    GRASS.ref.add(mesh);
+    BLADES.mesh = mesh; BLADES.ground = ref.o;
+  }
+  function arBladesTick() {
+    if (!BLADES.mesh) return;
+    BLADES.time.value = performance.now() / 1000;
+    var vis = true;
+    for (var o = BLADES.ground; o; o = o.parent) if (!o.visible) { vis = false; break; }
+    BLADES.mesh.visible = vis && !(ARC && ARC.on);
+  }
+
+  // --- Tulisan 3D mencolok (angka koordinat mudah dihitung) ---
+  // Teks troika: tepi hitam tebal; angka dicetak tebal & selalu di atas rumput.
+  // Angka berwarna pucat/gelap -> putih; warna sumbu yang sudah cerah dipertahankan.
+  var TXT = { t: 0 };
+  function arTxtVivid(c) {
+    var h = typeof c === 'string' ? (c.charAt(0) === '#' && c.length === 7 ? parseInt(c.slice(1), 16) : -1) : (typeof c === 'number' ? c : -1);
+    if (h < 0) return false;
+    var r = ((h >> 16) & 255) / 255, g = ((h >> 8) & 255) / 255, b = (h & 255) / 255;
+    var mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+    return mx > 0.6 && (mx - mn) / (mx || 1) > 0.45;
+  }
+  function arTextPop(scene) {
+    var now = performance.now();
+    if (now - TXT.t < 1500) return;
+    TXT.t = now;
+    scene.traverse(function(o) {
+      if (typeof o.text !== 'string' || typeof o.sync !== 'function') return;
+      var key = o.text + '|' + o.color;
+      if (o.userData.__arTxt === key) return;
+      var t = o.text.trim(), num = /^[-+]?\d+(\.\d+)?$/.test(t) || /^\(?-?\d+\s*,\s*-?\d+\)?$/.test(t);
+      if (num) {
+        o.color = 0xffe600;                                   // kuning terang, seragam di semua modul
+        o.fontWeight = 'bold';
+        o.outlineWidth = '14%';
+        if (!o.userData.__arTxtBig && typeof o.fontSize === 'number') { o.fontSize *= 1.35; o.userData.__arTxtBig = true; }
+        o.renderOrder = 1000;
+        try { if (o.material && !Array.isArray(o.material)) { o.material.depthTest = false; } } catch (e) {}
+      } else if (!o.outlineWidth) {
+        o.outlineWidth = '10%';
+      }
+      o.outlineColor = 0x000000;
+      o.userData.__arTxt = o.text + '|' + o.color;
+      try { o.sync(); } catch (e) {}
+    });
   }
   // Dipanggil dari WebGLRenderer.render setiap modul (disisipkan apply_ar_theme.py)
   window.__arRenderHook = function(scene, camera, renderer) {
     try { if (!renderer || !renderer.getRenderTarget || renderer.getRenderTarget() === null) perfHook(renderer); } catch (e) {}
     try { if (scene && scene.isScene && (!renderer || !renderer.getRenderTarget || renderer.getRenderTarget() === null)) arGrassFloor(scene); } catch (e) {}
+    try { arBladesTick(); } catch (e) {}
+    try { if (scene && scene.isScene) arTextPop(scene); } catch (e) {}
     try { if (GRASS.ref && GRASS.rootInv) { GRASS.ref.updateWorldMatrix(true, false); GRASS.rootInv.copy(GRASS.ref.matrixWorld).invert(); var ue = GRASS.ref.matrixWorld.elements; GRASS.rootUp.x = ue[4]; GRASS.rootUp.y = ue[5]; GRASS.rootUp.z = ue[6]; } } catch (e) {}
     try {
       if (!ARC.on || !camera || !camera.isPerspectiveCamera || !scene || !scene.isScene) return;
