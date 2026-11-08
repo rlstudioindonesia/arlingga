@@ -390,6 +390,11 @@ REFLEKSI_BUILDER_SIMPLE = [
     # Saat diam menghadap siswa (bukan membelakangi), saat membangun menghadap gerbang
     ("let R=Math.PI;o>=1&&o<4.5&&(R=Math.PI+Math.sin(y)*.1)",
      "let R=-.35;o>=1&&o<4.5&&(R=Math.PI+Math.sin(y)*.1),o>=5&&(R=Math.PI)"),
+    # Pekerja tetap di tanah (tanpa jetpack melayang) & tidak menghilang di akhir
+    ("3:new Q(1,3.8,0),4:new Q(3,3.8,0)", "3:new Q(1,0,0),4:new Q(3,0,0)"),
+    ("5:new Q(0,0,-12)", "5:new Q(2.8,0,4.6)"),
+    ("d=o===3||o===4,h=o>=5", "d=!1,h=o>=5"),
+    ("o>=5&&(R=Math.PI)", "o>=5&&(R=-.35)"),
 ]
 
 
@@ -409,7 +414,7 @@ def patch_refleksi_builder() -> None:
             js = js[:start] + REFLEKSI_BUILDER_JSX + js[end:]
             changed = True
             print("[3d]   refleksi: karakter pekerja diperbarui")
-        elif 'capsuleGeometry",[.25,.32' in js:
+        elif 'capsuleGeometry",[.25,.32' in js or '/*ar-worker-jsx*/' in js:
             print("[3d]   refleksi: karakter pekerja sudah diperbarui")
         else:
             print("[3d]   refleksi: PERINGATAN fungsi karakter tidak ditemukan", file=sys.stderr)
@@ -455,7 +460,7 @@ REFLEKSI_VILLAGE_FN = (
     'const tower=(x)=>{kids.push(M("boxGeometry",[1.6,3.6,1.6],[x,1.8,0],{color:"#a89f8c",roughness:.95}));'
     'kids.push(M("boxGeometry",[1.9,.28,1.9],[x,3.74,0],{color:CAP,roughness:.9}));'
     'kids.push(M("coneGeometry",[1.45,1.2,4],[x,4.48,0],{color:"#a5452f",roughness:.7},{rotation:[0,Math.PI/4,0]}))};'
-    'tower(-5);tower(5);'
+    ''
     # dua rumah desa simetris di balik tembok
     'const house=(x,z,r)=>{kids.push(J(__ArGlbR,{url:"../rotasi/Cottage.glb",position:[x,0,z],scale:1.9,rot:r},"h"+x))};'
     'house(-6.6,-5.4,.25);house(6.6,-5.4,-.25);house(0,-8.6,0);'
@@ -839,31 +844,111 @@ REFLEKSI_BRICK_RENDER_NEW = 'q.jsxDEV("mesh",{ref:h,castShadow:!0,children:__arB
 
 
 def patch_refleksi_wallgate() -> None:
-    """Gerbang soal disusun bata demi bata; tiap bata = model Weathered Red Brick."""
-    render_re = re.compile(r'q\.jsxDEV\("mesh",\{ref:h,children:\[q\.jsxDEV\("boxGeometry",\{args:e\},void 0,!1,\{[^{}]*\},this\),q\.jsxDEV\("meshStandardMaterial",\{\.\.\.t\},void 0,!1,\{[^{}]*\},this\)\]\},void 0,!0,\{[^{}]*\},this\)\}')
+    """Soal Refleksi = tembok bata (Overgrown Brick Wall) yang direfleksikan; tanpa gapura."""
     for path in glob.glob(os.path.join(PUBLIC, "refleksi", "assets", "index-D*.js")):
         with open(path, encoding="utf-8") as fh:
             js = fh.read()
         changed = False
-        if REFLEKSI_GATE_NEW in js:
-            js = js.replace(REFLEKSI_GATE_NEW, REFLEKSI_GATE_OLD); changed = True
-        if "function __ArWallGate(" in js:
+        # komponen tembok soal
+        if "function __ArWallGate(" not in js:
+            a = js.find("function t4(")
+            js = js[:a] + REFLEKSI_WALL_GATE + js[a:]; changed = True
+        else:
             a = js.find("function __ArWallGate("); b = js.find("function ", a + 20)
-            js = js[:a] + js[b:]; changed = True
-        if "function __arBrickInit()" not in js:
-            a = js.find("function wJ(")
-            js = js[:a] + REFLEKSI_BRICK_HELPER + js[a:]; changed = True
-        if REFLEKSI_BRICK_HOOK_NEW not in js and REFLEKSI_BRICK_HOOK_OLD in js:
-            js = js.replace(REFLEKSI_BRICK_HOOK_OLD, REFLEKSI_BRICK_HOOK_NEW); changed = True
-        js2, n = render_re.subn(lambda m: REFLEKSI_BRICK_RENDER_NEW, js, count=1)
-        if n:
-            js = js2; changed = True
+            if js[a:b] != REFLEKSI_WALL_GATE:
+                js = js[:a] + REFLEKSI_WALL_GATE + js[b:]; changed = True
+        if REFLEKSI_GATE_OLD in js:
+            js = js.replace(REFLEKSI_GATE_OLD, REFLEKSI_GATE_NEW); changed = True
+        # gapura dihilangkan: pintu kayu & balok atas/bawah pada objek soal
+        for pat in ("q.jsxDEV(AJ,{position:[R,D,h/2+.02]", 'q.jsxDEV("mesh",{position:[R,M+.08,0]', 'q.jsxDEV("mesh",{position:[R,S-.08,0]'):
+            if pat in js and ("!1&&" + pat) not in js:
+                js = js.replace(pat, "!1&&" + pat, 1); changed = True
         if changed:
             with open(path, "w", encoding="utf-8") as fh:
                 fh.write(js)
-            print("[3d]   refleksi: gerbang soal dari bata satuan dipasang")
+            print("[3d]   refleksi: soal tembok bata (tanpa gapura) dipasang")
         else:
-            print("[3d]   refleksi: gerbang soal bata sudah terpasang")
+            print("[3d]   refleksi: soal tembok bata sudah terpasang")
+
+# --- Refleksi: pekerja = model "Safety Supervisor" ber-rig (refleksi/Worker.glb) ---
+# Lengan mengikuti rotasi lengan dari logika permainan, kaki melangkah sesuai kecepatan.
+REFLEKSI_WORKER_COMP = 'function __ArWorker({armL:aL,armR:aR,body:bd}){/*ar-worker*/const g=ue.useRef(null),bn=ue.useRef(null),st=ue.useRef({ph:0,px:null});ue.useEffect(()=>{let dead=!1,sc=null;new FF().load("./Worker.glb",gl=>{if(dead||!g.current)return;sc=gl.scene;const b={};sc.traverse(o=>{o.isBone&&(b[o.name]=o);o.isMesh&&(o.castShadow=!0,o.frustumCulled=!1)});bn.current=b;g.current.add(sc)},void 0,()=>{});return()=>{dead=!0;try{sc&&g.current&&g.current.remove(sc)}catch(e){}}},[]);const Q=(o,a,c)=>{const sa=Math.sin(a/2),ca=Math.cos(a/2),sb=Math.sin(c/2),cb=Math.cos(c/2);o.quaternion.set(sa*cb,-sa*sb,ca*sb,ca*cb)};Gi((s0,dt)=>{const b=bn.current;if(!b)return;dt=Math.min(dt||.016,.05);const al=aL&&aL.current?aL.current.rotation.x:0,ar=aR&&aR.current?aR.current.rotation.x:0;Q(b.upperArmL,al,1.25);Q(b.upperArmR,ar,-1.25);Q(b.foreArmL,0,.12);Q(b.foreArmR,0,-.12);const S=st.current,p=bd&&bd.current?bd.current.position:null;let sp=0,fly=!1;if(p){if(S.px){sp=Math.hypot(p.x-S.px[0],p.z-S.px[2])/dt}S.px=[p.x,p.y,p.z];fly=p.y>.25}const walk=!fly&&sp>.25;S.ph+=walk?dt*Math.min(12,4+sp*3):0;S.w=(S.w||0)+((walk?1:0)-(S.w||0))*Math.min(1,dt*8);const w=S.w,ph=S.ph,lift=fly?.35:0;Q(b.thighL,(.55*Math.sin(ph))*w-lift,0);Q(b.thighR,(-.55*Math.sin(ph))*w-lift,0);Q(b.shinL,Math.max(0,-.9*Math.sin(ph+.6))*w+lift*1.4,0);Q(b.shinR,Math.max(0,.9*Math.sin(ph+.6))*w+lift*1.4,0)});return q.jsxDEV("group",{ref:g,scale:.95},void 0,!1,void 0,this)}'
+REFLEKSI_BUILDER_JSX2 = 'q.jsxDEV("group",{ref:e,position:[2.8,0,4.6],children:(()=>{/*ar-worker-jsx*/const J=(tt,pp,kk)=>q.jsxDEV(tt,pp,kk,!0),M=(gg,aa,pos,mat,xx)=>J("mesh",Object.assign({position:pos,children:[J(gg,{args:aa}),J(mat.basic?"meshBasicMaterial":"meshStandardMaterial",mat.p)]},xx||{}));return J("group",{scale:1.3,children:[M("circleGeometry",[.42,24],[0,.012,0],{basic:1,p:{color:"#000000",transparent:!0,opacity:.28,depthWrite:!1}},{rotation:[-Math.PI/2,0,0]}),J(__ArWorker,{armL:t,armR:i,body:e}),J("group",{ref:t,position:[-.23,1.3,-.07]}),J("group",{ref:i,position:[.23,1.3,-.07]}),d&&J("group",{position:[0,1.05,-.26],children:[M("cylinderGeometry",[.1,.1,.5,10],[-.14,0,0],{p:{color:"#475a7c",metalness:.6,roughness:.35}}),M("cylinderGeometry",[.1,.1,.5,10],[.14,0,0],{p:{color:"#475a7c",metalness:.6,roughness:.35}}),M("coneGeometry",[.1,.3,10],[-.14,-.32,0],{p:{color:"#ffae3d",emissive:"#f59a1b",emissiveIntensity:1.2}},{rotation:[Math.PI,0,0]}),M("coneGeometry",[.1,.3,10],[.14,-.32,0],{p:{color:"#ffae3d",emissive:"#f59a1b",emissiveIntensity:1.2}},{rotation:[Math.PI,0,0]})]}),J("mesh",{ref:r,position:[0,1.22,.5],visible:!1,children:[J("boxGeometry",{args:[.46,.2,.36]}),J("meshStandardMaterial",{color:"#b4553a",roughness:.85})]})].filter(Boolean)})})()})}'
+
+
+def patch_refleksi_worker() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "refleksi", "assets", "index-D*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        changed = False
+        if "function __ArWorker(" not in js:
+            a = js.find("function TJ({progress:o})")
+            js = js[:a] + REFLEKSI_WORKER_COMP + js[a:]; changed = True
+        else:
+            a = js.find("function __ArWorker("); b = js.find("function ", a + 20)
+            if js[a:b] != REFLEKSI_WORKER_COMP:
+                js = js[:a] + REFLEKSI_WORKER_COMP + js[b:]; changed = True
+        fn = js.find("function TJ({progress:o})")
+        st = js.find('q.jsxDEV("group",{ref:e,position:[2.8,0,4.6],children:(()=>{', fn)
+        en = js.find("function ", fn + 30)
+        if 0 <= st < en and js[st:en] != REFLEKSI_BUILDER_JSX2:
+            js = js[:st] + REFLEKSI_BUILDER_JSX2 + js[en:]; changed = True
+        if changed:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(js)
+            print("[3d]   refleksi: pekerja Safety Supervisor dipasang")
+        else:
+            print("[3d]   refleksi: pekerja Safety Supervisor sudah terpasang")
+
+# --- Koordinat: burung = model "Sunny Skybird" dengan kepakan sayap (bird/Bird.glb) ---
+# Bundel ini tidak memiliki GLTFLoader, jadi GLB dibaca langsung (pembaca kecil)
+# dan sayap digerakkan dengan skinning CPU (bahu & ujung sayap) mengikuti nilai
+# kepakan dari logika permainan (cepat saat terbang, diam saat hinggap, cepat saat marah).
+BIRD_MODEL_COMP = 'function __arParseGLB(buf){/*ar-bird-glb*/const dv=new DataView(buf);let off=12,json=null,bin=null;while(off<buf.byteLength){const ln=dv.getUint32(off,!0),ty=dv.getUint32(off+4,!0);if(ty===0x4E4F534A)json=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,off+8,ln)));else bin=buf.slice(off+8,off+8+ln);off+=8+ln}const T={5126:Float32Array,5123:Uint16Array,5125:Uint32Array,5121:Uint8Array},N={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};const A=i=>{const a=json.accessors[i],bv=json.bufferViews[a.bufferView],C=T[a.componentType],n=a.count*N[a.type];return new C(bin.slice((bv.byteOffset||0)+(a.byteOffset||0),(bv.byteOffset||0)+(a.byteOffset||0)+n*C.BYTES_PER_ELEMENT))};const pr=json.meshes[0].primitives[0],at=pr.attributes;const img=i=>new Promise((res,rej)=>{const im=json.images[i],bv=json.bufferViews[im.bufferView],u=URL.createObjectURL(new Blob([bin.slice(bv.byteOffset||0,(bv.byteOffset||0)+bv.byteLength)],{type:im.mimeType}));const I=new Image();I.onload=()=>res(I);I.onerror=rej;I.src=u});const mat=json.materials[pr.material]||{},pb=mat.pbrMetallicRoughness||{},ti=t=>t?json.textures[t.index].source:null;const bi=ti(pb.baseColorTexture),ni=ti(mat.normalTexture);return Promise.all([bi!=null?img(bi):null,ni!=null?img(ni):null]).then(([bc,nm])=>{const pos=A(at.POSITION),nor=A(at.NORMAL),J=A(at.JOINTS_0),W=A(at.WEIGHTS_0),n=pos.length/3;const wv=new Float32Array(n*4);for(let v=0;v<n;v++)for(let k=0;k<4;k++){const j=J[v*4+k],w=W[v*4+k];if(j>=2&&j<=5)wv[v*4+j-2]+=w}return{pos:pos,base:pos.slice(),nor:nor,nbase:nor.slice(),uv:A(at.TEXCOORD_0),idx:A(pr.indices),wv:wv,bc:bc,nm:nm,n:n}})}function __arBirdDeform(d,f){const a=f*1.35,a2=a*.55,P=[[-.30,.55,-a],[-.62,.62,-a2],[.30,.55,a],[.62,.62,a2]],pos=d.pos,b=d.base,nr=d.nor,nb=d.nbase,wv=d.wv;for(let side=0;side<2;side++){const p1=P[side*2],p2=P[side*2+1],c1=Math.cos(p1[2]),s1=Math.sin(p1[2]),c2=Math.cos(p2[2]),s2=Math.sin(p2[2]);for(let v=0;v<d.n;v++){const w1=wv[v*4+side*2],w2=wv[v*4+side*2+1];if(w1+w2<1e-4)continue;const x=b[v*3],y=b[v*3+1],z=b[v*3+2];let x1=x-p1[0],y1=y-p1[1];const v1x=c1*x1-s1*y1+p1[0],v1y=s1*x1+c1*y1+p1[1];let x2=x-p2[0],y2=y-p2[1];let t2x=c2*x2-s2*y2+p2[0]-p1[0],t2y=s2*x2+c2*y2+p2[1]-p1[1];const v2x=c1*t2x-s1*t2y+p1[0],v2y=s1*t2x+c1*t2y+p1[1];const w0=1-w1-w2;pos[v*3]=w0*x+w1*v1x+w2*v2x;pos[v*3+1]=w0*y+w1*v1y+w2*v2y;pos[v*3+2]=z;const ang=w1*p1[2]+w2*(p1[2]+p2[2]),ca=Math.cos(ang),sa=Math.sin(ang),nx=nb[v*3],ny=nb[v*3+1];nr[v*3]=ca*nx-sa*ny;nr[v*3+1]=sa*nx+ca*ny}}}function __ArBirdModel({wings:w,angry:ag}){const[d,sd]=He.useState(window.__arBirdD||null),geo=He.useRef(null);He.useEffect(()=>{if(d)return;let dead=!1;(window.__arBirdP||(window.__arBirdP=fetch("./Bird.glb").then(r=>r.arrayBuffer()).then(__arParseGLB))).then(x=>{window.__arBirdD=x;dead||sd(x)}).catch(e=>console.warn("Bird.glb gagal dimuat",e));return()=>{dead=!0}},[]);MA(()=>{if(!d||!geo.current)return;const f=w&&w.current&&w.current.children[0]?w.current.children[0].rotation.z:0;if(Math.abs(f-(d.lf||0))<1e-4&&d.lf!==void 0)return;d.lf=f;__arBirdDeform(d,f);const g=geo.current;g.attributes.position&&(g.attributes.position.needsUpdate=!0);g.attributes.normal&&(g.attributes.normal.needsUpdate=!0)});if(!d)return null;const mk=[K.jsxDEV("bufferAttribute",{attach:"attributes-position",args:[d.pos,3]},"p"),K.jsxDEV("bufferAttribute",{attach:"attributes-normal",args:[d.nor,3]},"n"),K.jsxDEV("bufferAttribute",{attach:"attributes-uv",args:[d.uv,2]},"u"),K.jsxDEV("bufferAttribute",{attach:"index",args:[d.idx,1]},"i")];const tx=[d.bc&&K.jsxDEV("texture",{attach:"map",image:d.bc,flipY:!1,colorSpace:"srgb",needsUpdate:!0},"m"),d.nm&&K.jsxDEV("texture",{attach:"normalMap",image:d.nm,flipY:!1,needsUpdate:!0},"nm")].filter(Boolean);return K.jsxDEV("mesh",{castShadow:!0,frustumCulled:!1,position:[0,-.55,0],scale:1.05,children:[K.jsxDEV("bufferGeometry",{ref:geo,children:mk},"g"),K.jsxDEV("meshStandardMaterial",{color:ag?"#ff9c9c":"#ffffff",roughness:.85,children:tx},"mt")]},void 0,!0,void 0,this)}'
+BIRD_INNER_START = 'K.jsxDEV("group",{scale:[.42,.42,.42],rotation:[0,Math.PI,0],children:['
+BIRD_INNER_NEW = ('K.jsxDEV("group",{rotation:[0,Math.PI,0],children:[K.jsxDEV("group",{ref:n,visible:!1,children:[K.jsxDEV("group",{},"a"),K.jsxDEV("group",{},"b")]},"w"),'
+    'K.jsxDEV("group",{ref:i,visible:!1},"k"),K.jsxDEV(__ArBirdModel,{wings:n,angry:e},"m")]},void 0,!0,void 0,this)')
+
+
+def _match_paren(js, start):
+    """Indeks penutup ')' untuk pemanggilan yang dimulai di start (melewati string)."""
+    i = js.find("(", start); depth = 0; q = None
+    while i < len(js):
+        ch = js[i]
+        if q:
+            if ch == "\\": i += 2; continue
+            if ch == q: q = None
+        elif ch in "\"'`": q = ch
+        elif ch == "(": depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0: return i
+        i += 1
+    return -1
+
+
+def patch_bird_model() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "bird", "assets", "index-*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        changed = False
+        if "function __arParseGLB(" not in js:
+            a = js.find("function pj({targetPosition:r,isAngry:e})")
+            js = js[:a] + BIRD_MODEL_COMP + js[a:]; changed = True
+        else:
+            a = js.find("function __arParseGLB("); b = js.find("function pj({targetPosition:r,isAngry:e})")
+            if js[a:b] != BIRD_MODEL_COMP:
+                js = js[:a] + BIRD_MODEL_COMP + js[b:]; changed = True
+        st = js.find(BIRD_INNER_START)
+        if st >= 0:
+            en = _match_paren(js, st)
+            js = js[:st] + BIRD_INNER_NEW + js[en + 1:]; changed = True
+        if changed:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(js)
+            print("[3d]   bird: burung Sunny Skybird (kepak sayap) dipasang")
+        else:
+            print("[3d]   bird: burung Sunny Skybird sudah terpasang")
 
 MODULES = ["bird", "refleksi", "translasi", "rotasi", "dilatasi"]
 
@@ -1024,6 +1109,8 @@ def main() -> int:
     patch_dilatasi_elephant()
     patch_translasi_scene()
     patch_refleksi_wallgate()
+    patch_refleksi_worker()
+    patch_bird_model()
     return 0
 
 
