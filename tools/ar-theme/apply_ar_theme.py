@@ -1160,6 +1160,11 @@ BIRD_NEST_REPS = [
     ('for(let Dt=0;Dt<Le;Dt++)Me.push({x:Y(de),z:Y(de)});',
      'for(let Dt=0,_g=0;Dt<Le&&_g<300;_g++){const _p={x:Y(de),z:Y(de)};if(Math.hypot(_p.x-ee,_p.z-ue)<2.5||Me.some(q=>Math.hypot(q.x-_p.x,q.z-_p.z)<2.5))continue;Me.push(_p);Dt++}'),
     ('meleset ${Ze.toFixed(1)}m dari puncak tebing target', 'meleset ${Ze.toFixed(1)}m dari sarang di pohon sasaran'),
+    # teks cerita/petunjuk: gunung -> pohon bersarang
+    ('"Di tebing tertinggi pegunungan berbatu, "', '"Di hutan yang penuh pohon bersarang, "'),
+    ('"Tingkatan Medan (Gunung)"', '"Tingkat Kesulitan (Pohon Pengecoh)"'),
+    ('"Medan Pegunungan (Tingkat Kesulitan)"', '"Tingkat Kesulitan (Jumlah Pohon Pengecoh)"'),
+    ('kerapatan pohon/rumput, resolusi tebing, dan', 'kerapatan pohon/semak, resolusi tanah, dan'),
     # kisi koordinat terlihat di atas lantai rumput (30x30 = area soal, bukan tak hingga)
     ('!1&&K.jsxDEV(Lne,{position:[0,-.3+.004,0],infiniteGrid:!0,fadeDistance:isAr?30:150,sectionColor:"#403029",cellColor:"#8f7a6f"}',
      'K.jsxDEV(Lne,{position:[0,.006,0],args:[30,30],infiniteGrid:!1,cellSize:1,sectionSize:5,cellThickness:1.1,sectionThickness:1.6,fadeDistance:isAr?60:140,fadeStrength:1,sectionColor:"#24320f",cellColor:"#33461a"}'),
