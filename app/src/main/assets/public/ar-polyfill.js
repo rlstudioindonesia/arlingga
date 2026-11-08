@@ -1190,6 +1190,7 @@
     if (!GY.sm) GY.sm = GY.q.slice();
   }, true);
   function gyroWanted() {
+    if (typeof ARC !== 'undefined' && ARC.on) return false;
     return !!window.__arCameraActive && !(markerState.last && markerState.last.mode === 'qr') && GY.q && (Date.now() - GY.last < 5000);
   }
   window.__arRecenter = function() { if (GY.q) { GY.ref = GY.q.slice(); GY.sm = GY.q.slice(); } commitAll(); };
@@ -1218,6 +1219,7 @@
   }
   function clearBase(c) { if (c) { c.__arBase = null; commit(c); } }
   function commit(c) {
+    if (typeof ARC !== 'undefined' && ARC.on) { c.style.transform = 'none'; c.style.visibility = ''; return; }
     var b = c.__arBase;
     var parts = '';
     var gy = gyroWanted() ? gyroHomography() : null;
@@ -1342,6 +1344,17 @@
   var lastTap = null;
   document.addEventListener('pointerup', function(ev) {
     try {
+      if (typeof ARC !== 'undefined' && ARC.on) {
+        if (!ev.target || ev.target.tagName !== 'CANVAS') return;
+        var tn = Date.now();
+        if (lastTap && tn - lastTap.t < 350 && Math.abs(ev.clientX - lastTap.x) < 40 && Math.abs(ev.clientY - lastTap.y) < 40) {
+          lastTap = null;
+          try { window.AndroidBridge.arcoreRequestHit(ev.clientX / window.innerWidth, ev.clientY / window.innerHeight); } catch (e2) {}
+          return;
+        }
+        lastTap = { t: tn, x: ev.clientX, y: ev.clientY };
+        return;
+      }
       var camFree = !markerState.last && !!window.__arCameraActive;
       if (!camFree && (!markerState.last || markerState.last.mode !== 'full')) return;
       if (!ev.target || ev.target.tagName !== 'CANVAS') return;
@@ -1444,6 +1457,187 @@
     }
   }
   setInterval(function() { try { fitCanvasToFreeArea(); } catch (e) {} }, 400);
+
+
+  // --- 12. ARCore (6DoF): objek benar-benar menempel di lantai ---
+  // Aplikasi Android menjalankan ARCore (kamera + pelacakan posisi & lantai).
+  // Tiap frame, pose kamera ARCore dibaca lewat AndroidBridge.arcoreFrame()
+  // dan kamera 3D modul ditempatkan sesuai pose itu relatif terhadap jangkar
+  // di lantai nyata (lewat hook pada WebGLRenderer.render tiap modul).
+  // Ukuran & lantai adegan diukur otomatis dari isi adegan, jadi tidak perlu
+  // tahu koordinat internal tiap modul. Tanpa ARCore -> mode giroskop.
+  var ARC = { on: false, f: null, aid: -1, H: null, psi: 0, G: null, k: 1, saved: null, cam: null, scene: null, t: 0, hidden: [] };
+  var AR_REAL_WIDTH = 0.9;  // lebar diorama di lantai nyata (meter)
+  function arcoreSupported() {
+    try { return !!(window.AndroidBridge && window.AndroidBridge.arcoreAvailable && window.AndroidBridge.arcoreAvailable()); } catch (e) { return false; }
+  }
+  function arcorePoll() {
+    try {
+      var raw = window.AndroidBridge.arcoreFrame();
+      ARC.f = raw ? JSON.parse(raw) : null;
+    } catch (e) { ARC.f = null; }
+  }
+  window.__arcoreActive = function() { return ARC.on; };
+  window.__arcoreDebug = function() { return { on: ARC.on, G: ARC.G, k: ARC.k, psi: ARC.psi, hidden: ARC.hidden.length, aid: ARC.aid }; };
+  function arHint(show, text) {
+    var el = document.getElementById('ar-core-hint');
+    if (!show) { if (el) el.style.display = 'none'; return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'ar-core-hint';
+      el.className = 'ar-ui-keep';
+      el.innerHTML = '<div class="ar-core-ring"></div><div class="ar-core-text"></div>';
+      document.body.appendChild(el);
+    }
+    el.querySelector('.ar-core-text').textContent = text;
+    el.style.display = '';
+  }
+  function measureScene(scene, vp) {
+    scene.updateMatrixWorld();
+    var boxes = [], hide = [];
+    scene.traverse(function(o) {
+      if (o.name === 'arGround') hide.push(o);
+    });
+    scene.traverseVisible(function(o) {
+      if (!o.isMesh || !o.geometry || o.name === 'arGround') return;
+      var mt = Array.isArray(o.material) ? o.material[0] : o.material;
+      if (mt && (mt.visible === false || (mt.transparent && mt.opacity < 0.05))) return;
+      var g = o.geometry; if (!g.boundingBox && g.computeBoundingBox) g.computeBoundingBox();
+      var b = g.boundingBox; if (!b) return;
+      var e = o.matrixWorld.elements, mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+      for (var i = 0; i < 8; i++) {
+        var x = i & 1 ? b.max.x : b.min.x, y = i & 2 ? b.max.y : b.min.y, z = i & 4 ? b.max.z : b.min.z;
+        var w = [e[0] * x + e[4] * y + e[8] * z + e[12], e[1] * x + e[5] * y + e[9] * z + e[13], e[2] * x + e[6] * y + e[10] * z + e[14]];
+        for (var a = 0; a < 3; a++) { if (w[a] < mn[a]) mn[a] = w[a]; if (w[a] > mx[a]) mx[a] = w[a]; }
+      }
+      var hh = mx[1] - mn[1];
+      if (hh > 0 && Math.min(mx[0] - mn[0], mx[2] - mn[2]) < 0.02 * hh && hh > 0.5 * Math.max(mx[0] - mn[0], mx[2] - mn[2])) return; // latar/billboard tegak
+      if (isFinite(mn[0]) && isFinite(mx[0])) boxes.push({ o: o, mn: mn, mx: mx, ext: Math.max(mx[0] - mn[0], mx[2] - mn[2]), nar: Math.min(mx[0] - mn[0], mx[2] - mn[2]) });
+    });
+    if (!boxes.length) return null;
+    // Bidang datar raksasa (tanah lingkungan) disembunyikan di AR & tidak
+    // ikut dihitung: yang tampil hanya diorama/papan di atas lantai nyata.
+    boxes.forEach(function(b) { b.h = b.mx[1] - b.mn[1]; b.flat = b.h < 0.03 * b.ext; });
+    // Hanya benda yang terlihat di pandangan awal modul (pohon jauh di hutan diabaikan)
+    if (vp) {
+      var inView = boxes.filter(function(b) {
+        var x = (b.mn[0] + b.mx[0]) / 2, y = (b.mn[1] + b.mx[1]) / 2, z = (b.mn[2] + b.mx[2]) / 2;
+        var w = vp[3] * x + vp[7] * y + vp[11] * z + vp[15];
+        if (w <= 0) return false;
+        var nx = (vp[0] * x + vp[4] * y + vp[8] * z + vp[12]) / w, ny = (vp[1] * x + vp[5] * y + vp[9] * z + vp[13]) / w;
+        return Math.abs(nx) < 1.05 && Math.abs(ny) < 1.05;
+      });
+      if (inView.length) {
+        boxes.forEach(function(b) { if (inView.indexOf(b) < 0 && b.flat) inView.push(b); }); // tanah ikut dinilai (lalu disembunyikan bila raksasa)
+        boxes = inView;
+      }
+    }
+    var solid = boxes.filter(function(b) { return !b.flat; });
+    var sw = 0;
+    solid.forEach(function(b) { sw = Math.max(sw, b.ext); });
+    if (!solid.length) sw = boxes.reduce(function(a, b) { return Math.min(a, b.ext); }, 1e9);
+    var rest = boxes.filter(function(b) {
+      // garis sumbu/putus-putus (panjang tapi sempit) TIDAK disembunyikan
+      if (b.flat && b.ext > 3 * sw) { if (b.nar > 0.5 * b.ext && b.o) hide.push(b.o); return false; }
+      return true;
+    });
+    var mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+    rest.forEach(function(b) { for (var a = 0; a < 3; a++) { mn[a] = Math.min(mn[a], b.mn[a]); mx[a] = Math.max(mx[a], b.mx[a]); } });
+    var width = Math.max(1e-4, Math.max(mx[0] - mn[0], mx[2] - mn[2]));
+    return { G: [(mn[0] + mx[0]) / 2, mn[1], (mn[2] + mx[2]) / 2], width: width, hide: hide, n: rest.length };
+  }
+  function inv4(m) {
+    var a = m, o = new Array(16);
+    var b00 = a[0] * a[5] - a[1] * a[4], b01 = a[0] * a[6] - a[2] * a[4], b02 = a[0] * a[7] - a[3] * a[4],
+        b03 = a[1] * a[6] - a[2] * a[5], b04 = a[1] * a[7] - a[3] * a[5], b05 = a[2] * a[7] - a[3] * a[6],
+        b06 = a[8] * a[13] - a[9] * a[12], b07 = a[8] * a[14] - a[10] * a[12], b08 = a[8] * a[15] - a[11] * a[12],
+        b09 = a[9] * a[14] - a[10] * a[13], b10 = a[9] * a[15] - a[11] * a[13], b11 = a[10] * a[15] - a[11] * a[14];
+    var d = b00 * b11 - b01 * b10 + b02 * b09 + b03 * b08 - b04 * b07 + b05 * b06; if (!d) return null; d = 1 / d;
+    o[0] = (a[5] * b11 - a[6] * b10 + a[7] * b09) * d; o[1] = (a[2] * b10 - a[1] * b11 - a[3] * b09) * d;
+    o[2] = (a[13] * b05 - a[14] * b04 + a[15] * b03) * d; o[3] = (a[10] * b04 - a[9] * b05 - a[11] * b03) * d;
+    o[4] = (a[6] * b08 - a[4] * b11 - a[7] * b07) * d; o[5] = (a[0] * b11 - a[2] * b08 + a[3] * b07) * d;
+    o[6] = (a[14] * b02 - a[12] * b05 - a[15] * b01) * d; o[7] = (a[8] * b05 - a[10] * b02 + a[11] * b01) * d;
+    o[8] = (a[4] * b10 - a[5] * b08 + a[7] * b06) * d; o[9] = (a[1] * b08 - a[0] * b10 - a[3] * b06) * d;
+    o[10] = (a[12] * b04 - a[13] * b02 + a[15] * b00) * d; o[11] = (a[9] * b02 - a[8] * b04 - a[11] * b00) * d;
+    o[12] = (a[5] * b07 - a[4] * b09 - a[6] * b06) * d; o[13] = (a[0] * b09 - a[1] * b07 + a[2] * b06) * d;
+    o[14] = (a[13] * b01 - a[12] * b03 - a[14] * b00) * d; o[15] = (a[8] * b03 - a[9] * b01 + a[10] * b00) * d;
+    return o;
+  }
+  function arRestoreCamera() {
+    var c = ARC.cam;
+    if (c && ARC.saved) {
+      c.position.fromArray(ARC.saved.p); c.quaternion.fromArray(ARC.saved.q);
+      if (c.updateProjectionMatrix) c.updateProjectionMatrix();
+    }
+    if (ARC.scene) ARC.scene.visible = true;
+    ARC.hidden.forEach(function(o) { o.visible = o.userData.__arWasVisible !== false; });
+    ARC.hidden = []; ARC.saved = null; ARC.cam = null; ARC.G = null; ARC.aid = -1;
+  }
+  // Dipanggil dari WebGLRenderer.render setiap modul (disisipkan apply_ar_theme.py)
+  window.__arRenderHook = function(scene, camera, renderer) {
+    try {
+      if (!ARC.on || !camera || !camera.isPerspectiveCamera || !scene || !scene.isScene) return;
+      if (renderer && renderer.getRenderTarget && renderer.getRenderTarget() !== null) return;
+      var f = ARC.f;
+      if (ARC.cam && ARC.cam !== camera) return;          // hanya kamera utama
+      if (!ARC.cam) {
+        camera.updateMatrixWorld();
+        ARC.cam = camera; ARC.scene = scene;
+        // pandangan awal modul (sudah diatur agar seluruh adegan terlihat) -> dipakai mengukur diorama
+        var vp = camera.projectionMatrix.clone().multiply(camera.matrixWorldInverse);
+        ARC.saved = { p: camera.position.toArray(), q: camera.quaternion.toArray(), vp: vp.elements.slice() };
+      }
+      var tracking = f && f.tr === 1 && f.v && f.p;
+      var anchored = tracking && f.a;
+      if (!anchored) {
+        scene.visible = false;
+        arHint(true, tracking ? 'Arahkan kamera ke lantai, gerakkan HP perlahan…' : 'Menyiapkan AR… gerakkan HP perlahan ke kiri-kanan');
+        return;
+      }
+      // Jangkar baru (pertama kali / ketuk 2x): ukur adegan & hadapkan ke siswa
+      if (f.aid !== ARC.aid || !ARC.G) {
+        scene.visible = true;
+        ARC.hidden.forEach(function(o) { o.visible = o.userData.__arWasVisible !== false; });
+        var m = measureScene(scene, ARC.saved && ARC.saved.vp);
+        if (!m) return;
+        ARC.G = m.G; ARC.k = m.width / AR_REAL_WIDTH; ARC.aid = f.aid; ARC.H = f.a.slice();
+        ARC.hidden = m.hide;
+        ARC.hidden.forEach(function(o) { o.userData.__arWasVisible = o.visible; o.visible = false; });
+        ARC.psi = Math.atan2(f.v[12] - f.a[0], f.v[14] - f.a[2]);
+      }
+      ARC.H = f.a.slice();                                   // ARCore menyempurnakan posisi jangkar
+      scene.visible = true;
+      arHint(false);
+      var k = ARC.k, H = ARC.H, G = ARC.G, c = Math.cos(-ARC.psi), sN = Math.sin(-ARC.psi), v = f.v;
+      // world -> adegan: p = G + k * Ry(-psi) (w - H)
+      var dx = v[12] - H[0], dy = v[13] - H[1], dz = v[14] - H[2];
+      camera.position.set(G[0] + k * (c * dx + sN * dz), G[1] + k * dy, G[2] + k * (-sN * dx + c * dz));
+      // rotasi kamera: Ry(-psi) * Rw
+      var Rw = [v[0], v[4], v[8], v[1], v[5], v[9], v[2], v[6], v[10]];
+      var Ry = [c, 0, sN, 0, 1, 0, -sN, 0, c];
+      var qq = matToQuat(mmul(Ry, Rw));
+      camera.quaternion.set(qq[0], qq[1], qq[2], qq[3]);
+      // proyeksi ARCore (meter) -> skala adegan (near/far dikali k)
+      var P = f.p.slice(), N = 0.03 * k, F = 60 * k;
+      P[10] = -(F + N) / (F - N); P[14] = -2 * F * N / (F - N);
+      camera.projectionMatrix.fromArray(P);
+      var Pi = inv4(P); if (Pi && camera.projectionMatrixInverse) camera.projectionMatrixInverse.fromArray(Pi);
+    } catch (e) {}
+  };
+  // Siklus: aktif bila kamera AR menyala, tidak dalam mode QR, dan ARCore tersedia
+  (function arcoreLoop() {
+    try {
+      var want = !!window.__arCameraActive && !(markerState.last && markerState.last.mode === 'qr') && arcoreSupported();
+      if (want) {
+        if (!ARC.on) { ARC.on = true; document.documentElement.setAttribute('data-arcore', '1'); }
+        arcorePoll();
+      } else if (ARC.on) {
+        ARC.on = false; document.documentElement.removeAttribute('data-arcore');
+        arRestoreCamera(); arHint(false);
+      }
+    } catch (e) {}
+    requestAnimationFrame(arcoreLoop);
+  })();
 
   // --- 11. Riwayat Pengerjaan (offline) ---
   // Modul memanggil window.__arRecord({...}) setiap siswa memeriksa jawaban.

@@ -8,6 +8,8 @@
 
     <uses-feature android:name="android.hardware.camera" android:required="false" />
     <uses-feature android:name="android.hardware.camera.autofocus" android:required="false" />
+    <!-- ARCore opsional: aplikasi tetap bisa dipasang di HP tanpa ARCore -->
+    <uses-feature android:name="android.hardware.camera.ar" android:required="false" />
 
     <application
         android:allowBackup="true"
@@ -21,6 +23,9 @@
         android:hardwareAccelerated="true"
         android:theme="@style/Theme.MyApplication">
 
+        <meta-data
+            android:name="com.google.ar.core"
+            android:value="optional" />
         <meta-data
             android:name="android.webkit.WebView.MetricsOptOut"
             android:value="true" />

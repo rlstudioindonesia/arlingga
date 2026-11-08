@@ -94,6 +94,8 @@ import com.example.ui.components.ArModeChooserDialog
 import com.example.ui.components.HistoryScreen
 import com.example.ui.components.HomeHubScreen
 import com.example.ui.components.NativeARCameraPreview
+import com.example.ar.ArCoreCameraView
+import com.example.ar.ArCoreState
 import com.example.ui.components.PrivacyPolicyDialog
 import com.example.ui.components.TopBar
 import java.util.concurrent.atomic.AtomicReference
@@ -159,6 +161,24 @@ class AndroidARBridge(
     onRequestCameraPermission()
   }
 
+  // --- ARCore (6DoF): dibaca ar-polyfill.js setiap frame ---
+  @JavascriptInterface
+  fun arcoreAvailable(): Boolean = ArCoreState.running
+
+  @JavascriptInterface
+  fun arcoreFrame(): String = ArCoreState.frameJson
+
+  /** Ketuk 2x di layar: pindahkan objek ke titik lantai itu (koordinat 0..1). */
+  @JavascriptInterface
+  fun arcoreRequestHit(x: Double, y: Double) {
+    ArCoreState.pendingHit = floatArrayOf(x.toFloat(), y.toFloat())
+  }
+
+  @JavascriptInterface
+  fun arcoreResetAnchor() {
+    ArCoreState.resetRequested = true
+  }
+
   @JavascriptInterface
   fun onCameraError(errorMessage: String) {
     android.util.Log.w("ARScan", "Camera JS notice: $errorMessage")
@@ -186,6 +206,17 @@ fun ARScreen() {
   var scannerModule by remember { mutableStateOf<ARModule?>(null) }
   var showCameraNotice by remember { mutableStateOf(false) }
   var isCameraActive by remember { mutableStateOf(false) }
+  // ARCore (objek menempel di lantai). null = masih dicek; gagal -> kamera biasa + giroskop
+  var arCoreSupported by remember { mutableStateOf<Boolean?>(null) }
+  var arCoreFailed by remember { mutableStateOf(false) }
+  LaunchedEffect(Unit) {
+    repeat(20) {
+      val a = ArCoreState.availability(context)
+      if (a != null) { arCoreSupported = a; return@LaunchedEffect }
+      delay(250)
+    }
+    arCoreSupported = false
+  }
   var pendingPermissionRequest by remember { mutableStateOf<PermissionRequest?>(null) }
 
   // Keep thread-safe reference synchronized with Compose state
@@ -381,9 +412,17 @@ fun ARScreen() {
       ) {
         // Native Android Camera2 Preview behind the UI/WebView when AR camera is active
         if (isCameraActive && hasCameraPermission && currentModule.isWebXRModule) {
-          NativeARCameraPreview(
-            modifier = Modifier.fillMaxSize()
-          )
+          if (arCoreSupported == true && !arCoreFailed) {
+            // ARCore: kamera + pelacakan posisi HP & lantai -> objek menempel di lantai
+            ArCoreCameraView(
+              modifier = Modifier.fillMaxSize(),
+              onFailed = { arCoreFailed = true }
+            )
+          } else {
+            NativeARCameraPreview(
+              modifier = Modifier.fillMaxSize()
+            )
+          }
         }
 
         // Persistent 3D WebXR WebView: warm and persistent across navigation
