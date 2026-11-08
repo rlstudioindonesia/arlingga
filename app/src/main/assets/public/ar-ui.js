@@ -264,6 +264,22 @@
   var HEAD = {
     bird: {
       icon: '🦅', title: 'Koordinat AR', sub: 'Sarang Burung Bubu • Koordinat (x, y)',
+      after: function () {
+        // Tombol langkah ±0,5 tidak diperlukan (penyetelan halus lewat slider)
+        var btns = document.querySelectorAll('.ar-panel button');
+        for (var i = 0; i < btns.length; i++) {
+          var t = (btns[i].textContent || '').trim();
+          if (t === '-0.5' || t === '+0.5') btns[i].setAttribute('data-ar-hide', 'collapse');
+        }
+        // Notifikasi hasil (toast) di atas: kartu seragam
+        var toasts = document.querySelectorAll('[class*="w-[92%]"][class*="max-w-[460px]"] > [class*="rounded-3xl"][class*="border-2"]');
+        for (var j = 0; j < toasts.length; j++) {
+          var tc = toasts[j];
+          tc.classList.add('ar-toast');
+          var ok = /akurasi|berhasil|tepat/i.test(tc.textContent || '');
+          tc.setAttribute('data-ar-tone', ok ? 'success' : 'danger');
+        }
+      },
       hide: ['header.absolute[class*="left-3"][class*="right-3"]'],
       chips: function () {
         var h = document.querySelector('header.absolute[class*="left-3"]');

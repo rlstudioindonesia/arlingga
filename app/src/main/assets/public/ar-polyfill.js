@@ -148,6 +148,7 @@
 
   // --- 2. CSS Transparency Management ---
   function setPageTransparent(transparent) {
+    try { document.documentElement.setAttribute('data-ar-cam', transparent ? '1' : '0'); } catch (e0) {}
     try {
       var styleEl = document.getElementById('ar-transparency-style');
       if (transparent) {
@@ -1283,7 +1284,7 @@
         var q = panels[j];
         if (!isShown(q)) continue;
         var rq = q.getBoundingClientRect();
-        if (rq.top < H * 0.35 && rq.bottom < H * 0.5 && rq.width > W * 0.45) top = Math.max(top, rq.bottom);
+        if (rq.top < H * 0.35 && rq.bottom < H * 0.68 && rq.width > W * 0.45) top = Math.max(top, rq.bottom);
       }
     }
     var freeH = Math.max(80, bottom - top - 16);

@@ -829,3 +829,43 @@ html[data-ar-module="dilatasi"] .ar-panel .grid { gap: 6px !important; }
 /* Refleksi: info garis cermin sudah tampil di kartu Cermin atas -> panel lebih ramping */
 html[data-ar-module="refleksi"] .ar-panel [class*="bg-sky-500/10"][class*="border-sky-500/40"] { display: none !important; }
 html[data-ar-module="refleksi"] .ar-wrap-bottom .ar-panel { gap: 6px !important; }
+
+/* ---- Rotasi: kartu hasil lebih ringkas agar papan tetap terlihat ---- */
+html[data-ar-module="rotasi"] .ar-panel [class*="max-h-[60vh]"] {
+  max-height: 24vh !important;
+  overflow-y: auto !important;
+}
+html[data-ar-module="rotasi"] .ar-panel { padding: 12px !important; }
+
+/* ---- Koordinat: notifikasi hasil (toast) bergaya kartu seragam ---- */
+.ar-toast {
+  background: #ffffff !important;
+  background-image: none !important;
+  color: var(--ar-text) !important;
+  border: 1.5px solid #d6e0ef !important;
+  border-left: 6px solid #dc2626 !important;
+  border-radius: 18px !important;
+  box-shadow: 0 12px 30px rgba(6, 32, 79, 0.25) !important;
+  padding: 10px 12px !important;
+}
+.ar-toast[data-ar-tone="success"] { border-left-color: #16a34a !important; }
+.ar-toast * { color: var(--ar-text) !important; text-shadow: none !important; }
+.ar-toast [class*="bg-white/20"] { background: #fee2e2 !important; }
+.ar-toast[data-ar-tone="success"] [class*="bg-white/20"] { background: #dcfce7 !important; }
+.ar-toast [class*="bg-white"][class*="rounded-full"] { background: #dc2626 !important; }
+.ar-toast [class*="bg-white"][class*="rounded-full"], .ar-toast [class*="bg-white"][class*="rounded-full"] * { color: #ffffff !important; }
+.ar-toast[data-ar-tone="success"] [class*="bg-white"][class*="rounded-full"] { background: #16a34a !important; }
+
+/* ---- Koordinat: langit gradasi bersih (seperti Translasi) di mode 3D ---- */
+html[data-ar-module="bird"]:not([data-ar-cam="1"]) [class*="h-[100dvh]"][class*="bg-gradient-to-b"] {
+  background: linear-gradient(180deg, #4f9bff 0%, #a9d3ff 50%, #e6f1ff 100%) !important;
+}
+/* Mode kamera AR: latar halaman Koordinat transparan agar kamera terlihat */
+html[data-ar-module="bird"][data-ar-cam="1"] [class*="h-[100dvh]"][class*="bg-gradient-to-b"] {
+  background: transparent !important;
+}
+
+/* Latar halaman di luar canvas (saat objek digeser/diperkecil): langit yang sama */
+html:not([data-ar-cam="1"]) body { background: linear-gradient(180deg, #4f9bff 0%, #a9d3ff 50%, #e6f1ff 100%) fixed !important; }
+html[data-ar-module="refleksi"]:not([data-ar-cam="1"]) [class*="h-screen"][class*="bg-slate-900"] { background: #a9d3ff !important; }
+html[data-ar-cam="1"] body { background: transparent !important; }

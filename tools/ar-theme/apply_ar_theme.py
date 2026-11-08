@@ -227,6 +227,27 @@ ASSET_POLISH = [
     ("rotasi", "assets/index-*.js", "camera:{position:[0,1.2,2.5],fov:40}", "camera:{position:[0,1.45,3.05],fov:40}"),
     ("translasi", "main-*.js", "this.camera.position.set(0,.35,.45)", "this.camera.position.set(0,.4,.53)"),
 
+    # ===== Koordinat: hilangkan grid tak terbatas di cakrawala (tampilan bersih) =====
+    ("bird", "assets/index-*.js",
+     "K.jsxDEV(Lne,{position:[0,-.3+.004,0],infiniteGrid:!0",
+     "!1&&K.jsxDEV(Lne,{position:[0,-.3+.004,0],infiniteGrid:!0"),
+    ("bird", "assets/index-*.js", "!isAr&&K.jsxDEV(ere,{sunP", "!1&&K.jsxDEV(ere,{sunP"),
+    # ===== Refleksi: lantai tanah & langit cerah seperti modul lain =====
+    ("refleksi", "assets/index-D*.js",
+     'meshStandardMaterial",{color:"#0a1f4d",roughness:.8,metalness:.2,transparent:!!u',
+     'meshStandardMaterial",{color:"#8a6240",roughness:.95,metalness:0,transparent:!!u'),
+    ("refleksi", "assets/index-D*.js",
+     'meshBasicMaterial",{color:"#3b82f6",transparent:!0,opacity:.15,depthWrite:!1,side:ds}',
+     'meshBasicMaterial",{color:"#b08a5e",transparent:!0,opacity:.45,depthWrite:!1,side:ds}'),
+    ("refleksi", "assets/index-D*.js",
+     'gridHelper",{args:[20,20,"#3f7ae0","#1b3f86"]',
+     'gridHelper",{args:[20,20,"#5b3d24","#73553a"]'),
+    ("refleksi", "assets/index-D*.js", '"color",{attach:"background",args:["#0a1f4d"]}', '"color",{attach:"background",args:["#a9d3ff"]}'),
+    ("refleksi", "assets/index-D*.js", 'T.background=new no("#0a1f4d")', 'T.background=new no("#a9d3ff")'),
+    ("refleksi", "assets/index-D*.js",
+     'hemisphereLight",{intensity:.7,color:"#93c5fd",groundColor:"#0a1f4d"}',
+     'hemisphereLight",{intensity:.8,color:"#dbeeff",groundColor:"#8a6240"}'),
+
     # ===== Translasi =====
     # Langit gradasi biru Transformath
     ("translasi", "main-*.js", "this.scene.background=new He(8900331)", "this.scene.background=" + SKY_TEX),
