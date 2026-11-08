@@ -189,7 +189,7 @@ ASSET_POLISH = [
     # Kamera dibingkai ke gerbang (sebelumnya objek kecil di bawah layar)
     ("refleksi", "assets/index-D*.js",
      "camera:{position:[0,2.2,4.2],fov:50,near:.01,far:100}",
-     "camera:{position:[0,-.2,3.7],fov:50,near:.01,far:100}"),
+     "camera:{position:[0,-.02,4.8],fov:50,near:.01,far:100}"),
     ("refleksi", "assets/index-D*.js",
      "uq,{makeDefault:!0,minDistance:1,",
      "uq,{makeDefault:!0,target:[0,-1.02,0],minDistance:.7,"),
@@ -205,15 +205,46 @@ ASSET_POLISH = [
      'meshBasicMaterial",{color:"#475569",transparent:!0,opacity:.25',
      'meshBasicMaterial",{color:"#7fcbff",transparent:!0,opacity:.22'),
     # Warna gerbang tiap tingkat dari palet Transformath
-    ("refleksi", "assets/index-D*.js", 'themeColor:"#3b82f6"', 'themeColor:"#2a74e8"'),
-    ("refleksi", "assets/index-D*.js", 'themeColor:"#10b981"', 'themeColor:"#1a94f0"'),
-    ("refleksi", "assets/index-D*.js", 'themeColor:"#8b5cf6"', 'themeColor:"#5596f5"'),
-    ("refleksi", "assets/index-D*.js", 'themeColor:"#ec4899"', 'themeColor:"#0f4db5"'),
-    ("refleksi", "assets/index-D*.js", 'themeColor:"#f59e0b"', 'themeColor:"#f5a623"'),
+    # Gerbang desa: warna bata/batu tiap tingkat
+    ("refleksi", "assets/index-D*.js", 'themeColor:"#3b82f6"', 'themeColor:"#b4553a"'),
+    ("refleksi", "assets/index-D*.js", 'themeColor:"#10b981"', 'themeColor:"#9c8f7d"'),
+    ("refleksi", "assets/index-D*.js", 'themeColor:"#8b5cf6"', 'themeColor:"#c08a4f"'),
+    ("refleksi", "assets/index-D*.js", 'themeColor:"#ec4899"', 'themeColor:"#8e4b32"'),
+    ("refleksi", "assets/index-D*.js", 'themeColor:"#f59e0b"', 'themeColor:"#7d8a72"'),
+    ("refleksi", "assets/index-D*.js", 'themeColor:"#2a74e8"', 'themeColor:"#b4553a"'),
+    ("refleksi", "assets/index-D*.js", 'themeColor:"#1a94f0"', 'themeColor:"#9c8f7d"'),
+    ("refleksi", "assets/index-D*.js", 'themeColor:"#5596f5"', 'themeColor:"#c08a4f"'),
+    ("refleksi", "assets/index-D*.js", 'themeColor:"#0f4db5"', 'themeColor:"#8e4b32"'),
+    ("refleksi", "assets/index-D*.js", 'themeColor:"#f5a623"', 'themeColor:"#7d8a72"'),
+    # Balok kayu (bukan emas) & pintu kayu (bukan inti energi)
+    ("refleksi", "assets/index-D*.js", 'color:"#fbbf24",metalness:.8,roughness:.2', 'color:"#6b4226",metalness:0,roughness:.8'),
+    ("refleksi", "assets/index-D*.js", '"#60a5fa":"#34d399"', '"#8b5a2b":"#8b5a2b"'),
+    ("refleksi", "assets/index-D*.js", '"#3b82f6":"#10b981"', '"#2a1708":"#2a1708"'),
+    ("refleksi", "assets/index-D*.js", '"#7fcbff"', '"#d6ecff"'),
     # Gerbang bayangan sebelum dijawab: kaca biru muda (bukan merah "salah")
     ("refleksi", "assets/index-D*.js",
      'color:t||r&&s?"#10b981":"#f43f5e"',
      'color:t||r&&s?"#10b981":"#7fcbff"'),
+    # Judul melayang sedikit lebih kecil agar tidak terpotong di layar HP
+    ("refleksi", "assets/index-D*.js", '_l,{fontSize:.5,color:h?"#ef4444"', '_l,{fontSize:.4,color:h?"#ef4444"'),
+    # Label 3D yang berulang (judul melayang & papan "Cermin: ...") disembunyikan;
+    # informasinya sudah ada di panel soal & kartu Cermin -> tampilan lebih bersih
+    ("refleksi", "assets/index-D*.js",
+     "q.jsxDEV(pq,{speed:2,rotationIntensity:.1,floatIntensity:.5,position:[0,5,0]",
+     "!1&&q.jsxDEV(pq,{speed:2,rotationIntensity:.1,floatIntensity:.5,position:[0,5,0]"),
+    ("refleksi", "assets/index-D*.js",
+     '{color:"#0a1f4d",transparent:!0,opacity:.88}',
+     '{color:"#0a1f4d",transparent:!0,opacity:0,visible:!1}'),
+    ("refleksi", "assets/index-D*.js",
+     'q.jsxDEV(_l,{fontSize:.25,color:t.color,outlineWidth:.025,outlineColor:"#000000",anchorX:"center",anchorY:"middle",children:t.fullTitle}',
+     '!1&&q.jsxDEV(_l,{fontSize:.25,color:t.color,outlineWidth:.025,outlineColor:"#000000",anchorX:"center",anchorY:"middle",children:t.fullTitle}'),
+    ("refleksi", "assets/index-D*.js",
+     'q.jsxDEV(_l,{fontSize:.24,color:t.color,outlineWidth:.025,outlineColor:"#000000",anchorX:"center",anchorY:"middle",children:t.fullTitle}',
+     '!1&&q.jsxDEV(_l,{fontSize:.24,color:t.color,outlineWidth:.025,outlineColor:"#000000",anchorX:"center",anchorY:"middle",children:t.fullTitle}'),
+    # Gerbang bayangan yang benar berwarna sama dengan gerbang asli (cermin)
+    ("refleksi", "assets/index-D*.js",
+     'color:t||r&&s?"#10b981":"#d6ecff"',
+     'color:t||r&&s?(((C=i.objectConfig)==null?void 0:C.themeColor)||"#b4553a"):"#d6ecff"'),
 
     # ===== Tampilan awal seragam (seluruh area main terlihat, seperti Translasi) =====
     ("bird", "assets/index-*.js", "camera:{position:[0,5,10],fov:50}", "camera:{position:[0,15,17],fov:50}"),
@@ -353,6 +384,107 @@ def patch_refleksi_builder() -> None:
         if changed:
             with open(path, "w", encoding="utf-8") as fh:
                 fh.write(js)
+
+# --- Suasana desa di modul Refleksi ---
+# Lingkungan "zona konstruksi" (crane, peti, tiang energi, drone) diganti
+# suasana desa: rumput, halaman tanah, jalan setapak, menara gerbang,
+# tembok batu lebar berbenteng, rumah desa, pepohonan & semak. Soal tidak berubah.
+REFLEKSI_VILLAGE_FN = (
+    'function OJ({isARActive:u}={}){/*ar-village*/'
+    'const J=(t,p,k)=>q.jsxDEV(t,p,k,!0),'
+    'M=(g,a,pos,mat,x)=>J("mesh",Object.assign({position:pos,children:[J(g,{args:a}),J("meshStandardMaterial",mat)]},x||{})),'
+    'F=(c,r)=>({color:c,roughness:r==null?.9:r,transparent:!!u,opacity:u?.15:1}),'
+    'kids=[];'
+    # tanah: rumput, halaman, jalan setapak
+    'kids.push(M("planeGeometry",[120,120],[0,-.007,0],F("#6fa84a",1),{rotation:[-Math.PI/2,0,0]}));'
+    'kids.push(M("planeGeometry",[20.4,20.4],[0,-.005,0],F("#b58b5c",1),{rotation:[-Math.PI/2,0,0]}));'
+    'kids.push(M("planeGeometry",[3.2,18],[0,-.004,9],F("#c9a978",1),{rotation:[-Math.PI/2,0,0]}));'
+    # tembok batu berbenteng (mengapit gerbang, lalu mengelilingi desa)
+    'const WALL="#b3aa98",CAP="#958c7b";'
+    'const wall=(x1,z1,x2,z2,h)=>{const dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz),ry=-Math.atan2(dz,dx),cx=(x1+x2)/2,cz=(z1+z2)/2,g=[];'
+    'g.push(M("boxGeometry",[L,h,.8],[0,h/2,0],{color:WALL,roughness:.95}));'
+    'g.push(M("boxGeometry",[L+.2,.22,1],[0,h+.11,0],{color:CAP,roughness:.9}));'
+    'for(let m=-L/2+.6;m<=L/2-.4;m+=1.6)g.push(M("boxGeometry",[.7,.45,.85],[m,h+.45,0],{color:WALL,roughness:.95}));'
+    'kids.push(J("group",{position:[cx,0,cz],rotation:[0,ry,0],children:g}))};'
+    'wall(-11,0,-5.8,0,2.4);wall(5.8,0,11,0,2.4);'
+    'wall(-11,0,-11,-11,2.4);wall(11,0,11,-11,2.4);wall(-11,-11,11,-11,2.4);'
+    # menara gerbang (simetris)
+    'const tower=(x)=>{kids.push(M("boxGeometry",[1.6,3.6,1.6],[x,1.8,0],{color:"#a89f8c",roughness:.95}));'
+    'kids.push(M("boxGeometry",[1.9,.28,1.9],[x,3.74,0],{color:CAP,roughness:.9}));'
+    'kids.push(M("coneGeometry",[1.45,1.2,4],[x,4.48,0],{color:"#a5452f",roughness:.7},{rotation:[0,Math.PI/4,0]}))};'
+    'tower(-5);tower(5);'
+    # dua rumah desa simetris di balik tembok
+    'const house=(x,z)=>{kids.push(J("group",{position:[x,0,z],children:['
+    'M("boxGeometry",[3,2,2.6],[0,1,0],{color:"#f1e3c6",roughness:.9}),'
+    'M("coneGeometry",[2.45,1.5,4],[0,2.75,0],{color:"#a5452f",roughness:.7},{rotation:[0,Math.PI/4,0]}),'
+    'M("boxGeometry",[.6,1.15,.06],[0,.58,1.31],{color:"#6b4226",roughness:.8}),'
+    'M("boxGeometry",[.55,.5,.06],[-.95,1.2,1.31],{color:"#9ed0ff",roughness:.3}),'
+    'M("boxGeometry",[.55,.5,.06],[.95,1.2,1.31],{color:"#9ed0ff",roughness:.3})]}))};'
+    'house(-7.6,-6.5);house(7.6,-6.5);'
+    # pepohonan simetris di luar tembok + sepasang semak di samping gerbang
+    'const tree=(x,z,s)=>{kids.push(J("group",{position:[x,0,z],scale:s,children:['
+    'M("cylinderGeometry",[.16,.24,1.3,8],[0,.65,0],{color:"#7a5230",roughness:.9}),'
+    'M("coneGeometry",[1.05,1.7,9],[0,1.9,0],{color:"#3f8f3a",roughness:.8}),'
+    'M("coneGeometry",[.78,1.35,9],[0,2.65,0],{color:"#4fa344",roughness:.8})]}))};'
+    '[[8.6,3.2,1.05],[13.2,1.6,1.2],[12.6,8.4,1.25]].forEach(t=>{tree(t[0],t[1],t[2]);tree(-t[0],t[1],t[2])});'
+    '[[6.4,.95]].forEach(b=>{kids.push(M("sphereGeometry",[.55,10,8],[b[0],.35,b[1]],{color:"#4f9a3e",roughness:.85}));kids.push(M("sphereGeometry",[.55,10,8],[-b[0],.35,b[1]],{color:"#4f9a3e",roughness:.85}))});'
+    'return J("group",{children:kids})}'
+)
+
+
+def patch_refleksi_village() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "refleksi", "assets", "index-D*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        start = js.find("function OJ({isARActive:u}={})")
+        end = js.find("function ", start + 20)
+        if start < 0 or end < 0:
+            print("[3d]   refleksi: PERINGATAN fungsi lantai tidak ditemukan", file=sys.stderr)
+            continue
+        if js[start:end] == REFLEKSI_VILLAGE_FN:
+            print("[3d]   refleksi: suasana desa sudah terpasang")
+            continue
+        js = js[:start] + REFLEKSI_VILLAGE_FN + js[end:]
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(js)
+        print("[3d]   refleksi: suasana desa dipasang")
+
+# --- Rotasi: monyet diganti model 3D animasi (rotasi/Monkey.glb) ---
+# Model maskot monyet (Meshy AI, animasi "Running" Mixamo) dimuat dengan
+# GLTFLoader bawaan bundel (W7) & AnimationMixer (Lk). Animasi lari diputar
+# saat monyet bergerak (rotasi berlangsung) dan berhenti saat diam.
+ROTASI_MONKEY_FN = (
+    'function Yj({isMoving:c}){/*ar-monkey-glb*/'
+    'const g=ke.useRef(null),st=ke.useRef({});'
+    'ke.useEffect(()=>{let dead=!1,root=null;'
+    'new W7().load("./Monkey.glb",gl=>{if(dead||!g.current)return;root=gl.scene;'
+    'root.traverse(o=>{if(o.isMesh){o.castShadow=!0;o.frustumCulled=!1}});'
+    'g.current.add(root);const mx=new Lk(root),clip=gl.animations&&gl.animations[0],act=clip?mx.clipAction(clip):null;'
+    'act&&(act.play(),act.paused=!0);st.current={mx:mx,act:act}},void 0,e=>console.warn("Monkey.glb gagal dimuat",e));'
+    'return()=>{dead=!0;try{st.current.mx&&st.current.mx.stopAllAction();root&&g.current&&g.current.remove(root)}catch(e){}}},[]);'
+    'Xh((o,dt)=>{const s=st.current;if(!s.mx)return;if(s.act)s.act.paused=!c;s.mx.update(Math.min(dt||0,.05))});'
+    'return te.jsxDEV("group",{ref:g,scale:.13,position:[0,0,0]},void 0,!1,void 0,this)}'
+)
+
+
+def patch_rotasi_monkey() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "rotasi", "assets", "index-*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        start = js.find("function Yj({isMoving:c})")
+        end = js.find("function ", start + 20)
+        if start < 0 or end < 0:
+            print("[3d]   rotasi: PERINGATAN komponen monyet tidak ditemukan", file=sys.stderr)
+            continue
+        if js[start:end] == ROTASI_MONKEY_FN:
+            print("[3d]   rotasi: model monyet GLB sudah terpasang")
+            continue
+        js = js[:start] + ROTASI_MONKEY_FN + js[end:]
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(js)
+        print("[3d]   rotasi: model monyet GLB dipasang")
+    if not os.path.exists(os.path.join(PUBLIC, "rotasi", "Monkey.glb")):
+        print("[3d]   rotasi: PERINGATAN rotasi/Monkey.glb tidak ada", file=sys.stderr)
 
 MODULES = ["bird", "refleksi", "translasi", "rotasi", "dilatasi"]
 
@@ -504,6 +636,8 @@ def main() -> int:
     patch_history_hooks()
     patch_asset_polish()
     patch_refleksi_builder()
+    patch_refleksi_village()
+    patch_rotasi_monkey()
     return 0
 
 
