@@ -1347,7 +1347,7 @@
       if (typeof ARC !== 'undefined' && ARC.on) {
         if (!ev.target || ev.target.tagName !== 'CANVAS') return;
         var tn = Date.now();
-        if (lastTap && tn - lastTap.t < 350 && Math.abs(ev.clientX - lastTap.x) < 40 && Math.abs(ev.clientY - lastTap.y) < 40) {
+        if (lastTap && tn - lastTap.t < 450 && Math.abs(ev.clientX - lastTap.x) < 40 && Math.abs(ev.clientY - lastTap.y) < 40) {
           lastTap = null;
           try { window.AndroidBridge.arcoreRequestHit(ev.clientX / window.innerWidth, ev.clientY / window.innerHeight); } catch (e2) {}
           return;
@@ -1359,7 +1359,7 @@
       if (!camFree && (!markerState.last || markerState.last.mode !== 'full')) return;
       if (!ev.target || ev.target.tagName !== 'CANVAS') return;
       var now = Date.now();
-      if (lastTap && now - lastTap.t < 350 && Math.abs(ev.clientX - lastTap.x) < 40 && Math.abs(ev.clientY - lastTap.y) < 40) {
+      if (lastTap && now - lastTap.t < 450 && Math.abs(ev.clientX - lastTap.x) < 40 && Math.abs(ev.clientY - lastTap.y) < 40) {
         markerState.floor = {
           x: Math.max(0.12, Math.min(0.88, ev.clientX / window.innerWidth)),
           y: Math.max(0.3, Math.min(0.85, ev.clientY / window.innerHeight))

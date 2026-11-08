@@ -1,10 +1,12 @@
-const { chromium } = require('playwright');
+const { chromium, devices } = require('playwright');
+// PHONE=1 -> profil HP Android (UA Android, layar sentuh, DPR asli)
+const PAGE = process.env.PHONE ? devices['Pixel 7'] : {viewport:{width:390,height:844}};
 const F=require('path').resolve(__dirname,'../../app/src/main/assets/public/fonts/unicode-font-resolver')+'/';
 (async () => {
   const b = await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
   for (const m of process.argv.slice(2)) {
     const errs=[];
-    const p = await b.newPage({viewport:{width:390,height:844}});
+    const p = await b.newPage(PAGE);
     await p.route(/^https?:\/\/(?!localhost)/, r=>{const u=r.request().url(); if(u.includes('unicode-font-resolver')){const rel=u.replace(/^.*packages\/data\//,''); return require('fs').existsSync(F+rel)?r.fulfill({path:F+rel,headers:{'access-control-allow-origin':'*'}}):r.abort();} errs.push('EXT '+u.slice(0,60)); r.abort();});
     p.on('pageerror', e=>errs.push('ERR '+e.message.slice(0,120)));
     await p.goto(`http://localhost:8765/public/${m}/index.html`,{waitUntil:'load'}); await p.waitForTimeout(6000);
@@ -23,7 +25,7 @@ const F=require('path').resolve(__dirname,'../../app/src/main/assets/public/font
       // 2) titik lantai (ketuk 2x di canvas)
       const c=cv(); const fire=(type,x,y)=>c.dispatchEvent(new PointerEvent(type,{clientX:x,clientY:y,bubbles:true}));
       const before=pt(195,422);
-      fire('pointerup',120,560); await sleep(60); fire('pointerup',120,560); await sleep(1500);
+      fire('pointerup',120,560); fire('pointerup',120,560); await sleep(1500);
       const after=pt(195,422);
       out.floorTap = (after[0]-before[0]) < -20;     // objek pindah ke kiri (ke titik ketukan)
       await settle(15,60); const f1=pt(195,422); await settle(0,60);
@@ -35,7 +37,7 @@ const F=require('path').resolve(__dirname,'../../app/src/main/assets/public/font
     console.log(m.padEnd(10), JSON.stringify(res), errs.length?errs.slice(0,3).join(' | '):'no-errors');
     await p.close();
     // 3) mode QR & AR Besar
-    const q = await b.newPage({viewport:{width:390,height:844}}); const e2=[];
+    const q = await b.newPage(PAGE); const e2=[];
     await q.route(/^https?:\/\/(?!localhost)/, r=>{const u=r.request().url(); if(u.includes('unicode-font-resolver')){const rel=u.replace(/^.*packages\/data\//,''); return require('fs').existsSync(F+rel)?r.fulfill({path:F+rel,headers:{'access-control-allow-origin':'*'}}):r.abort();} r.abort();});
     q.on('pageerror', e=>e2.push('ERR '+e.message.slice(0,120)));
     await q.goto(`http://localhost:8765/public/${m}/index.html?marker=1`,{waitUntil:'load'}); await q.waitForTimeout(6000);
