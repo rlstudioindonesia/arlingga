@@ -451,10 +451,10 @@ REFLEKSI_VILLAGE_FN = (
     'i%3===0&&kids.push(M("sphereGeometry",[.12,8,6],[c[0]-.3,.42,c[1]],{color:"#ffd84d",roughness:.6}))});'
     # tembok batu berbenteng (mengapit gerbang, lalu mengelilingi desa)
     'const CAP="#958c7b";'
-    'const wall=(x1,z1,x2,z2,h,hi)=>{const dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz),ry=-Math.atan2(dz,dx),n=Math.max(1,Math.round(L/2.7)),seg=L/n,g=[];'
+    'const wall=(x1,z1,x2,z2,h,hi)=>{const dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz),ry=-Math.atan2(dz,dx),n=Math.max(1,Math.round(L/4.0)),seg=L/n,g=[];'
     'for(let i=0;i<n;i++){const t=-L/2+seg*(i+.5);g.push(J(__ArGlbR,{url:hi?"./Wall.glb":"./WallLow.glb",position:[t,0,0],scale:[seg/1.80,h/1.534,1.15],rot:0},"w"+i))}'
     'kids.push(J("group",{position:[(x1+x2)/2,0,(z1+z2)/2],rotation:[0,ry,0],children:g},"wall"+x1+"_"+z1+"_"+x2))};'
-    'wall(-11,0,-5.8,0,2.4,1);wall(5.8,0,11,0,2.4,1);'
+    'wall(-11,0,-5.8,0,2.4,0);wall(5.8,0,11,0,2.4,0);'
     'wall(-11,0,-11,-11,2.4);wall(11,0,11,-11,2.4);wall(-11,-11,11,-11,2.4);'
     # menara gerbang (simetris)
     'const tower=(x)=>{kids.push(M("boxGeometry",[1.6,3.6,1.6],[x,1.8,0],{color:"#a89f8c",roughness:.95}));'
@@ -466,7 +466,7 @@ REFLEKSI_VILLAGE_FN = (
     'house(-6.6,-5.4,.25);house(6.6,-5.4,-.25);house(0,-8.6,0);'
     # pepohonan simetris di luar tembok + sepasang semak di samping gerbang
     'const tree=(x,z,s)=>{kids.push(J(__ArGlbR,{url:"../rotasi/Palm.glb",position:[x,0,z],scale:2.1*s,rot:x*.7+z},"t"+x+"_"+z))};'
-    '[[7.0,2.4,1],[9.2,-2.6,1.1],[3.0,-8.4,1.05]].forEach(t=>{tree(t[0],t[1],t[2]);tree(-t[0],t[1],t[2])});'
+    '[[7.0,2.4,1],[9.2,-2.6,1.1]].forEach(t=>{tree(t[0],t[1],t[2]);tree(-t[0],t[1],t[2])});'
     '[[6.4,.95]].forEach(b=>{kids.push(M("sphereGeometry",[.55,10,8],[b[0],.35,b[1]],{color:"#4f9a3e",roughness:.85}));kids.push(M("sphereGeometry",[.55,10,8],[-b[0],.35,b[1]],{color:"#4f9a3e",roughness:.85}))});'
     'return J("group",{children:kids})}'
 )

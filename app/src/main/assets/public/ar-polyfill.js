@@ -1361,6 +1361,7 @@
     } catch (e) {}
   }, true);
   window.__arResetFloorPoint = function() { markerState.floor = null; applyMarker(); };
+  window.__arMarkerState = function() { return { last: markerState.last, floor: markerState.floor, cam: !!window.__arCameraActive }; };
   window.addEventListener('resize', function() { try { applyMarker(); } catch (e) {} });
   // Canvas bisa dibuat ulang oleh modul (mis. ganti level); terapkan ulang.
   setInterval(function() {

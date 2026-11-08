@@ -185,7 +185,10 @@ fun ARBarcodeScannerScreen(
       delay(260)
       val tv = textureViewRef
       if (tv != null && tv.isAvailable) {
-        val bitmap = runCatching { tv.bitmap }.getOrNull()
+        // Setengah resolusi: salinan frame ~4x lebih ringan (posisi QR tetap relatif 0..1)
+        val bitmap = runCatching {
+          if (tv.width > 2 && tv.height > 2) tv.getBitmap(tv.width / 2, tv.height / 2) else tv.bitmap
+        }.getOrNull()
         if (bitmap != null) {
           val decoded = withContext(Dispatchers.Default) {
             BarcodeDecoder.decode(bitmap)
