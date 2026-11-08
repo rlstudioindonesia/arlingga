@@ -282,9 +282,13 @@ ASSET_POLISH = [
 
     # ===== Lingkungan menyatu (papan koordinat + sekeliling) =====
     # Koordinat: tanah luas berwarna sama di bawah terrain (disembunyikan saat kamera AR)
+    # (versi lama tanpa key pada anak-anaknya -> diberi key, agar entri berikut tetap idempoten)
+    ("bird", "assets/index-*.js",
+     'children:[K.jsxDEV("circleGeometry",{args:[400,48]}),K.jsxDEV("meshStandardMaterial",{color:"#8B5A2B",roughness:.9})]},"arGround"),',
+     'children:[K.jsxDEV("circleGeometry",{args:[400,48]},"g"),K.jsxDEV("meshStandardMaterial",{color:"#8B5A2B",roughness:.9},"m")]},"arGround"),'),
     ("bird", "assets/index-*.js",
      'return y.computeVertexNormals(),y},[r,e,f,h]);return K.jsxDEV("group",{children:[',
-     'return y.computeVertexNormals(),y},[r,e,f,h]);return K.jsxDEV("group",{children:[!(cam||window.__arCameraActive||window.location.search.includes("marker=1"))&&K.jsxDEV("mesh",{rotation:[-Math.PI/2,0,0],position:[0,-.34,0],children:[K.jsxDEV("circleGeometry",{args:[400,48]}),K.jsxDEV("meshStandardMaterial",{color:"#8B5A2B",roughness:.9})]},"arGround"),'),
+     'return y.computeVertexNormals(),y},[r,e,f,h]);return K.jsxDEV("group",{children:[!(cam||window.__arCameraActive||window.location.search.includes("marker=1"))&&K.jsxDEV("mesh",{rotation:[-Math.PI/2,0,0],position:[0,-.34,0],children:[K.jsxDEV("circleGeometry",{args:[400,48]},"g"),K.jsxDEV("meshStandardMaterial",{color:"#8B5A2B",roughness:.9},"m")]},"arGround"),'),
     # Dilatasi: tanah dasar diperluas hingga cakrawala & warna kuadran dilembutkan
     ("dilatasi", "assets/index-*.js", 'planeGeometry",{args:[30,30]}', 'planeGeometry",{args:[800,800]}'),
     ("dilatasi", "assets/index-*.js",
@@ -740,22 +744,25 @@ DILATASI_ELEPHANT_FN = (
 # --- Dilatasi: hutan diganti model 3D: rusa -> monyet, dinosaurus -> serigala,
 # pohon kerucut/bulat -> palem. Model ber-rig dikloning dengan kerangka sendiri
 # (__arSkClone) & dimuat sekali (cache). Hewan berkeliling pelan sambil
-# memutar animasi larinya.
+# memutar animasi larinya (monyet: jalan santai bergantian berdiri diam).
 DILATASI_HELPERS = (
     'function __arDilLoad(u){/*ar-dil-helpers*/window.__arDilC=window.__arDilC||{};'
     'return window.__arDilC[u]||(window.__arDilC[u]=new Promise((res,rej)=>new Q3().load(u,res,void 0,rej)))}'
     'function __arSkClone(src){const c=src.clone(!0),bones={};c.traverse(o=>{o.isBone&&(bones[o.name]=o)});'
     'c.traverse(o=>{if(o.isSkinnedMesh){const sk=o.skeleton;o.bind(new sk.constructor(sk.bones.map(b=>bones[b.name]||b),sk.boneInverses),o.bindMatrix)}});return c}'
-    'function __arDilAnimal({position:c,scale:e=1,rotation:t=0,url:u,k:k,R:R0,sp:sp}){'
+    'function __arDilAnimal({position:c,scale:e=1,rotation:t=0,url:u,k:k,R:R0,sp:sp,walk:wk}){'
     'const g=qe.useRef(null),inner=qe.useRef(null),st=qe.useRef({});'
     'qe.useEffect(()=>{let dead=!1,inst=null;'
     '__arDilLoad(u).then(gl=>{if(dead||!inner.current)return;inst=__arSkClone(gl.scene);'
     'inst.traverse(o=>{if(o.isMesh){o.castShadow=!0;o.frustumCulled=!1}});inner.current.add(inst);'
-    'const clip=gl.animations&&gl.animations[0];if(clip){const mx=new lG(inst),act=mx.clipAction(clip);act.timeScale=.7;act.time=Math.random()*clip.duration;act.play();st.current.mx=mx}})'
+    'const clip=gl.animations&&gl.animations[0];if(clip){const mx=new lG(inst),act=mx.clipAction(clip);act.timeScale=wk?.32:.7;act.time=Math.random()*clip.duration;act.play();st.current.mx=mx;st.current.act=act}})'
     '.catch(err=>console.warn(u+" gagal dimuat",err));'
     'return()=>{dead=!0;try{st.current.mx&&st.current.mx.stopAllAction();inst&&inner.current&&inner.current.remove(inst)}catch(err){}}},[]);'
-    'ud((f,dt)=>{const s=st.current;s.mx&&s.mx.update(Math.min(dt||0,.05));if(!g.current)return;'
-    'const th=t+f.clock.getElapsedTime()*sp,x=c[0]+Math.cos(th)*R0*e,z=c[2]+Math.sin(th)*R0*e;'
+    'ud((f,dt)=>{const s=st.current,d=Math.min(dt||0,.05);'
+    # jalan santai: 60% waktu berjalan pelan, 40% berdiri diam (animasi berhenti)
+    'const mv=!wk||((f.clock.getElapsedTime()*.09+Math.abs(t))%1)<.6;s.act&&(s.act.paused=!mv);'
+    's.mx&&s.mx.update(d);if(!g.current)return;s.th=(s.th==null?t:s.th)+(mv?d*sp:0);'
+    'const th=s.th,x=c[0]+Math.cos(th)*R0*e,z=c[2]+Math.sin(th)*R0*e;'
     'g.current.position.set(x,A4(x,z),z);g.current.rotation.y=sp>0?-th:Math.PI-th});'
     'return O.jsxDEV("group",{ref:g,name:"arDeco",position:c,scale:[e,e,e],children:O.jsxDEV("group",{ref:inner,scale:k},void 0,!1,void 0,this)},void 0,!1,void 0,this)}'
     # model statis (semak/rumput); rumput disembunyikan saat kamera AR
@@ -784,7 +791,7 @@ DILATASI_FOREST = [
      'function UX({position:c,scale:e=1}){/*ar-dil-palm*/return O.jsxDEV(__arDilPalm,{position:c,scale:e*1.1},void 0,!1,void 0,this)}'),
     ("PX", "function PX({position:c,scale:e=1,rotation:t=0})",
      'function PX({position:c,scale:e=1,rotation:t=0}){/*ar-dil-monkey*/return O.jsxDEV(__arDilAnimal,'
-     '{position:c,scale:e,rotation:t,url:"../rotasi/Monkey.glb",k:1.2,R:1.4,sp:.35},void 0,!1,void 0,this)}'),
+     '{position:c,scale:e,rotation:t,url:"../rotasi/Monkey.glb",k:1.2,R:1.4,sp:.12,walk:!0},void 0,!1,void 0,this)}'),
     # semak bundar -> semak "Blossom Bush"
     ("OX", "function OX({position:c,scale:e=1})",
      'function OX({position:c,scale:e=1}){/*ar-dil-bush*/const h=Math.abs(Math.sin((c[0]+e)*12.9898+e*78.233))*1e4%1;'
@@ -839,6 +846,14 @@ def patch_dilatasi_forest() -> None:
         for old in ("const U=20;for(let z=0;z<U;z++){const G=N(1);G&&h.push(", "const U=16;for(let z=0;z<U;z++){const G=N(1);G&&h.push("):
             if old in js:
                 js = js.replace(old, "const U=10;for(let z=0;z<U;z++){const G=N(1);G&&h.push("); changed.append("jumlah semak")
+        # serigala (pengganti dinosaurus) cukup 1
+        old = "const D=2;for(let z=0;z<D;z++){const G=N(4);G&&b.push("
+        if old in js:
+            js = js.replace(old, "const D=1;for(let z=0;z<D;z++){const G=N(4,400);G&&b.push("); changed.append("serigala 1")
+        # (penempatan acak hanya 50 percobaan; serigala tunggal harus selalu dapat tempat)
+        old = "const D=1;for(let z=0;z<D;z++){const G=N(4);G&&b.push("
+        if old in js:
+            js = js.replace(old, "const D=1;for(let z=0;z<D;z++){const G=N(4,400);G&&b.push("); changed.append("serigala pasti ada")
         # 8 palem (bukan 14 pohon) agar tetap ringan di HP
         for old in ("for(let z=0;z<14;z++){const G=N(3);G&&f.push(", "for(let z=0;z<10;z++){const G=N(3);G&&f.push("):
             if old in js:
@@ -891,6 +906,7 @@ TRANSLASI_GLB_HELPER = (
     'return window.__arGlbC[url]||(window.__arGlbC[url]=new Promise((res,rej)=>new L().load(url,g=>res(g.scene),void 0,rej)))};'
 )
 TRANSLASI_PATCHES += [
+    ("setPixelRatio(Math.min(window.devicePixelRatio,1.5)", "setPixelRatio(Math.min(window.devicePixelRatio,1.75)"),
     # semak "Blossom Bush" di belakang papan (lantai rumput dipasang ar-polyfill.js)
     ("this.loadModels();for(let h=0;h<12;h++){let p=this.createTree(h%3)",
      "this.loadModels();{/*ar-bush*/let _b=new Yt;this.gameBoard.add(_b);" + TRANSLASI_GLB_HELPER +
@@ -1151,7 +1167,7 @@ BIRD_NEST_REPS = [
      '!h&&n&&n.filter(v=>[r,...(e||[])].every(q=>!q||Math.hypot(v.x-q.x,v.z-q.z)>1.2)).slice(0,16).map((v,y)=>K.jsxDEV(Vpe,{position:[v.x,0,v.z]'),
     # pohon bulat (tipe 1) -> semak Blossom Bush, pohon kerucut -> kelapa (Palm.glb)
     ('function Hpe({position:r,scale:e,type:t,lowSpecMode:n}){const i=He.useRef(null);',
-     'function Hpe(p){/*ar-bush-disp*/return K.jsxDEV(p.type===1?__ArBushB:__ArPalmB,p,void 0,!1,void 0,this)}function __HpeOrig({position:r,scale:e,type:t,lowSpecMode:n}){const i=He.useRef(null);'),
+     'function Hpe(p){/*ar-bush-disp*/return K.jsxDEV(p.type===1?__ArBushB:__ArPalmB,{position:p.position,scale:p.scale},void 0,!1,void 0,this)}function __HpeOrig({position:r,scale:e,type:t,lowSpecMode:n}){const i=He.useRef(null);'),
     # sarang pilihan siswa tidak digambar dobel bila jatuh di sarang pohon
     ('{position:r,ref:t,children:[K.jsxDEV("mesh",{rotation:[Math.PI/2,0,0],position:[0,.025,0]',
      '{position:r,ref:t,visible:!!e||!(r[1]>.5),children:[K.jsxDEV("mesh",{rotation:[Math.PI/2,0,0],position:[0,.025,0]'),
@@ -1353,6 +1369,10 @@ REFLEKSI_NO_EMULATOR = [
     ('const{emulate:s}=await hq(async()=>{const{emulate:h}=await import("./emulate-CG5iY9ND.js");return{emulate:h}},[],import.meta.url);'
      'return t&&window.alert("emulator started"),o.setState({emulator:s(e===!0?"metaQuest3":e)}),!0}',
      '/*ar-no-emulator*/return!1}'),
+    # bata tembok: elemen cadangan (sebelum model bata dimuat) diberi key
+    # (peringatan React "unique key" tiap bata = ratusan pesan di HP)
+    ('children:__arBrickParts(e,t)||[q.jsxDEV("boxGeometry",{args:e},void 0,!1,void 0,this),q.jsxDEV("meshStandardMaterial",{...t},void 0,!1,void 0,this)]',
+     'children:__arBrickParts(e,t)||[q.jsxDEV("boxGeometry",{args:e},"g",!1,void 0,this),q.jsxDEV("meshStandardMaterial",{...t},"m",!1,void 0,this)]'),
 ]
 
 
@@ -1367,7 +1387,7 @@ def patch_refleksi_no_emulator() -> None:
         if n:
             with open(path, "w", encoding="utf-8") as fh:
                 fh.write(js)
-            print("[3d]   refleksi: emulator WebXR dilepas")
+            print(f"[3d]   refleksi: emulator WebXR dilepas / perbaikan key ({n})")
         else:
             print("[3d]   refleksi: emulator WebXR sudah dilepas" if "/*ar-no-emulator*/" in js
                   else "[3d]   refleksi: PERINGATAN impor emulator tidak ditemukan")

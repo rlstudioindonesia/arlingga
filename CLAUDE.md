@@ -32,6 +32,8 @@ tulis teks UI dalam Bahasa Indonesia.
   - `ui/components/ArModeChooserDialog.kt`: tombol Mode AR menawarkan dua
     pilihan, "AR Kamera" atau "Pindai QR". Aplikasi tidak memindai QR saat
     dibuka.
+  - WebView dijeda (`onPause` + `pauseTimers`) saat aplikasi ke latar
+    belakang, lewat pengamat lifecycle di `ARScreen`.
   - `data/ProgressRepository.kt` dan `ui/components/HistoryScreen.kt`:
     riwayat offline.
   - `util/OfflineFontResolver.kt`: font troika dilayani dari aset; semua
@@ -51,6 +53,10 @@ tulis teks UI dalam Bahasa Indonesia.
 - **File bersama** (di `public/`, disisipkan ke setiap `index.html`):
   - `ar-polyfill.js`: transparansi kamera dan mode marker (QR / AR Besar).
     Juga berisi:
+    - DPR dibatasi 1,75 (bagian 0; dulu 1,0 dan tampilan pecah di HP) dan
+      **kualitas adaptif** (bagian 0a, `__arPerf()`): tiap kali < 24 fps
+      selama 3 dtk resolusi turun 0,25 (min. 1,0), lalu bayangan diperbarui
+      tiap 6 frame;
     - fit objek ke area bebas: `FIT_CAL`, `MARKER_CAL`;
     - giroskop 3DoF (bagian 9b);
     - riwayat `__arRecord`;
@@ -81,7 +87,11 @@ idempoten. Langkahnya:
 3. Jalankan `node --check` pada bundle yang berubah.
 
 Jangan mengedit bundle langsung tanpa memasukkannya ke skrip, karena perubahan
-bisa hilang. Hindari patch yang `new`-nya mengandung `old` (akan dobel saat
+bisa hilang. Patch berbasis pasangan `old → new` mengandaikan bundle yang
+belum dipatch: bila mengubah teks `new` patch lama, tambahkan pasangan
+pengubah (versi lama → versi baru) **sebelum** entri itu, atau pulihkan
+bundle dari riwayat git lalu jalankan skrip ulang. Bundle juga build
+*development* React (`jsxDEV`): jangan menambah elemen array tanpa `key`. Hindari patch yang `new`-nya mengandung `old` (akan dobel saat
 dijalankan ulang).
 
 ### Nama hasil minify (untuk menulis patch)

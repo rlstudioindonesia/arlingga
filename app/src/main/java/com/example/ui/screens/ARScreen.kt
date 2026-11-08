@@ -909,6 +909,30 @@ fun ARScreen() {
     }
   }
 
+  // Aplikasi ke latar belakang (tombol Home / layar dikunci): jeda WebView agar
+  // adegan 3D tidak terus merender di belakang layar (hemat baterai, HP tidak
+  // panas). Saat kembali, timer JS dilanjutkan (global untuk semua WebView,
+  // termasuk WebView mode QR) dan WebView modul dilanjutkan bila sedang dibuka.
+  val appLifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+  DisposableEffect(appLifecycleOwner) {
+    val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
+      val wv = webViewRef
+      when (event) {
+        androidx.lifecycle.Lifecycle.Event.ON_PAUSE -> try {
+          wv?.onPause()
+          wv?.pauseTimers()
+        } catch (_: Exception) {}
+        androidx.lifecycle.Lifecycle.Event.ON_RESUME -> try {
+          wv?.resumeTimers()
+          if (currentModule.isWebXRModule) wv?.onResume()
+        } catch (_: Exception) {}
+        else -> {}
+      }
+    }
+    appLifecycleOwner.lifecycle.addObserver(observer)
+    onDispose { appLifecycleOwner.lifecycle.removeObserver(observer) }
+  }
+
   // Lifecycle cleanup
   DisposableEffect(Unit) {
     onDispose {
