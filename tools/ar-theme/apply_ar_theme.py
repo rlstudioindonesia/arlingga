@@ -448,8 +448,7 @@ REFLEKSI_VILLAGE_FN = (
     'kids.push(M("circleGeometry",[15.5,64],[0,-.008,-.5],F("#7f9a4e",1),{rotation:[-Math.PI/2,0,0]}));'
     'kids.push(M("circleGeometry",[13.6,64],[0,-.007,-.5],F("#94905a",1),{rotation:[-Math.PI/2,0,0]}));'
     'kids.push(M("circleGeometry",[12.2,64],[0,-.006,-.5],F("#a7875c",1),{rotation:[-Math.PI/2,0,0]}));'
-    'kids.push(M("planeGeometry",[3.4,16],[0,-.005,10.5],F("#a7875c",1),{rotation:[-Math.PI/2,0,0]}));'
-    'kids.push(M("planeGeometry",[4.4,16],[0,-.0055,10.5],F("#94905a",1),{rotation:[-Math.PI/2,0,0]}));'
+    # (jalan setapak 3,4x16 dihapus: tekstur rumput tertarik memanjang di bidang sempit)
     # rumpun rumput, bunga & batu kecil yang tersebar (deterministik)
     # batu kecil tersebar (lantai rumput dipasang ar-polyfill.js)
     'for(let i=0;i<20;i++){const a=i*2.399,r=12.8+(i*37%23)*.42,gx=Math.cos(a)*r,gz=Math.sin(a)*r;if(Math.abs(gx)<2.6&&gz>11)continue;'
@@ -472,11 +471,11 @@ REFLEKSI_VILLAGE_FN = (
     'kids.push(M("coneGeometry",[1.45,1.2,4],[x,4.48,0],{color:"#a5452f",roughness:.7},{rotation:[0,Math.PI/4,0]}))};'
     ''
     # dua rumah desa simetris di balik tembok
-    'const house=(x,z,r)=>{kids.push(J(__ArGlbR,{url:"../rotasi/Cottage.glb",position:[x,0,z],scale:2.35,rot:r},"h"+x))};'
+    'const house=(x,z,r)=>{kids.push(J(__ArGlbR,{url:"../rotasi/Cottage.glb",position:[x,0,z],scale:2.9,rot:r},"h"+x))};'
     'house(-6.8,-6.2,.25);house(6.8,-6.2,-.25);house(0,-9.3,0);'
     # pepohonan simetris di luar tembok + sepasang semak di samping gerbang
-    'const tree=(x,z,s)=>{kids.push(J(__ArGlbR,{url:"../rotasi/Palm.glb",position:[x,0,z],scale:3.3*s,rot:x*.7+z},"t"+x+"_"+z))};'
-    '[[7.0,2.4,1],[9.2,-2.6,1.1],[13.4,-6.5,1.05],[13.8,-12.6,.95],[8.6,-14.4,1.1],[3.2,-14.8,.9],[15.6,1.4,1],[11.6,6.8,.9]].forEach(t=>{tree(t[0],t[1],t[2]);tree(-t[0],t[1],t[2])});'
+    'const tree=(x,z,s)=>{kids.push(J(__ArGlbR,{url:"../rotasi/Palm.glb",position:[x,0,z],scale:5.2*s,rot:x*.7+z},"t"+x+"_"+z))};'
+    '[[12.6,3.4,1],[12.4,-1.6,1.1],[13.4,-6.5,1.05],[13.8,-12.6,.95],[8.6,-14.4,1.1],[3.2,-14.8,.9],[15.6,1.4,1],[11.6,6.8,.9]].forEach(t=>{tree(t[0],t[1],t[2]);tree(-t[0],t[1],t[2])});'
     # semak tambahan di luar tembok (lingkungan tidak gundul)
     '[[12.6,-2.4],[12.9,-9.4],[11.2,-13.2],[5.6,-13.4],[.0,-13.6],[14.8,-4.8],[9.4,4.2],[14.2,4.6]].forEach((b,i)=>{kids.push(J(__ArGlbR,{url:"../rotasi/Bush.glb",position:[b[0],0,b[1]],scale:.62+(i%3)*.1,rot:i*1.7},"ob"+i));b[0]&&kids.push(J(__ArGlbR,{url:"../rotasi/Bush.glb",position:[-b[0],0,b[1]],scale:.62+(i%3)*.1,rot:-i*1.7},"oc"+i))});'
     '[[6.4,.95]].forEach(b=>{kids.push(J(__ArGlbR,{url:"../rotasi/Bush.glb",position:[b[0],0,b[1]],scale:.62,rot:.4},"gb1"));kids.push(J(__ArGlbR,{url:"../rotasi/Bush.glb",position:[-b[0],0,b[1]],scale:.62,rot:-.4},"gb2"))});'
@@ -667,7 +666,7 @@ ROTASI_COTTAGE_FN = (
     'new W7().load("./Cottage.glb",gl=>{if(dead||!g.current)return;root=gl.scene;'
     'root.traverse(o=>{if(o.isMesh){o.castShadow=!0}});g.current.add(root)},void 0,e=>console.warn("Cottage.glb gagal dimuat",e));'
     'return()=>{dead=!0;try{root&&g.current&&g.current.remove(root)}catch(e){}}},[]);'
-    'return te.jsxDEV("group",{ref:g,scale:.25,rotation:[0,-Math.PI/2,0]},void 0,!1,void 0,this)}'
+    'return te.jsxDEV("group",{ref:g,scale:.3,rotation:[0,-Math.PI/2,0]},void 0,!1,void 0,this)}'
 )
 
 
@@ -708,7 +707,7 @@ ROTASI_PALM_FN = (
     'P.then(sc=>{if(dead||!g.current)return;inst=sc.clone(!0);g.current.add(inst)}).catch(err=>console.warn("Palm.glb gagal dimuat",err));'
     'return()=>{dead=!0;try{inst&&g.current&&g.current.remove(inst)}catch(err){}}},[]);'
     'const h=Math.abs(Math.sin((c[0]+1)*12.9898+(c[2]+1)*78.233))*1e4%1,'
-    's=(e==="oak"?.31:e==="bush"?.21:.27)*(.85+h*.35);'
+    's=(e==="oak"?.31:e==="bush"?.21:.27)*(.85+h*.35)*(Math.max(Math.abs(c[0]),Math.abs(c[2]))>1.1?1.9:1.3);'
     'return te.jsxDEV("group",{ref:g,position:c,rotation:[0,h*Math.PI*2,0],scale:s},void 0,!1,void 0,this)}'
 )
 
@@ -793,7 +792,7 @@ DILATASI_HELPERS = (
     '.catch(err=>console.warn("Palm.glb gagal dimuat",err));'
     'return()=>{dead=!0;try{inst&&g.current&&g.current.remove(inst)}catch(err){}}},[]);'
     'const h=Math.abs(Math.sin((c[0]+1)*12.9898+(c[2]+1)*78.233))*1e4%1;'
-    'return O.jsxDEV("group",{ref:g,name:"arDeco",position:c,rotation:[0,h*Math.PI*2,0],scale:3.6*e*(.85+h*.3)},void 0,!1,void 0,this)}'
+    'return O.jsxDEV("group",{ref:g,name:"arDeco",position:c,rotation:[0,h*Math.PI*2,0],scale:4.6*e*(.85+h*.3)},void 0,!1,void 0,this)}'
 )
 DILATASI_FOREST = [
     # nama komponen, tanda tangan, isi baru
@@ -924,15 +923,17 @@ TRANSLASI_PATCHES += [
      "this.loadModels();{/*ar-bush*/let _b=new Yt;this.gameBoard.add(_b);" + TRANSLASI_GLB_HELPER +
      "for(let i=0;i<7;i++){const a=Math.PI*(.95+i*.185),r=.262;window.__arGlb(dm,\"../rotasi/Bush.glb\").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.034);c.position.set(Math.cos(a)*r,0,Math.sin(a)*r);c.rotation.y=i*1.7;_b.add(c)}).catch(()=>{})}}"
      "for(let h=0;h<12;h++){let p=this.createTree(h%3)"),
+    # palem lebih besar -> cincin pohon sedikit menjauh agar tajuk tidak menutupi kisi
+    ("_r=_t?h+.014:(f+.03)", "_r=_t?h+.05:(f+.03)"),
     # skala seimbang: semak ~0,9 kotak (dulu 1,9 kotak, lebih tinggi dari rumah);
     # 22 semak melingkari papan agar lingkungan tidak gundul
     ("for(let i=0;i<7;i++){const a=Math.PI*(.95+i*.185),r=.262;window.__arGlb(dm,\"../rotasi/Bush.glb\").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.034);",
      "for(let i=0;i<22;i++){const a=i*.2856+.15,r=.205+(i%4)*.034+(i%3)*.012;window.__arGlb(dm,\"../rotasi/Bush.glb\").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.016+(i%3)*.003);"),
 ]
 TRANSLASI_TREE = ('createTree(e=0){/*ar-palm*/let t=new Yt;' + TRANSLASI_GLB_HELPER +
-    'window.__arGlb(dm,"../rotasi/Palm.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.38);t.add(c)}).catch(()=>{});return t}')
+    'window.__arGlb(dm,"../rotasi/Palm.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.62);t.add(c)}).catch(()=>{});return t}')
 TRANSLASI_HOUSE = ('createHouse(){/*ar-cottage*/let e=new Yt;' + TRANSLASI_GLB_HELPER +
-    'window.__arGlb(dm,"../rotasi/Cottage.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.375);e.add(c)}).catch(()=>{});return e}')
+    'window.__arGlb(dm,"../rotasi/Cottage.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.55);e.add(c)}).catch(()=>{});return e}')
 
 # Anak ayam (Meshy "Fluffy Little Chick", 7.000 segitiga) menggantikan burung primitif
 TRANSLASI_BIRD = ('createBird(){/*ar-chick*/let e=new Yt;' + TRANSLASI_GLB_HELPER +
@@ -1086,7 +1087,7 @@ def patch_refleksi_worker() -> None:
 # Bundel ini tidak memiliki GLTFLoader, jadi GLB dibaca langsung (pembaca kecil)
 # dan sayap digerakkan dengan skinning CPU (bahu & ujung sayap) mengikuti nilai
 # kepakan dari logika permainan (cepat saat terbang, diam saat hinggap, cepat saat marah).
-BIRD_MODEL_COMP = 'function __arParseGLB(buf){/*ar-bird-glb*/const dv=new DataView(buf);let off=12,json=null,bin=null;while(off<buf.byteLength){const ln=dv.getUint32(off,!0),ty=dv.getUint32(off+4,!0);if(ty===0x4E4F534A)json=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,off+8,ln)));else bin=buf.slice(off+8,off+8+ln);off+=8+ln}const T={5126:Float32Array,5123:Uint16Array,5125:Uint32Array,5121:Uint8Array},N={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};const A=i=>{const a=json.accessors[i],bv=json.bufferViews[a.bufferView],C=T[a.componentType],n=a.count*N[a.type];return new C(bin.slice((bv.byteOffset||0)+(a.byteOffset||0),(bv.byteOffset||0)+(a.byteOffset||0)+n*C.BYTES_PER_ELEMENT))};const pr=json.meshes[0].primitives[0],at=pr.attributes;const img=i=>new Promise((res,rej)=>{const im=json.images[i],bv=json.bufferViews[im.bufferView],u=URL.createObjectURL(new Blob([bin.slice(bv.byteOffset||0,(bv.byteOffset||0)+bv.byteLength)],{type:im.mimeType}));const I=new Image();I.onload=()=>res(I);I.onerror=rej;I.src=u});const mat=json.materials[pr.material]||{},pb=mat.pbrMetallicRoughness||{},ti=t=>t?json.textures[t.index].source:null;const bi=ti(pb.baseColorTexture),ni=ti(mat.normalTexture);return Promise.all([bi!=null?img(bi):null,ni!=null?img(ni):null]).then(([bc,nm])=>{const pos=A(at.POSITION),nor=A(at.NORMAL),J=A(at.JOINTS_0),W=A(at.WEIGHTS_0),n=pos.length/3;const wv=new Float32Array(n*4);for(let v=0;v<n;v++)for(let k=0;k<4;k++){const j=J[v*4+k],w=W[v*4+k];if(j>=2&&j<=5)wv[v*4+j-2]+=w}return{pos:pos,base:pos.slice(),nor:nor,nbase:nor.slice(),uv:A(at.TEXCOORD_0),idx:A(pr.indices),wv:wv,bc:bc,nm:nm,n:n}})}function __arBirdDeform(d,f){const a=f*1.35,a2=a*.55,P=[[-.30,.55,-a],[-.62,.62,-a2],[.30,.55,a],[.62,.62,a2]],pos=d.pos,b=d.base,nr=d.nor,nb=d.nbase,wv=d.wv;for(let side=0;side<2;side++){const p1=P[side*2],p2=P[side*2+1],c1=Math.cos(p1[2]),s1=Math.sin(p1[2]),c2=Math.cos(p2[2]),s2=Math.sin(p2[2]);for(let v=0;v<d.n;v++){const w1=wv[v*4+side*2],w2=wv[v*4+side*2+1];if(w1+w2<1e-4)continue;const x=b[v*3],y=b[v*3+1],z=b[v*3+2];let x1=x-p1[0],y1=y-p1[1];const v1x=c1*x1-s1*y1+p1[0],v1y=s1*x1+c1*y1+p1[1];let x2=x-p2[0],y2=y-p2[1];let t2x=c2*x2-s2*y2+p2[0]-p1[0],t2y=s2*x2+c2*y2+p2[1]-p1[1];const v2x=c1*t2x-s1*t2y+p1[0],v2y=s1*t2x+c1*t2y+p1[1];const w0=1-w1-w2;pos[v*3]=w0*x+w1*v1x+w2*v2x;pos[v*3+1]=w0*y+w1*v1y+w2*v2y;pos[v*3+2]=z;const ang=w1*p1[2]+w2*(p1[2]+p2[2]),ca=Math.cos(ang),sa=Math.sin(ang),nx=nb[v*3],ny=nb[v*3+1];nr[v*3]=ca*nx-sa*ny;nr[v*3+1]=sa*nx+ca*ny}}}function __ArBirdModel({wings:w,angry:ag}){const[d,sd]=He.useState(window.__arBirdD||null),geo=He.useRef(null);He.useEffect(()=>{if(d)return;let dead=!1;(window.__arBirdP||(window.__arBirdP=fetch("./Bird.glb").then(r=>r.arrayBuffer()).then(__arParseGLB))).then(x=>{window.__arBirdD=x;dead||sd(x)}).catch(e=>console.warn("Bird.glb gagal dimuat",e));return()=>{dead=!0}},[]);MA(()=>{if(!d||!geo.current)return;const f=w&&w.current&&w.current.children[0]?w.current.children[0].rotation.z:0;if(Math.abs(f-(d.lf||0))<1e-4&&d.lf!==void 0)return;d.lf=f;__arBirdDeform(d,f);const g=geo.current;g.attributes.position&&(g.attributes.position.needsUpdate=!0);g.attributes.normal&&(g.attributes.normal.needsUpdate=!0)});if(!d)return null;const mk=[K.jsxDEV("bufferAttribute",{attach:"attributes-position",args:[d.pos,3]},"p"),K.jsxDEV("bufferAttribute",{attach:"attributes-normal",args:[d.nor,3]},"n"),K.jsxDEV("bufferAttribute",{attach:"attributes-uv",args:[d.uv,2]},"u"),K.jsxDEV("bufferAttribute",{attach:"index",args:[d.idx,1]},"i")];const tx=[d.bc&&K.jsxDEV("texture",{attach:"map",image:d.bc,flipY:!1,colorSpace:"srgb",needsUpdate:!0},"m"),d.nm&&K.jsxDEV("texture",{attach:"normalMap",image:d.nm,flipY:!1,needsUpdate:!0},"nm")].filter(Boolean);return K.jsxDEV("mesh",{castShadow:!0,frustumCulled:!1,position:[0,-.55,0],scale:1.05,children:[K.jsxDEV("bufferGeometry",{ref:geo,children:mk},"g"),K.jsxDEV("meshStandardMaterial",{color:ag?"#ff9c9c":"#ffffff",roughness:.85,children:tx},"mt")]},void 0,!0,void 0,this)}'
+BIRD_MODEL_COMP = 'function __arParseGLB(buf){/*ar-bird-glb*/const dv=new DataView(buf);let off=12,json=null,bin=null;while(off<buf.byteLength){const ln=dv.getUint32(off,!0),ty=dv.getUint32(off+4,!0);if(ty===0x4E4F534A)json=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,off+8,ln)));else bin=buf.slice(off+8,off+8+ln);off+=8+ln}const T={5126:Float32Array,5123:Uint16Array,5125:Uint32Array,5121:Uint8Array},N={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};const A=i=>{const a=json.accessors[i],bv=json.bufferViews[a.bufferView],C=T[a.componentType],n=a.count*N[a.type];return new C(bin.slice((bv.byteOffset||0)+(a.byteOffset||0),(bv.byteOffset||0)+(a.byteOffset||0)+n*C.BYTES_PER_ELEMENT))};const pr=json.meshes[0].primitives[0],at=pr.attributes;const img=i=>new Promise((res,rej)=>{const im=json.images[i],bv=json.bufferViews[im.bufferView],u=URL.createObjectURL(new Blob([bin.slice(bv.byteOffset||0,(bv.byteOffset||0)+bv.byteLength)],{type:im.mimeType}));const I=new Image();I.onload=()=>res(I);I.onerror=rej;I.src=u});const mat=json.materials[pr.material]||{},pb=mat.pbrMetallicRoughness||{},ti=t=>t?json.textures[t.index].source:null;const bi=ti(pb.baseColorTexture),ni=ti(mat.normalTexture);return Promise.all([bi!=null?img(bi):null,ni!=null?img(ni):null]).then(([bc,nm])=>{const pos=A(at.POSITION),nor=A(at.NORMAL),J=A(at.JOINTS_0),W=A(at.WEIGHTS_0),n=pos.length/3;const wv=new Float32Array(n*4);for(let v=0;v<n;v++)for(let k=0;k<4;k++){const j=J[v*4+k],w=W[v*4+k];if(j>=2&&j<=5)wv[v*4+j-2]+=w}return{pos:pos,base:pos.slice(),nor:nor,nbase:nor.slice(),uv:A(at.TEXCOORD_0),idx:A(pr.indices),wv:wv,bc:bc,nm:nm,n:n}})}function __arBirdDeform(d,f){const a=f*1.35,a2=a*.55,P=[[-.30,.55,-a],[-.62,.62,-a2],[.30,.55,a],[.62,.62,a2]],pos=d.pos,b=d.base,nr=d.nor,nb=d.nbase,wv=d.wv;for(let side=0;side<2;side++){const p1=P[side*2],p2=P[side*2+1],c1=Math.cos(p1[2]),s1=Math.sin(p1[2]),c2=Math.cos(p2[2]),s2=Math.sin(p2[2]);for(let v=0;v<d.n;v++){const w1=wv[v*4+side*2],w2=wv[v*4+side*2+1];if(w1+w2<1e-4)continue;const x=b[v*3],y=b[v*3+1],z=b[v*3+2];let x1=x-p1[0],y1=y-p1[1];const v1x=c1*x1-s1*y1+p1[0],v1y=s1*x1+c1*y1+p1[1];let x2=x-p2[0],y2=y-p2[1];let t2x=c2*x2-s2*y2+p2[0]-p1[0],t2y=s2*x2+c2*y2+p2[1]-p1[1];const v2x=c1*t2x-s1*t2y+p1[0],v2y=s1*t2x+c1*t2y+p1[1];const w0=1-w1-w2;pos[v*3]=w0*x+w1*v1x+w2*v2x;pos[v*3+1]=w0*y+w1*v1y+w2*v2y;pos[v*3+2]=z;const ang=w1*p1[2]+w2*(p1[2]+p2[2]),ca=Math.cos(ang),sa=Math.sin(ang),nx=nb[v*3],ny=nb[v*3+1];nr[v*3]=ca*nx-sa*ny;nr[v*3+1]=sa*nx+ca*ny}}}function __ArBirdModel({wings:w,angry:ag}){const[d,sd]=He.useState(window.__arBirdD||null),geo=He.useRef(null);He.useEffect(()=>{if(d)return;let dead=!1;(window.__arBirdP||(window.__arBirdP=fetch("./Bird.glb").then(r=>r.arrayBuffer()).then(__arParseGLB))).then(x=>{window.__arBirdD=x;dead||sd(x)}).catch(e=>console.warn("Bird.glb gagal dimuat",e));return()=>{dead=!0}},[]);MA(()=>{if(!d||!geo.current)return;const f=w&&w.current&&w.current.children[0]?w.current.children[0].rotation.z:0;if(Math.abs(f-(d.lf||0))<1e-4&&d.lf!==void 0)return;d.lf=f;__arBirdDeform(d,f);const g=geo.current;g.attributes.position&&(g.attributes.position.needsUpdate=!0);g.attributes.normal&&(g.attributes.normal.needsUpdate=!0)});if(!d)return null;const mk=[K.jsxDEV("bufferAttribute",{attach:"attributes-position",args:[d.pos,3]},"p"),K.jsxDEV("bufferAttribute",{attach:"attributes-normal",args:[d.nor,3]},"n"),K.jsxDEV("bufferAttribute",{attach:"attributes-uv",args:[d.uv,2]},"u"),K.jsxDEV("bufferAttribute",{attach:"index",args:[d.idx,1]},"i")];const tx=[d.bc&&K.jsxDEV("texture",{attach:"map",image:d.bc,flipY:!1,colorSpace:"srgb",needsUpdate:!0},"m"),d.nm&&K.jsxDEV("texture",{attach:"normalMap",image:d.nm,flipY:!1,needsUpdate:!0},"nm")].filter(Boolean);return K.jsxDEV("mesh",{castShadow:!0,frustumCulled:!1,position:[0,-.45,0],scale:.86,children:[K.jsxDEV("bufferGeometry",{ref:geo,children:mk},"g"),K.jsxDEV("meshStandardMaterial",{color:ag?"#ff9c9c":"#ffffff",roughness:.85,children:tx},"mt")]},void 0,!0,void 0,this)}'
 BIRD_INNER_START = 'K.jsxDEV("group",{scale:[.42,.42,.42],rotation:[0,Math.PI,0],children:['
 BIRD_INNER_NEW = ('K.jsxDEV("group",{rotation:[0,Math.PI,0],children:[K.jsxDEV("group",{ref:n,visible:!1,children:[K.jsxDEV("group",{},"a"),K.jsxDEV("group",{},"b")]},"w"),'
     'K.jsxDEV("group",{ref:i,visible:!1},"k"),K.jsxDEV(__ArBirdModel,{wings:n,angry:e},"m")]},void 0,!0,void 0,this)')
@@ -1139,7 +1140,7 @@ def patch_bird_model() -> None:
 # bulat -> semak "Blossom Bush", pohon kerucut -> kelapa (rotasi/Palm.glb, maks.
 # 8 pohon dekorasi agar ringan di HP). Pemuat GLB statis memakai kelas three bawaan bundel
 # (Mesh Oi, BufferGeometry ir, MeshStandardMaterial PO, Texture Ei, BufferAttribute Ni).
-BIRD_NEST_H = 1.2          # tinggi sarang (pohon diskalakan 1,3; sarang di y 0,9 model)
+BIRD_NEST_H = 1.66         # tinggi sarang (pohon diskalakan 1,8; sarang di y 0,92 model)
 BIRD_GLB_HELPER = (
     'function __arStaticGLB(url){/*ar-static-glb*/window.__arSGC=window.__arSGC||{};'
     'return window.__arSGC[url]||(window.__arSGC[url]=fetch(url).then(r=>r.arrayBuffer()).then(buf=>{'
@@ -1162,17 +1163,19 @@ BIRD_GLB_HELPER = (
     'MA(()=>{ha&&g.current&&(g.current.visible=!window.__arCameraActive&&!window.location.search.includes("marker=1"))});'
     'return K.jsxDEV("group",{ref:g,position:p,scale:s,rotation:[0,ro,0]},void 0,!1,void 0,this)}'
     'function __ArBushB({position:r,scale:e}){return K.jsxDEV(__ArGlbInst,{url:"../rotasi/Bush.glb",position:r,scale:e*.62,rotation:r[0]*3.1+r[2],shadow:!1},void 0,!1,void 0,this)}'
-    'function __ArPalmB({position:r,scale:e}){return K.jsxDEV(__ArGlbInst,{url:"../rotasi/Palm.glb",position:r,scale:e*3,rotation:r[0]*2.7+r[2]*1.3},void 0,!1,void 0,this)}'
+    'function __ArPalmB({position:r,scale:e}){return K.jsxDEV(__ArGlbInst,{url:"../rotasi/Palm.glb",position:r,scale:e*5,rotation:r[0]*2.7+r[2]*1.3},void 0,!1,void 0,this)}'
 )
 BIRD_PEAK_FN = (
     'function pz({position:r,isTarget:e,lowSpecMode:t}){/*ar-nest-tree*/'
     'const h=Math.abs(Math.sin(r[0]*12.9898+r[2]*78.233))*1e4%1;'
-    'return K.jsxDEV("group",{position:r,userData:{arTarget:!!e},rotation:[0,h*Math.PI*2,0],children:K.jsxDEV(__ArGlbInst,{url:"./Nest.glb",scale:1.3,inner:[-.3,0,-.07]},void 0,!1,void 0,this)},void 0,!1,void 0,this)}'
+    'return K.jsxDEV("group",{position:r,userData:{arTarget:!!e},rotation:[0,h*Math.PI*2,0],children:K.jsxDEV(__ArGlbInst,{url:"./Nest.glb",scale:1.8,inner:[-.3,0,-.07]},void 0,!1,void 0,this)},void 0,!1,void 0,this)}'
 )
 BIRD_GRASS_FN = (
     'function Vpe({position:r,scale:e,lowSpecMode:t}){/*ar-grass-floor*/return null}'   # lantai rumput dipasang ar-polyfill.js
 )
 BIRD_NEST_REPS = [
+    # pohon bersarang dibesarkan (1,3 -> 1,8): bundle lama ikut diperbarui
+    ('Math.hypot(r-h,e-d)<=.6&&(c=1.2)}', 'Math.hypot(r-h,e-d)<=.6&&(c=%s)}' % BIRD_NEST_H),
     # tinggi pendaratan: sarang di pohon (radius 0,6) atau tanah
     ('ay=(r,e,t,n,i=[])=>{const a=$U();let c=0;const f=(h,d)=>{const g=r-h,v=e-d,y=Math.sqrt(g*g+v*v);if(y<=2){const w=1.9*(1-y/2);w>c&&(c=w)}};',
      'ay=(r,e,t,n,i=[])=>{const a=$U();let c=0;const f=(h,d)=>{Math.hypot(r-h,e-d)<=.6&&(c=%s)};' % BIRD_NEST_H),
