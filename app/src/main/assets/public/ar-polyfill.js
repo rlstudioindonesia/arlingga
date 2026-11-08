@@ -1797,7 +1797,7 @@
           '#ifdef USE_MAP\n' +
           ' vec2 arP = vArW.xz / uArPatch;\n' +
           ' float arM = arF(arP + 0.35 * vec2(arN(arP * 3.1), arN(arP * 3.1 + 5.2)));\n' +
-          ' arM = smoothstep(0.56, 0.66, arM);\n' +
+          ' arM = smoothstep(0.44, 0.54, arM);\n' +
           ' vec4 arE = texture2D(tArEarth, vMapUv * uArEarthRep + vec2(0.37, 0.11));\n' +
           ' diffuseColor.rgb = mix(diffuseColor.rgb, arE.rgb, arM);\n' +
           '#endif');
