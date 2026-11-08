@@ -444,6 +444,11 @@ fun ARScreen() {
                   )
                   setBackgroundColor(android.graphics.Color.TRANSPARENT)
                   setLayerType(View.LAYER_TYPE_NONE, null)
+                  // Renderer WebView diprioritaskan selama terlihat (HP RAM kecil
+                  // tidak mudah mematikannya saat adegan 3D berat berjalan).
+                  if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                    setRendererPriorityPolicy(WebView.RENDERER_PRIORITY_IMPORTANT, true)
+                  }
 
                   settings.apply {
                     javaScriptEnabled = true

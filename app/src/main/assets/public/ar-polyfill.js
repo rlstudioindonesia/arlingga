@@ -1466,8 +1466,21 @@
   // di lantai nyata (lewat hook pada WebGLRenderer.render tiap modul).
   // Ukuran & lantai adegan diukur otomatis dari isi adegan, jadi tidak perlu
   // tahu koordinat internal tiap modul. Tanpa ARCore -> mode giroskop.
-  var ARC = { on: false, f: null, aid: -1, H: null, psi: 0, G: null, k: 1, saved: null, cam: null, scene: null, t: 0, hidden: [] };
-  var AR_REAL_WIDTH = 0.9;  // lebar diorama di lantai nyata (meter)
+  var ARC = { on: false, f: null, aid: -1, H: null, psi: 0, G: null, k: 1, w: 1, saved: null, cam: null, scene: null, t: 0, hidden: [] };
+  // Ukuran diorama di lantai nyata (meter, sisi terpanjang). Mode ARCore
+  // sengaja jauh lebih besar dari mode Pindai QR di buku: paling kecil
+  // sebesar meja, bisa diperbesar sampai kira-kira setinggi manusia.
+  var AR_SIZE_MIN = 1.2, AR_SIZE_MAX = 2.4, AR_SIZE_KEY = '__arcore_size';
+  ARC.size = AR_SIZE_MIN;
+  try { var sv = parseFloat(localStorage.getItem(AR_SIZE_KEY)); if (sv >= AR_SIZE_MIN && sv <= AR_SIZE_MAX) ARC.size = sv; } catch (e) {}
+  function arSetSize(m) {
+    m = Math.max(AR_SIZE_MIN, Math.min(AR_SIZE_MAX, m));
+    ARC.size = m;
+    if (ARC.G) ARC.k = ARC.w / m;
+    try { localStorage.setItem(AR_SIZE_KEY, String(m.toFixed(2))); } catch (e) {}
+    arCtlUpdate();
+  }
+  window.__arcoreSetSize = arSetSize;
   function arcoreSupported() {
     try { return !!(window.AndroidBridge && window.AndroidBridge.arcoreAvailable && window.AndroidBridge.arcoreAvailable()); } catch (e) { return false; }
   }
@@ -1479,27 +1492,156 @@
   }
   window.__arcoreActive = function() { return ARC.on; };
   window.__arcoreDebug = function() { return { on: ARC.on, G: ARC.G, k: ARC.k, psi: ARC.psi, hidden: ARC.hidden.length, aid: ARC.aid }; };
-  function arHint(show, text) {
+  // Petunjuk penempatan: teks + tombol "Taruh di sini" (hanya bila ARCore
+  // sudah memastikan bidang datar di titik bidik).
+  function arHint(show, text, canPlace, searching) {
     var el = document.getElementById('ar-core-hint');
-    if (!show) { if (el) el.style.display = 'none'; return; }
+    if (!show) { document.documentElement.removeAttribute('data-arcore-place'); if (el) el.style.display = 'none'; return; }
     if (!el) {
       el = document.createElement('div');
       el.id = 'ar-core-hint';
       el.className = 'ar-ui-keep';
-      el.innerHTML = '<div class="ar-core-ring"></div><div class="ar-core-text"></div>';
+      el.innerHTML = '<div class="ar-core-ring"></div><div class="ar-core-bottom ar-ui-keep">' +
+        '<div class="ar-core-text"></div>' +
+        '<button type="button" class="ar-core-place ar-ui-keep">Taruh di sini</button></div>';
       document.body.appendChild(el);
+      el.querySelector('.ar-core-place').addEventListener('click', function(ev) {
+        ev.stopPropagation();
+        try { window.AndroidBridge.arcoreRequestHit(0.5, 0.5); } catch (e) {}
+      });
     }
     el.querySelector('.ar-core-text').textContent = text;
+    el.querySelector('.ar-core-ring').style.display = searching ? '' : 'none';
+    document.documentElement.setAttribute('data-arcore-place', '1');
+    var b = el.querySelector('.ar-core-place');
+    b.disabled = !canPlace;
+    b.style.display = canPlace === null ? 'none' : '';
     el.style.display = '';
+  }
+  // Lingkaran bidik yang rebah mendatar di permukaan (digambar dengan
+  // proyeksi kamera ARCore, jadi tampak miring sesuai sudut pandang).
+  function arReticle(f) {
+    var cv = document.getElementById('ar-core-reticle');
+    var show = f && f.tr === 1 && f.v && f.p && f.r && !f.a;
+    if (!show) { if (cv) cv.style.display = 'none'; return; }
+    if (!cv) {
+      cv = document.createElement('canvas');
+      cv.id = 'ar-core-reticle';
+      cv.className = 'ar-ui-keep';
+      document.body.appendChild(cv);
+    }
+    var W = window.innerWidth, Hh = window.innerHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(Hh * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(Hh * dpr); }
+    cv.style.display = '';
+    var g = cv.getContext('2d');
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, W, Hh);
+    var v = f.v, P = f.p, r = f.r;
+    function proj(x, y, z) {
+      var dx = x - v[12], dy = y - v[13], dz = z - v[14];
+      var cx = v[0] * dx + v[1] * dy + v[2] * dz, cy = v[4] * dx + v[5] * dy + v[6] * dz, cz = v[8] * dx + v[9] * dy + v[10] * dz;
+      var w = P[3] * cx + P[7] * cy + P[11] * cz + P[15];
+      if (w <= 1e-4) return null;
+      var nx = (P[0] * cx + P[4] * cy + P[8] * cz + P[12]) / w, ny = (P[1] * cx + P[5] * cy + P[9] * cz + P[13]) / w;
+      return [(nx + 1) / 2 * W, (1 - ny) / 2 * Hh];
+    }
+    function ring(rad) {
+      g.beginPath();
+      for (var i = 0; i <= 48; i++) {
+        var t = i / 48 * Math.PI * 2, q = proj(r[0] + rad * Math.cos(t), r[1], r[2] + rad * Math.sin(t));
+        if (!q) return false;
+        if (i) g.lineTo(q[0], q[1]); else g.moveTo(q[0], q[1]);
+      }
+      g.closePath();
+      return true;
+    }
+    var ok = f.rs === 2, col = ok ? '#22c55e' : '#f59e0b';
+    var pulse = 1 + 0.06 * Math.sin(Date.now() / 220);
+    g.lineJoin = 'round';
+    if (ring(0.16 * pulse)) {
+      g.fillStyle = ok ? 'rgba(34,197,94,0.22)' : 'rgba(245,158,11,0.16)'; g.fill();
+      g.setLineDash(ok ? [] : [10, 8]);
+      g.lineWidth = 7; g.strokeStyle = 'rgba(0,0,0,0.35)'; g.stroke();
+      g.lineWidth = 4; g.strokeStyle = col; g.stroke();
+      g.setLineDash([]);
+    }
+    if (ring(0.025)) { g.fillStyle = '#fff'; g.fill(); }
+    // empat garis arah di atas bidang
+    g.lineWidth = 3; g.strokeStyle = '#fff';
+    [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function(d) {
+      var a = proj(r[0] + d[0] * 0.06, r[1], r[2] + d[1] * 0.06), b = proj(r[0] + d[0] * 0.11, r[1], r[2] + d[1] * 0.11);
+      if (a && b) { g.beginPath(); g.moveTo(a[0], a[1]); g.lineTo(b[0], b[1]); g.stroke(); }
+    });
+  }
+  // Kontrol setelah objek ditaruh: ukuran (Meja .. Manusia) & pindahkan.
+  function arCtl(show) {
+    var el = document.getElementById('ar-core-ctl');
+    if (!show) { if (el) el.style.display = 'none'; return; }
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'ar-core-ctl';
+      el.className = 'ar-ui-keep';
+      el.innerHTML = '<button type="button" data-k="open" class="ar-core-open ar-ui-keep" aria-label="Ukuran objek">\u2922</button>' +
+        '<button type="button" data-k="up" class="ar-ui-keep" aria-label="Perbesar">+</button>' +
+        '<div class="ar-core-size ar-ui-keep"></div>' +
+        '<button type="button" data-k="down" class="ar-ui-keep" aria-label="Perkecil">\u2212</button>' +
+        '<button type="button" data-k="move" class="ar-core-move ar-ui-keep">Pindah</button>';
+      document.body.appendChild(el);
+      el.classList.add('is-collapsed');
+      el.addEventListener('click', function(ev) {
+        var b = ev.target && ev.target.closest && ev.target.closest('button'); if (!b) return;
+        ev.stopPropagation();
+        var k = b.getAttribute('data-k');
+        // terbuka sementara; menutup sendiri agar tidak menutupi panel soal
+        el.classList.remove('is-collapsed');
+        clearTimeout(el.__arT); el.__arT = setTimeout(function() { el.classList.add('is-collapsed'); }, 4000);
+        if (k === 'move') el.classList.add('is-collapsed');
+        if (k === 'up') arSetSize(ARC.size + 0.3);
+        else if (k === 'down') arSetSize(ARC.size - 0.3);
+        else if (k === 'move') { try { window.AndroidBridge.arcoreResetAnchor(); } catch (e) {} }
+      });
+    }
+    el.style.display = '';
+    arCtlUpdate();
+  }
+  function arCtlUpdate() {
+    var el = document.getElementById('ar-core-ctl'); if (!el) return;
+    var m = ARC.size, lab = m <= AR_SIZE_MIN + 0.01 ? 'Meja' : (m >= AR_SIZE_MAX - 0.01 ? 'Manusia' : m.toFixed(1).replace('.', ',') + ' m');
+    el.querySelector('.ar-core-size').textContent = lab;
+    el.querySelector('[data-k="up"]').disabled = m >= AR_SIZE_MAX - 0.01;
+    el.querySelector('[data-k="down"]').disabled = m <= AR_SIZE_MIN + 0.01;
+  }
+  // Cubit dua jari pada layar = ubah ukuran objek (setelah ditaruh)
+  var arPinch = { pts: {}, d0: 0, s0: 0 };
+  function pinchDist() { var k = Object.keys(arPinch.pts); if (k.length < 2) return 0; var a = arPinch.pts[k[0]], b = arPinch.pts[k[1]]; return Math.hypot(a[0] - b[0], a[1] - b[1]); }
+  document.addEventListener('pointerdown', function(ev) {
+    if (!ARC.on || !ARC.G || !ev.target || ev.target.tagName !== 'CANVAS') return;
+    arPinch.pts[ev.pointerId] = [ev.clientX, ev.clientY];
+    if (Object.keys(arPinch.pts).length === 2) { arPinch.d0 = pinchDist(); arPinch.s0 = ARC.size; }
+  }, true);
+  document.addEventListener('pointermove', function(ev) {
+    if (!arPinch.pts[ev.pointerId]) return;
+    arPinch.pts[ev.pointerId] = [ev.clientX, ev.clientY];
+    if (Object.keys(arPinch.pts).length === 2 && arPinch.d0 > 20) arSetSize(arPinch.s0 * pinchDist() / arPinch.d0);
+  }, true);
+  function pinchEnd(ev) { delete arPinch.pts[ev.pointerId]; if (Object.keys(arPinch.pts).length < 2) arPinch.d0 = 0; }
+  document.addEventListener('pointerup', pinchEnd, true);
+  document.addEventListener('pointercancel', pinchEnd, true);
+  // Dekorasi (name "arDeco": pohon, hewan sekitar) tidak ikut menentukan
+  // pusat & ukuran diorama; yang jauh dari diorama disembunyikan di AR.
+  function decoRoot(o) {
+    for (var i = 0; o && i < 8; i++, o = o.parent) if (o.name === 'arDeco') return o;
+    return null;
   }
   function measureScene(scene, vp) {
     scene.updateMatrixWorld();
-    var boxes = [], hide = [];
+    var boxes = [], hide = [], decos = [];
     scene.traverse(function(o) {
       if (o.name === 'arGround') hide.push(o);
+      if (o.name === 'arDeco') decos.push(o);
     });
     scene.traverseVisible(function(o) {
-      if (!o.isMesh || !o.geometry || o.name === 'arGround') return;
+      if (!o.isMesh || !o.geometry || o.name === 'arGround' || decoRoot(o)) return;
       var mt = Array.isArray(o.material) ? o.material[0] : o.material;
       if (mt && (mt.visible === false || (mt.transparent && mt.opacity < 0.05))) return;
       var g = o.geometry; if (!g.boundingBox && g.computeBoundingBox) g.computeBoundingBox();
@@ -1544,7 +1686,12 @@
     var mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
     rest.forEach(function(b) { for (var a = 0; a < 3; a++) { mn[a] = Math.min(mn[a], b.mn[a]); mx[a] = Math.max(mx[a], b.mx[a]); } });
     var width = Math.max(1e-4, Math.max(mx[0] - mn[0], mx[2] - mn[2]));
-    return { G: [(mn[0] + mx[0]) / 2, mn[1], (mn[2] + mx[2]) / 2], width: width, hide: hide, n: rest.length };
+    var G = [(mn[0] + mx[0]) / 2, mn[1], (mn[2] + mx[2]) / 2];
+    decos.forEach(function(d) {
+      var e = d.matrixWorld.elements;
+      if (Math.hypot(e[12] - G[0], e[14] - G[2]) > 0.95 * width) hide.push(d);
+    });
+    return { G: G, width: width, hide: hide, n: rest.length };
   }
   function inv4(m) {
     var a = m, o = new Array(16);
@@ -1573,8 +1720,100 @@
     ARC.hidden.forEach(function(o) { o.visible = o.userData.__arWasVisible !== false; });
     ARC.hidden = []; ARC.saved = null; ARC.cam = null; ARC.G = null; ARC.aid = -1;
   }
+  // --- 13. Lantai rumput + tanah: tanah cokelat tiap modul diganti campuran ---
+  // rumput ("Whispering Meadow", public/grass-floor.jpg) dan tanah ("Low Poly
+  // Earth Patch", public/earth-floor.jpg). Keduanya ubin tanpa sambungan;
+  // pencampurnya derau fbm berbasis posisi dunia di shader, jadi bercak tanah
+  // berbeda-beda bentuk/ukurannya dan tidak berulang. Material tanah dikenali
+  // dari warnanya per modul; ukuran ubin = 1/8 lebar tanah terkecil.
+  var GRASS = { img: null, earth: null, ready: false, Tex: null, n: 0, t: 0, tile: { dilatasi: 3.2 }, ground: {
+    bird: [0x8b5a2b], dilatasi: [0x7a5a3a], rotasi: [0x7d5d3d], translasi: [0x8a6240],
+    refleksi: [0x6c9a46, 0x7f9a4e, 0x94905a]
+  } };
+  window.__arGrassDebug = function() { return { ready: GRASS.ready, tex: !!GRASS.Tex, n: GRASS.n, mod: currentModuleId(), src: GRASS.img && GRASS.img.src }; };
+  function grassColorMatch(m, list) {
+    if (!m || !m.color || !m.isMeshStandardMaterial) return false;
+    var h = m.color.getHex ? (m.color.getHexString ? parseInt(m.color.getHexString(), 16) : m.color.getHex()) : -1;
+    for (var i = 0; i < list.length; i++) {
+      var c = list[i];
+      if (Math.abs(((h >> 16) & 255) - ((c >> 16) & 255)) <= 3 && Math.abs(((h >> 8) & 255) - ((c >> 8) & 255)) <= 3 && Math.abs((h & 255) - (c & 255)) <= 3) return true;
+    }
+    return false;
+  }
+  // Campur tanah ke rumput: topeng derau fbm dari posisi dunia (xz / skala).
+  function grassMixShader(m, earthTex, tile) {
+    var u = { tArEarth: { value: earthTex }, uArPatch: { value: tile * 2.6 }, uArEarthRep: { value: 0.83 } };
+    m.userData.__arMixU = u;
+    m.customProgramCacheKey = function() { return 'arGrassMix'; };
+    m.onBeforeCompile = function(sh) {
+      sh.uniforms.tArEarth = u.tArEarth; sh.uniforms.uArPatch = u.uArPatch; sh.uniforms.uArEarthRep = u.uArEarthRep;
+      sh.vertexShader = 'varying vec3 vArW;\n' + sh.vertexShader.replace('#include <project_vertex>',
+        '#include <project_vertex>\n vArW = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      sh.fragmentShader = 'varying vec3 vArW;\nuniform sampler2D tArEarth;\nuniform float uArPatch;\nuniform float uArEarthRep;\n' +
+        'float arH(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }\n' +
+        'float arN(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);' +
+        ' return mix(mix(arH(i), arH(i + vec2(1.0, 0.0)), f.x), mix(arH(i + vec2(0.0, 1.0)), arH(i + vec2(1.0, 1.0)), f.x), f.y); }\n' +
+        'float arF(vec2 p){ float v = 0.0, a = 0.55; for (int k = 0; k < 4; k++) { v += a * arN(p); p = p * 2.03 + vec2(17.3, 9.1); a *= 0.5; } return v; }\n' +
+        sh.fragmentShader.replace('#include <map_fragment>',
+          '#include <map_fragment>\n' +
+          '#ifdef USE_MAP\n' +
+          ' vec2 arP = vArW.xz / uArPatch;\n' +
+          ' float arM = arF(arP + 0.35 * vec2(arN(arP * 3.1), arN(arP * 3.1 + 5.2)));\n' +
+          ' arM = smoothstep(0.56, 0.66, arM);\n' +
+          ' vec4 arE = texture2D(tArEarth, vMapUv * uArEarthRep + vec2(0.37, 0.11));\n' +
+          ' diffuseColor.rgb = mix(diffuseColor.rgb, arE.rgb, arM);\n' +
+          '#endif');
+    };
+  }
+  function arGrassFloor(scene) {
+    var now = Date.now();                     // berbasis waktu: Translasi hanya me-render saat ada perubahan
+    if (now - GRASS.t < 400) return;
+    GRASS.t = now; GRASS.n++;
+    var list = GRASS.ground[currentModuleId()];
+    if (!list) return;
+    if (!GRASS.img) {
+      var left = 2, done = function() { if (--left === 0) GRASS.ready = true; };
+      GRASS.img = new Image(); GRASS.img.onload = done; GRASS.img.src = '../grass-floor.jpg';
+      GRASS.earth = new Image(); GRASS.earth.onload = done; GRASS.earth.src = '../earth-floor.jpg';
+    }
+    if (!GRASS.ready) return;
+    var found = [];
+    scene.updateMatrixWorld();
+    scene.traverse(function(o) {
+      var m = o.material;
+      if (!GRASS.Tex && m && m.map && m.map.isTexture) GRASS.Tex = m.map.constructor;
+      if (!o.isMesh || !o.geometry || Array.isArray(m)) return;
+      if (m && m.userData && m.userData.__arGrass) {
+        if (m.map && m.color.r > 0.99 && m.color.g > 0.99) return;   // masih terpasang
+      } else if (!grassColorMatch(m, list)) return;
+      var g = o.geometry; if (!g.boundingBox) g.computeBoundingBox();
+      var bb = g.boundingBox; if (!bb) return;
+      var e = o.matrixWorld.elements;
+      var sx = Math.hypot(e[0], e[1], e[2]), sy = Math.hypot(e[4], e[5], e[6]), sz = Math.hypot(e[8], e[9], e[10]);
+      var dx = (bb.max.x - bb.min.x) * sx, dy = (bb.max.y - bb.min.y) * sy, dz = (bb.max.z - bb.min.z) * sz;
+      var d = [dx, dy, dz].sort(function(a, b) { return b - a; });
+      if (d[1] <= 0 || d[2] > 0.25 * d[1]) return;                     // hanya bidang/lempeng datar
+      found.push({ o: o, m: m, w: d[0], h: d[1] });
+    });
+    if (!found.length || !GRASS.Tex) return;
+    var minW = found.reduce(function(a, f) { return Math.min(a, f.w); }, 1e9);
+    var tile = GRASS.tile[currentModuleId()] || minW / 8;          // Dilatasi: tanahnya satu bidang raksasa
+    found.forEach(function(f) {
+      var t = new GRASS.Tex(GRASS.img);
+      t.wrapS = t.wrapT = 1000;                                         // RepeatWrapping
+      t.repeat.set(Math.max(1, f.w / tile), Math.max(1, f.h / tile));
+      t.colorSpace = 'srgb'; t.anisotropy = 4; t.needsUpdate = true;
+      if (f.m.map && f.m.userData.__arGrass) f.m.map.dispose();
+      var te = new GRASS.Tex(GRASS.earth);
+      te.wrapS = te.wrapT = 1000; te.colorSpace = 'srgb'; te.anisotropy = 4; te.needsUpdate = true;
+      f.m.map = t; f.m.color.setRGB(1, 1, 1); f.m.roughness = 1;
+      grassMixShader(f.m, te, tile);
+      f.m.userData.__arGrass = true; f.m.needsUpdate = true;
+    });
+  }
   // Dipanggil dari WebGLRenderer.render setiap modul (disisipkan apply_ar_theme.py)
   window.__arRenderHook = function(scene, camera, renderer) {
+    try { if (scene && scene.isScene && (!renderer || !renderer.getRenderTarget || renderer.getRenderTarget() === null)) arGrassFloor(scene); } catch (e) {}
     try {
       if (!ARC.on || !camera || !camera.isPerspectiveCamera || !scene || !scene.isScene) return;
       if (renderer && renderer.getRenderTarget && renderer.getRenderTarget() !== null) return;
@@ -1591,7 +1830,11 @@
       var anchored = tracking && f.a;
       if (!anchored) {
         scene.visible = false;
-        arHint(true, tracking ? 'Arahkan kamera ke lantai, gerakkan HP perlahan…' : 'Menyiapkan AR… gerakkan HP perlahan ke kiri-kanan');
+        arCtl(false);
+        if (!tracking) arHint(true, 'Menyiapkan AR… gerakkan HP perlahan ke kiri-kanan', null, true);
+        else if (f.rs === 2) arHint(true, 'Bidang datar ditemukan. Ketuk "Taruh di sini" atau arahkan ke tempat lain.', true, false);
+        else if (f.r) arHint(true, 'Permukaan ini belum dipastikan datar… gerakkan HP perlahan di atasnya', false, false);
+        else arHint(true, f.np > 0 ? 'Arahkan titik bidik ke lantai atau meja yang datar' : 'Arahkan kamera ke lantai/meja datar, gerakkan HP perlahan…', false, true);
         return;
       }
       // Jangkar baru (pertama kali / ketuk 2x): ukur adegan & hadapkan ke siswa
@@ -1600,7 +1843,7 @@
         ARC.hidden.forEach(function(o) { o.visible = o.userData.__arWasVisible !== false; });
         var m = measureScene(scene, ARC.saved && ARC.saved.vp);
         if (!m) return;
-        ARC.G = m.G; ARC.k = m.width / AR_REAL_WIDTH; ARC.aid = f.aid; ARC.H = f.a.slice();
+        ARC.G = m.G; ARC.w = m.width; ARC.k = m.width / ARC.size; ARC.aid = f.aid; ARC.H = f.a.slice();
         ARC.hidden = m.hide;
         ARC.hidden.forEach(function(o) { o.userData.__arWasVisible = o.visible; o.visible = false; });
         ARC.psi = Math.atan2(f.v[12] - f.a[0], f.v[14] - f.a[2]);
@@ -1608,6 +1851,7 @@
       ARC.H = f.a.slice();                                   // ARCore menyempurnakan posisi jangkar
       scene.visible = true;
       arHint(false);
+      arCtl(true);
       var k = ARC.k, H = ARC.H, G = ARC.G, c = Math.cos(-ARC.psi), sN = Math.sin(-ARC.psi), v = f.v;
       // world -> adegan: p = G + k * Ry(-psi) (w - H)
       var dx = v[12] - H[0], dy = v[13] - H[1], dz = v[14] - H[2];
@@ -1631,9 +1875,10 @@
       if (want) {
         if (!ARC.on) { ARC.on = true; document.documentElement.setAttribute('data-arcore', '1'); }
         arcorePoll();
+        arReticle(ARC.f);
       } else if (ARC.on) {
         ARC.on = false; document.documentElement.removeAttribute('data-arcore');
-        arRestoreCamera(); arHint(false);
+        arRestoreCamera(); arHint(false); arReticle(null); arCtl(false);
       }
     } catch (e) {}
     requestAnimationFrame(arcoreLoop);
