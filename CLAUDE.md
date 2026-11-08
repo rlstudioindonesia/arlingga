@@ -121,6 +121,15 @@ Catatan per modul:
   - Refleksi, modul terberat, sekitar 670 ribu.
   - Satu model sebaiknya ≤ 10 ribu segitiga, kecuali palem (sekitar 25 ribu).
 
+## Build rilis (R8)
+
+`isMinifyEnabled` dan `isShrinkResources` aktif untuk rilis. Aturan di
+`app/proguard-rules.pro`: `AndroidARBridge` dan semua method
+`@JavascriptInterface` **wajib** dipertahankan (dipanggil lewat nama dari JS);
+ARCore (`com.google.ar.**`) dipertahankan untuk JNI. Bila menambah jembatan JS
+baru atau library yang memakai refleksi, tambahkan aturannya. Setelah build
+rilis, unggah `mapping.txt` ke Play Console.
+
 ## Pengujian (tanpa Android SDK di sandbox)
 
 Kotlin **tidak bisa dikompilasi** di sandbox (tidak ada Android SDK). Bagian
