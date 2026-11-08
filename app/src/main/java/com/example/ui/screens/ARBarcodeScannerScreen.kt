@@ -87,7 +87,9 @@ fun ARBarcodeScannerScreen(
   hasCameraPermission: Boolean,
   onRequestPermission: () -> Unit,
   onNavigateHome: () -> Unit,
-  onOpenModule: (ARModule) -> Unit = {}
+  onOpenModule: (ARModule) -> Unit = {},
+  /** Bila dibuka dari tombol Mode AR sebuah modul: hanya QR modul itu yang diterima. */
+  lockedModule: ARModule? = null
 ) {
   val context = LocalContext.current
   val coroutineScope = rememberCoroutineScope()
@@ -96,7 +98,7 @@ fun ARBarcodeScannerScreen(
 
   // QR Marker Anchor state: spawns the 3D AR directly at the QR code position
   var isMarkerARActive by remember { mutableStateOf(false) }
-  var activeMarkerModule by remember { mutableStateOf(ARModule.KOORDINAT) }
+  var activeMarkerModule by remember { mutableStateOf(lockedModule ?: ARModule.KOORDINAT) }
   var qrAnchorX by remember { mutableFloatStateOf(0.5f) }
   var qrAnchorY by remember { mutableFloatStateOf(0.46f) }
   var qrAnchorScale by remember { mutableFloatStateOf(1.0f) }
@@ -117,6 +119,18 @@ fun ARBarcodeScannerScreen(
         Toast.makeText(
           context,
           "QR ini bukan QR modul AR Transformath",
+          Toast.LENGTH_SHORT
+        ).show()
+      }
+      return
+    }
+    if (lockedModule != null && detectedModule != lockedModule) {
+      val now = System.currentTimeMillis()
+      if (!fromLiveCamera || now - lastUnknownToastMillis > 4000L) {
+        lastUnknownToastMillis = now
+        Toast.makeText(
+          context,
+          "QR ini untuk ${detectedModule.title}. Pindai QR ${lockedModule.title}.",
           Toast.LENGTH_SHORT
         ).show()
       }
@@ -171,7 +185,10 @@ fun ARBarcodeScannerScreen(
       delay(260)
       val tv = textureViewRef
       if (tv != null && tv.isAvailable) {
-        val bitmap = runCatching { tv.bitmap }.getOrNull()
+        // Setengah resolusi: salinan frame ~4x lebih ringan (posisi QR tetap relatif 0..1)
+        val bitmap = runCatching {
+          if (tv.width > 2 && tv.height > 2) tv.getBitmap(tv.width / 2, tv.height / 2) else tv.bitmap
+        }.getOrNull()
         if (bitmap != null) {
           val decoded = withContext(Dispatchers.Default) {
             BarcodeDecoder.decode(bitmap)
@@ -370,7 +387,7 @@ fun ARBarcodeScannerScreen(
                 modifier = Modifier.size(18.dp)
               )
               Text(
-                text = "Pindai QR AR",
+                text = if (lockedModule != null) "Pindai QR ${lockedModule.title.removeSuffix(" AR")}" else "Pindai QR AR",
                 color = Color.White,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.Bold,
@@ -438,7 +455,7 @@ fun ARBarcodeScannerScreen(
             horizontalAlignment = Alignment.CenterHorizontally
           ) {
             Text(
-              text = "Arahkan kamera ke QR modul AR",
+              text = if (lockedModule != null) "Arahkan kamera ke QR ${lockedModule.title} di buku" else "Arahkan kamera ke QR modul AR",
               color = Color.White,
               fontSize = 14.sp,
               fontWeight = FontWeight.Bold,
@@ -468,7 +485,7 @@ fun ARBarcodeScannerScreen(
           modifier = Modifier.fillMaxWidth(),
           horizontalArrangement = Arrangement.spacedBy(6.dp)
         ) {
-          ARModule.interactiveModules.forEach { module ->
+          (if (lockedModule != null) listOf(lockedModule) else ARModule.interactiveModules).forEach { module ->
             Surface(
               shape = RoundedCornerShape(14.dp),
               color = ScannerColors.Glass,

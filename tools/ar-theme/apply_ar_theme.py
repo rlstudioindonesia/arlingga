@@ -279,6 +279,38 @@ ASSET_POLISH = [
      'hemisphereLight",{intensity:.7,color:"#93c5fd",groundColor:"#0a1f4d"}',
      'hemisphereLight",{intensity:.8,color:"#dbeeff",groundColor:"#8a6240"}'),
 
+
+    # ===== Lingkungan menyatu (papan koordinat + sekeliling) =====
+    # Koordinat: tanah luas berwarna sama di bawah terrain (disembunyikan saat kamera AR)
+    ("bird", "assets/index-*.js",
+     'return y.computeVertexNormals(),y},[r,e,f,h]);return K.jsxDEV("group",{children:[',
+     'return y.computeVertexNormals(),y},[r,e,f,h]);return K.jsxDEV("group",{children:[!(cam||window.__arCameraActive||window.location.search.includes("marker=1"))&&K.jsxDEV("mesh",{rotation:[-Math.PI/2,0,0],position:[0,-.34,0],children:[K.jsxDEV("circleGeometry",{args:[400,48]}),K.jsxDEV("meshStandardMaterial",{color:"#8B5A2B",roughness:.9})]},"arGround"),'),
+    # Dilatasi: tanah dasar diperluas hingga cakrawala & warna kuadran dilembutkan
+    ("dilatasi", "assets/index-*.js", 'planeGeometry",{args:[30,30]}', 'planeGeometry",{args:[800,800]}'),
+    ("dilatasi", "assets/index-*.js",
+     'meshBasicMaterial",{color:"#4fb3ff",transparent:!0,opacity:.12',
+     'meshBasicMaterial",{color:"#4fb3ff",transparent:!0,opacity:.04'),
+    # Translasi: tanah luas di sekitar papan (disembunyikan saat AR)
+    ("translasi", "main-*.js",
+     "s.rotation.x=-Math.PI/2,this.gameBoard.add(s);",
+     "s.rotation.x=-Math.PI/2,this.gameBoard.add(s);{let _gd=new re(new zs(30,30),new Ke({color:9068864,roughness:.95}));_gd.rotation.x=-Math.PI/2,_gd.position.y=-.004,this.__arGd=_gd,this.gameBoard.add(_gd)}"),
+    ("translasi", "main-*.js",
+     "ngZone.runOutsideAngular(()=>{if(this.controls.update(),",
+     "ngZone.runOutsideAngular(()=>{if(this.__arGd&&(this.__arGd.visible=!this.isAR&&!window.__arCameraActive),this.controls.update(),"),
+
+
+    # Translasi: papan koordinat menyatu dengan tanah (tanpa bingkai biru tegas)
+    ("translasi", "main-*.js", "new Ke({color:1007541,roughness:.6})", "new Ke({color:9068864,roughness:.95})"),
+    ("translasi", "main-*.js",
+     "new Ke({color:16447213,emissive:16447213,emissiveIntensity:.28,roughness:.85})",
+     "new Ke({color:12886650,emissive:12886650,emissiveIntensity:.12,roughness:.95})"),
+    ("translasi", "main-*.js", "new wu(o,10,1400790,10073562)", "new wu(o,10,7032627,7032627)"),
+    # Dilatasi: tanah lebih cerah (sama nuansa dengan modul lain), grid lembut
+    ("dilatasi", "assets/index-*.js", 'color:"#4b3621",roughness:.9', 'color:"#7a5a3a",roughness:.95'),
+    ("dilatasi", "assets/index-*.js", 'color:"#4d331e",roughness:.95', 'color:"#7a5a3a",roughness:.97'),
+    ("dilatasi", "assets/index-*.js", 'cellColor:"#333333"', 'cellColor:"#5e4329"'),
+    ("dilatasi", "assets/index-*.js", 'sectionColor:"#555555"', 'sectionColor:"#5e4329"'),
+
     # ===== Translasi =====
     # Langit gradasi biru Transformath
     ("translasi", "main-*.js", "this.scene.background=new He(8900331)", "this.scene.background=" + SKY_TEX),
@@ -358,6 +390,11 @@ REFLEKSI_BUILDER_SIMPLE = [
     # Saat diam menghadap siswa (bukan membelakangi), saat membangun menghadap gerbang
     ("let R=Math.PI;o>=1&&o<4.5&&(R=Math.PI+Math.sin(y)*.1)",
      "let R=-.35;o>=1&&o<4.5&&(R=Math.PI+Math.sin(y)*.1),o>=5&&(R=Math.PI)"),
+    # Pekerja tetap di tanah (tanpa jetpack melayang) & tidak menghilang di akhir
+    ("3:new Q(1,3.8,0),4:new Q(3,3.8,0)", "3:new Q(1,0,0),4:new Q(3,0,0)"),
+    ("5:new Q(0,0,-12)", "5:new Q(2.8,0,4.6)"),
+    ("d=o===3||o===4,h=o>=5", "d=!1,h=o>=5"),
+    ("o>=5&&(R=Math.PI)", "o>=5&&(R=-.35)"),
 ]
 
 
@@ -377,7 +414,7 @@ def patch_refleksi_builder() -> None:
             js = js[:start] + REFLEKSI_BUILDER_JSX + js[end:]
             changed = True
             print("[3d]   refleksi: karakter pekerja diperbarui")
-        elif 'capsuleGeometry",[.25,.32' in js:
+        elif 'capsuleGeometry",[.25,.32' in js or '/*ar-worker-jsx*/' in js:
             print("[3d]   refleksi: karakter pekerja sudah diperbarui")
         else:
             print("[3d]   refleksi: PERINGATAN fungsi karakter tidak ditemukan", file=sys.stderr)
@@ -396,37 +433,40 @@ REFLEKSI_VILLAGE_FN = (
     'F=(c,r)=>({color:c,roughness:r==null?.9:r,transparent:!!u,opacity:u?.15:1}),'
     'kids=[];'
     # tanah: rumput, halaman, jalan setapak
-    'kids.push(M("planeGeometry",[120,120],[0,-.007,0],F("#6fa84a",1),{rotation:[-Math.PI/2,0,0]}));'
-    'kids.push(M("planeGeometry",[20.4,20.4],[0,-.005,0],F("#b58b5c",1),{rotation:[-Math.PI/2,0,0]}));'
-    'kids.push(M("planeGeometry",[3.2,18],[0,-.004,9],F("#c9a978",1),{rotation:[-Math.PI/2,0,0]}));'
+    # tanah alami: rumput lembut, halaman tanah bundar dengan peralihan halus, jalan setapak
+    'kids.push(M("circleGeometry",[140,64],[0,-.009,0],F("#6c9a46",1),{rotation:[-Math.PI/2,0,0]}));'
+    'kids.push(M("circleGeometry",[15.5,64],[0,-.008,-.5],F("#7f9a4e",1),{rotation:[-Math.PI/2,0,0]}));'
+    'kids.push(M("circleGeometry",[13.6,64],[0,-.007,-.5],F("#94905a",1),{rotation:[-Math.PI/2,0,0]}));'
+    'kids.push(M("circleGeometry",[12.2,64],[0,-.006,-.5],F("#a7875c",1),{rotation:[-Math.PI/2,0,0]}));'
+    'kids.push(M("planeGeometry",[3.4,16],[0,-.005,10.5],F("#a7875c",1),{rotation:[-Math.PI/2,0,0]}));'
+    'kids.push(M("planeGeometry",[4.4,16],[0,-.0055,10.5],F("#94905a",1),{rotation:[-Math.PI/2,0,0]}));'
+    # rumpun rumput, bunga & batu kecil yang tersebar (deterministik)
+    'for(let i=0;i<46;i++){const a=i*2.399,r=12.8+(i*37%23)*.42,gx=Math.cos(a)*r,gz=Math.sin(a)*r;if(Math.abs(gx)<2.6&&gz>11)continue;'
+    'kids.push(M("coneGeometry",[.32,.75,5],[gx,.3,gz],{color:i%3?"#5f8f3c":"#4f8233",roughness:.9},{rotation:[0,i,0]}));'
+    'i%4===0&&kids.push(M("sphereGeometry",[.13,8,6],[gx+.35,.45,gz],{color:i%8?"#ffd84d":"#ff8fb1",roughness:.6}));'
+    'i%5===0&&kids.push(M("dodecahedronGeometry",[.28,0],[gx-.5,.12,gz+.3],{color:"#8f8b82",roughness:.95},{rotation:[i,i*2,0]}))}'
+    '[[-4.6,7.4],[4.9,8.2],[-6.2,12.6],[6.4,13.4],[-3.4,15.8],[3.8,16.6],[-7.6,9.6],[7.9,10.4]].forEach((c,i)=>{'
+    'kids.push(M("coneGeometry",[.3,.7,5],[c[0],.28,c[1]],{color:i%2?"#5f8f3c":"#4f8233",roughness:.9},{rotation:[0,i*1.3,0]}));'
+    'kids.push(M("coneGeometry",[.22,.55,5],[c[0]+.32,.22,c[1]+.18],{color:"#6a9c42",roughness:.9},{rotation:[0,i,0]}));'
+    'i%3===0&&kids.push(M("sphereGeometry",[.12,8,6],[c[0]-.3,.42,c[1]],{color:"#ffd84d",roughness:.6}))});'
     # tembok batu berbenteng (mengapit gerbang, lalu mengelilingi desa)
-    'const WALL="#b3aa98",CAP="#958c7b";'
-    'const wall=(x1,z1,x2,z2,h)=>{const dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz),ry=-Math.atan2(dz,dx),cx=(x1+x2)/2,cz=(z1+z2)/2,g=[];'
-    'g.push(M("boxGeometry",[L,h,.8],[0,h/2,0],{color:WALL,roughness:.95}));'
-    'g.push(M("boxGeometry",[L+.2,.22,1],[0,h+.11,0],{color:CAP,roughness:.9}));'
-    'for(let m=-L/2+.6;m<=L/2-.4;m+=1.6)g.push(M("boxGeometry",[.7,.45,.85],[m,h+.45,0],{color:WALL,roughness:.95}));'
-    'kids.push(J("group",{position:[cx,0,cz],rotation:[0,ry,0],children:g}))};'
-    'wall(-11,0,-5.8,0,2.4);wall(5.8,0,11,0,2.4);'
+    'const CAP="#958c7b";'
+    'const wall=(x1,z1,x2,z2,h,hi)=>{const dx=x2-x1,dz=z2-z1,L=Math.hypot(dx,dz),ry=-Math.atan2(dz,dx),n=Math.max(1,Math.round(L/4.0)),seg=L/n,g=[];'
+    'for(let i=0;i<n;i++){const t=-L/2+seg*(i+.5);g.push(J(__ArGlbR,{url:hi?"./Wall.glb":"./WallLow.glb",position:[t,0,0],scale:[seg/1.80,h/1.534,1.15],rot:0},"w"+i))}'
+    'kids.push(J("group",{position:[(x1+x2)/2,0,(z1+z2)/2],rotation:[0,ry,0],children:g},"wall"+x1+"_"+z1+"_"+x2))};'
+    'wall(-11,0,-5.8,0,2.4,0);wall(5.8,0,11,0,2.4,0);'
     'wall(-11,0,-11,-11,2.4);wall(11,0,11,-11,2.4);wall(-11,-11,11,-11,2.4);'
     # menara gerbang (simetris)
     'const tower=(x)=>{kids.push(M("boxGeometry",[1.6,3.6,1.6],[x,1.8,0],{color:"#a89f8c",roughness:.95}));'
     'kids.push(M("boxGeometry",[1.9,.28,1.9],[x,3.74,0],{color:CAP,roughness:.9}));'
     'kids.push(M("coneGeometry",[1.45,1.2,4],[x,4.48,0],{color:"#a5452f",roughness:.7},{rotation:[0,Math.PI/4,0]}))};'
-    'tower(-5);tower(5);'
+    ''
     # dua rumah desa simetris di balik tembok
-    'const house=(x,z)=>{kids.push(J("group",{position:[x,0,z],children:['
-    'M("boxGeometry",[3,2,2.6],[0,1,0],{color:"#f1e3c6",roughness:.9}),'
-    'M("coneGeometry",[2.45,1.5,4],[0,2.75,0],{color:"#a5452f",roughness:.7},{rotation:[0,Math.PI/4,0]}),'
-    'M("boxGeometry",[.6,1.15,.06],[0,.58,1.31],{color:"#6b4226",roughness:.8}),'
-    'M("boxGeometry",[.55,.5,.06],[-.95,1.2,1.31],{color:"#9ed0ff",roughness:.3}),'
-    'M("boxGeometry",[.55,.5,.06],[.95,1.2,1.31],{color:"#9ed0ff",roughness:.3})]}))};'
-    'house(-7.6,-6.5);house(7.6,-6.5);'
+    'const house=(x,z,r)=>{kids.push(J(__ArGlbR,{url:"../rotasi/Cottage.glb",position:[x,0,z],scale:1.9,rot:r},"h"+x))};'
+    'house(-6.6,-5.4,.25);house(6.6,-5.4,-.25);house(0,-8.6,0);'
     # pepohonan simetris di luar tembok + sepasang semak di samping gerbang
-    'const tree=(x,z,s)=>{kids.push(J("group",{position:[x,0,z],scale:s,children:['
-    'M("cylinderGeometry",[.16,.24,1.3,8],[0,.65,0],{color:"#7a5230",roughness:.9}),'
-    'M("coneGeometry",[1.05,1.7,9],[0,1.9,0],{color:"#3f8f3a",roughness:.8}),'
-    'M("coneGeometry",[.78,1.35,9],[0,2.65,0],{color:"#4fa344",roughness:.8})]}))};'
-    '[[8.6,3.2,1.05],[13.2,1.6,1.2],[12.6,8.4,1.25]].forEach(t=>{tree(t[0],t[1],t[2]);tree(-t[0],t[1],t[2])});'
+    'const tree=(x,z,s)=>{kids.push(J(__ArGlbR,{url:"../rotasi/Palm.glb",position:[x,0,z],scale:2.1*s,rot:x*.7+z},"t"+x+"_"+z))};'
+    '[[7.0,2.4,1],[9.2,-2.6,1.1]].forEach(t=>{tree(t[0],t[1],t[2]);tree(-t[0],t[1],t[2])});'
     '[[6.4,.95]].forEach(b=>{kids.push(M("sphereGeometry",[.55,10,8],[b[0],.35,b[1]],{color:"#4f9a3e",roughness:.85}));kids.push(M("sphereGeometry",[.55,10,8],[-b[0],.35,b[1]],{color:"#4f9a3e",roughness:.85}))});'
     'return J("group",{children:kids})}'
 )
@@ -444,6 +484,9 @@ def patch_refleksi_village() -> None:
         if js[start:end] == REFLEKSI_VILLAGE_FN:
             print("[3d]   refleksi: suasana desa sudah terpasang")
             continue
+        if "function __ArGlbR(" not in js:
+            js = js[:start] + REFLEKSI_GLB_COMP + js[start:]
+            start = js.find("function OJ({isARActive:u}={})"); end = js.find("function ", start + 20)
         js = js[:start] + REFLEKSI_VILLAGE_FN + js[end:]
         with open(path, "w", encoding="utf-8") as fh:
             fh.write(js)
@@ -485,6 +528,427 @@ def patch_rotasi_monkey() -> None:
         print("[3d]   rotasi: model monyet GLB dipasang")
     if not os.path.exists(os.path.join(PUBLIC, "rotasi", "Monkey.glb")):
         print("[3d]   rotasi: PERINGATAN rotasi/Monkey.glb tidak ada", file=sys.stderr)
+
+# --- Rotasi: serigala (predator) diganti model 3D ber-rig (rotasi/Wolf.glb) ---
+# Model Meshy aslinya tidak punya rig; kerangka 20 tulang + bobot kulit +
+# animasi "Running" dibuat oleh tools/wolf-rig/. Animasi diputar saat mengejar.
+ROTASI_WOLF_FN = (
+    'function Zj({isMoving:c}){/*ar-wolf-glb*/'
+    'const g=ke.useRef(null),st=ke.useRef({});'
+    'ke.useEffect(()=>{let dead=!1,root=null;'
+    'new W7().load("./Wolf.glb",gl=>{if(dead||!g.current)return;root=gl.scene;'
+    'root.traverse(o=>{if(o.isMesh){o.castShadow=!0;o.frustumCulled=!1}});'
+    'g.current.add(root);const mx=new Lk(root),clip=gl.animations&&gl.animations[0],act=clip?mx.clipAction(clip):null;'
+    'act&&(act.play(),act.paused=!0);st.current={mx:mx,act:act}},void 0,e=>console.warn("Wolf.glb gagal dimuat",e));'
+    'return()=>{dead=!0;try{st.current.mx&&st.current.mx.stopAllAction();root&&g.current&&g.current.remove(root)}catch(e){}}},[]);'
+    'Xh((o,dt)=>{const s=st.current;if(!s.mx)return;if(s.act)s.act.paused=!c;s.mx.update(Math.min(dt||0,.05))});'
+    'return te.jsxDEV("group",{ref:g,scale:.13,position:[0,0,0]},void 0,!1,void 0,this)}'
+)
+
+
+def patch_rotasi_wolf() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "rotasi", "assets", "index-*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        start = js.find("function Zj({isMoving:c})")
+        end = js.find("function ", start + 20)
+        if start < 0 or end < 0:
+            print("[3d]   rotasi: PERINGATAN komponen predator tidak ditemukan", file=sys.stderr)
+            continue
+        if js[start:end] == ROTASI_WOLF_FN:
+            print("[3d]   rotasi: model serigala GLB sudah terpasang")
+            continue
+        js = js[:start] + ROTASI_WOLF_FN + js[end:]
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(js)
+        print("[3d]   rotasi: model serigala GLB dipasang")
+
+# --- Rotasi: lingkungan hutan alami di sekitar papan ---
+ROTASI_FOREST_FN = (
+    'function __arForestEls(c){/*ar-forest*/'
+    'const J=(t,p,k)=>te.jsxDEV(t,p,k,!0),'
+    'M=(g,a,pos,mat,x)=>J("mesh",Object.assign({position:pos,children:[J(g,{args:a}),J("meshStandardMaterial",mat)]},x||{})),'
+    'out=[],cam=!!window.__arCameraActive;'
+    # lantai hutan (tidak ditampilkan saat kamera AR agar lantai asli terlihat)
+    'cam||out.push(M("circleGeometry",[90*c,64],[0,-.036,0],{color:"#6b4f33",roughness:1},{rotation:[-Math.PI/2,0,0]}));'
+    'cam||out.push(M("circleGeometry",[6.4*c,48],[0,-.034,0],{color:"#7d5d3d",roughness:1},{rotation:[-Math.PI/2,0,0]}));'
+    # cincin pepohonan memakai komponen pohon bawaan modul (qj)
+    'const N=12;for(let i=0;i<N;i++){const a=i/N*Math.PI*2+(i%3)*.07,r=(i%2?7.6:6.7)*c+(i%5)*.12*c;'
+    'out.push(J(qj,{position:[Math.cos(a)*r,0,Math.sin(a)*r],type:i%3===1?"oak":"pine"},"f"+i))}'
+    # batu, semak, kayu tumbang
+    'const R=[[6.0,.4,.32],[-6.2,1.6,.26],[2.4,-6.1,.3],[-3.1,6.0,.24],[5.6,-3.6,.22],[-5.4,-4.2,.3]];'
+    'R.forEach((b,i)=>out.push(M("dodecahedronGeometry",[b[2]*c,0],[b[0]*c,b[2]*c*.55,b[1]*c],{color:i%2?"#8d8f8a":"#7b7d78",roughness:.95},{rotation:[i,i*2,0]})));'
+    'const S=[[5.9,2.4],[-5.9,-1.9],[1.2,6.1],[-1.6,-6.2],[6.1,-1.2],[-6.0,3.4]];'
+    'S.forEach((b,i)=>out.push(M("sphereGeometry",[.42*c,10,8],[b[0]*c,.25*c,b[1]*c],{color:i%2?"#4f9a3e":"#5aa845",roughness:.85})));'
+    'out.push(M("cylinderGeometry",[.12*c,.14*c,1.6*c,8],[4.6*c,.12*c,5.0*c],{color:"#7a5230",roughness:.9},{rotation:[0,.6,Math.PI/2]}));'
+    'out.push(M("cylinderGeometry",[.1*c,.12*c,1.3*c,8],[-5.0*c,.1*c,-4.6*c],{color:"#6b4728",roughness:.9},{rotation:[0,-.9,Math.PI/2]}));'
+    'return out}'
+)
+
+
+def patch_rotasi_forest() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "rotasi", "assets", "index-*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        changed = False
+        # sisipkan / perbarui fungsi lingkungan hutan sebelum komponen papan (Jj)
+        if "function __arForestEls(c)" in js:
+            st = js.find("function __arForestEls(c)"); en = js.find("function Jj(", st)
+            if js[st:en] != ROTASI_FOREST_FN:
+                js = js[:st] + ROTASI_FOREST_FN + js[en:]; changed = True
+        else:
+            st = js.find("function Jj({scale:c})")
+            if st < 0:
+                print("[3d]   rotasi: PERINGATAN papan tidak ditemukan", file=sys.stderr); continue
+            js = js[:st] + ROTASI_FOREST_FN + js[st:]; changed = True
+        old = 'function Jj({scale:c}){return te.jsxDEV("group",{children:['
+        new = 'function Jj({scale:c}){return te.jsxDEV("group",{children:[...__arForestEls(c),'
+        if new not in js and old in js:
+            js = js.replace(old, new); changed = True
+        reps = [
+            ('Math.floor(Math.random()*8)+12', 'Math.floor(Math.random()*3)+5'),   # 5-7 pohon di papan (ringan di HP)
+            ('color:"#4A2E12",roughness:.7', 'color:"#7d5d3d",roughness:1'),      # tepi papan menyatu dgn tanah
+            ('color:"#7a5a3a",roughness:.95', 'color:"#7d5d3d",roughness:1'),
+            ('color:"#22541d",roughness:.6', 'color:"#7d5d3d",roughness:1'),      # tanah papan = tanah bundar
+            ('color:"#5c9a3a",roughness:.95', 'color:"#7d5d3d",roughness:1'),
+            ('color:"#9a7650",roughness:.95', 'color:"#7d5d3d",roughness:1'),
+            ('[[-5.2*c,-5.2*c],[5.2*c,-5.2*c],[-5.2*c,5.2*c],[5.2*c,5.2*c]].map(', '[].map('),  # tiang & bola emas dihapus
+            ('opacity:.18,depthWrite:!1', 'opacity:.05,depthWrite:!1'),            # warna kuadran lembut, menyatu dgn tanah
+            ('opacity:.09,depthWrite:!1', 'opacity:.05,depthWrite:!1'),
+        ]
+        for a, b in reps:
+            if a in js:
+                js = js.replace(a, b); changed = True
+        if changed:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(js)
+            print("[3d]   rotasi: lingkungan hutan dipasang/diperbarui")
+        else:
+            print("[3d]   rotasi: lingkungan hutan sudah terpasang")
+
+# --- Rotasi: rumah Zona Aman diganti model "Cozy Clay Cottage" (rotasi/Cottage.glb) ---
+# Mesh asli 1,08 juta segitiga (39 MB) disederhanakan ke 26 ribu segitiga
+# dengan menjaga jahitan UV (tools/mesh-optimizer/decimate_tex.py): 1,5 MB.
+ROTASI_COTTAGE_FN = (
+    'function __ArCottage(){/*ar-cottage-glb*/'
+    'const g=ke.useRef(null);'
+    'ke.useEffect(()=>{let dead=!1,root=null;'
+    'new W7().load("./Cottage.glb",gl=>{if(dead||!g.current)return;root=gl.scene;'
+    'root.traverse(o=>{if(o.isMesh){o.castShadow=!0}});g.current.add(root)},void 0,e=>console.warn("Cottage.glb gagal dimuat",e));'
+    'return()=>{dead=!0;try{root&&g.current&&g.current.remove(root)}catch(e){}}},[]);'
+    'return te.jsxDEV("group",{ref:g,scale:.14,rotation:[0,-Math.PI/2,0]},void 0,!1,void 0,this)}'
+)
+
+
+def patch_rotasi_cottage() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "rotasi", "assets", "index-*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        changed = False
+        if "function __ArCottage()" not in js:
+            st = js.find("function Jj(") if "function __arForestEls(c)" not in js else js.find("function __arForestEls(c)")
+            js = js[:st] + ROTASI_COTTAGE_FN + js[st:]; changed = True
+        start = js.find('te.jsxDEV("group",{scale:.4,children:[te.jsxDEV(bs,{args:[.5,.4,.5]')
+        if start >= 0:
+            end = js.find(',te.jsxDEV(sl,{position:[0,.35,0],fontSize:.04,color:"#0d9488"', start)
+            if end > start:
+                js = js[:start] + 'te.jsxDEV(__ArCottage,{},void 0,!1,void 0,this)' + js[end:]; changed = True
+        if changed:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(js)
+            print("[3d]   rotasi: rumah cottage GLB dipasang")
+        else:
+            print("[3d]   rotasi: rumah cottage GLB sudah terpasang")
+
+# --- Rotasi: semua pohon diganti model "Tropical Palm Tree" (rotasi/Palm.glb) ---
+# Model dimuat SEKALI (cache bersama), tiap pohon memakai klon ringan dengan
+# rotasi & skala bervariasi agar alami. Kualitas asli dipertahankan.
+ROTASI_PALM_FN = (
+    'function qj({position:c,type:e="pine"}){/*ar-palm-glb*/'
+    'const g=ke.useRef(null);'
+    'ke.useEffect(()=>{let dead=!1,inst=null;'
+    'const P=window.__arPalmP||(window.__arPalmP=new Promise((res,rej)=>new W7().load("./Palm.glb",gl=>{gl.scene.traverse(o=>{o.isMesh&&(o.castShadow=!0)});res(gl.scene)},void 0,rej)));'
+    'P.then(sc=>{if(dead||!g.current)return;inst=sc.clone(!0);g.current.add(inst)}).catch(err=>console.warn("Palm.glb gagal dimuat",err));'
+    'return()=>{dead=!0;try{inst&&g.current&&g.current.remove(inst)}catch(err){}}},[]);'
+    'const h=Math.abs(Math.sin((c[0]+1)*12.9898+(c[2]+1)*78.233))*1e4%1,'
+    's=(e==="oak"?.24:e==="bush"?.16:.21)*(.85+h*.35);'
+    'return te.jsxDEV("group",{ref:g,position:c,rotation:[0,h*Math.PI*2,0],scale:s},void 0,!1,void 0,this)}'
+)
+
+
+def patch_rotasi_palm() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "rotasi", "assets", "index-*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        start = js.find('function qj({position:c,type:e="pine"})')
+        end = js.find("function ", start + 20)
+        if start < 0 or end < 0:
+            print("[3d]   rotasi: PERINGATAN komponen pohon tidak ditemukan", file=sys.stderr); continue
+        if js[start:end] == ROTASI_PALM_FN:
+            print("[3d]   rotasi: pohon palem GLB sudah terpasang"); continue
+        js = js[:start] + ROTASI_PALM_FN + js[end:]
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(js)
+        print("[3d]   rotasi: pohon palem GLB dipasang")
+
+# --- Dilatasi: gajah kotak diganti model "Gentle Giant" (dilatasi/Elephant.glb) ---
+# 246 ribu -> 30 ribu segitiga (jahitan UV terjaga), 1 MB. Model diskalakan
+# agar keempat kakinya tepat berada di titik A, B, C, D (offset +-1 dari pusat),
+# sehingga perhitungan dilatasi tetap benar. Mendukung opasitas (gajah bayangan)
+# dan warna sorot saat jawaban benar.
+DILATASI_ELEPHANT_FN = (
+    'function vL({scaleFactor:c,targetPosition:e=[0,0,0],initialPosition:t,opacity:r=1,skinColor:a="#7A8B99",earColor:o="#697885"}){/*ar-elephant-glb*/'
+    'const d=qe.useRef(null),inner=qe.useRef(null),mats=qe.useRef([]);'
+    'qe.useEffect(()=>{d.current&&t&&d.current.position.set(...t)},[t]);'
+    'qe.useEffect(()=>{let dead=!1,inst=null;'
+    'const P=window.__arElephP||(window.__arElephP=new Promise((res,rej)=>new Q3().load("./Elephant.glb",gl=>res(gl.scene),void 0,rej)));'
+    'P.then(sc=>{if(dead||!inner.current)return;inst=sc.clone(!0);const ms=[];'
+    'inst.traverse(m=>{if(m.isMesh){m.material=m.material.clone();m.castShadow=!0;ms.push(m.material)}});'
+    'mats.current=ms;inner.current.add(inst);apply()}).catch(err=>console.warn("Elephant.glb gagal dimuat",err));'
+    'return()=>{dead=!0;try{inst&&inner.current&&inner.current.remove(inst)}catch(err){}}},[]);'
+    'const apply=()=>{const hi=a!=="#7A8B99";mats.current.forEach(m=>{m.transparent=r<1;m.opacity=r;m.depthWrite=r>=1;'
+    'if(m.color){m.color.set("#ffffff");if(hi){const t=m.color.clone().set(a);m.color.lerp(t,.38)}}m.needsUpdate=!0})};'
+    'qe.useEffect(apply,[r,a]);'
+    'ud(()=>{d.current&&(mL.set(c,c,c),d.current.scale.lerp(mL,.1),gL.set(e[0],e[1],e[2]),d.current.position.lerp(gL,.1))});'
+    'return O.jsxDEV("group",{ref:d,children:O.jsxDEV("group",{ref:inner,scale:[4.6,3.9,3.2],position:[0,0,.727]},void 0,!1,void 0,this)},void 0,!1,void 0,this)}'
+)
+
+
+def patch_dilatasi_elephant() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "dilatasi", "assets", "index-*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        start = js.find('function vL({scaleFactor:c,targetPosition:e=[0,0,0],initialPosition:t,opacity:r=1,skinColor:a="#7A8B99"')
+        end = js.find("function ", start + 30)
+        if start < 0 or end < 0:
+            print("[3d]   dilatasi: PERINGATAN komponen gajah tidak ditemukan", file=sys.stderr); continue
+        if js[start:end] == DILATASI_ELEPHANT_FN:
+            print("[3d]   dilatasi: model gajah GLB sudah terpasang"); continue
+        js = js[:start] + DILATASI_ELEPHANT_FN + js[end:]
+        with open(path, "w", encoding="utf-8") as fh:
+            fh.write(js)
+        print("[3d]   dilatasi: model gajah GLB dipasang")
+
+# --- Translasi: guncangan lembut, rumah cottage, pohon palem tertata ---
+TRANSLASI_PATCHES = [
+    # Papan TIDAK bergetar (titik koordinat mudah dibaca); hanya goyangan lembut sekitar
+    ("this.shakeTime+=.05;let i=.005;this.gameBoard.position.set(this.arPlacedPosition.x+(Math.random()-.5)*i,this.arPlacedPosition.y,this.arPlacedPosition.z+(Math.random()-.5)*i),",
+     "this.shakeTime+=.02;this.gameBoard.position.copy(this.arPlacedPosition),"),
+    ("r.rotation.z=Math.sin(this.shakeTime+s)*.03,r.rotation.x=Math.cos(this.shakeTime+s)*.03",
+     "r.rotation.z=Math.sin(this.shakeTime+s)*.012,r.rotation.x=Math.cos(this.shakeTime+s)*.012"),
+    ("r.rotation.z=Math.sin(this.shakeTime+s*2)*.03,r.rotation.x=Math.cos(this.shakeTime+s*2)*.03",
+     "r.rotation.z=Math.sin(this.shakeTime+s*2)*.012,r.rotation.x=Math.cos(this.shakeTime+s*2)*.012"),
+    ("Math.sin(this.shakeTime*1.5)*.02,", "Math.sin(this.shakeTime*1.5)*.006,"),
+    ("Math.cos(this.shakeTime*1.2)*.02)", "Math.cos(this.shakeTime*1.2)*.006)"),
+    # 12 pohon palem (bukan 24 pohon acak) -> rapi & ringan
+    ("for(let h=0;h<24;h++){let p=this.createTree(h%3)", "for(let h=0;h<12;h++){let p=this.createTree(h%3)"),
+    # Penataan melingkar yang teratur (pohon & reruntuhan berselang-seling)
+    ("let m=p[y],g=y%2===0?\"x\":\"z\",v=y%4<2?1:-1,b=0,E=0;g===\"x\"?(b=v*(f+Math.random()*(h-f)),E=(Math.random()-.5)*(h*2)):(E=v*(f+Math.random()*(h-f)),b=(Math.random()-.5)*(h*2));",
+     "let m=p[y],_t=y<this.trees.length,_j=_t?y:y-this.trees.length,_nn=_t?this.trees.length:this.ruins.length,_a=_t?Math.PI*(.88+1.24*_j/Math.max(1,_nn-1)):Math.PI*(.12+.76*_j/Math.max(1,_nn-1)),_r=_t?h+.014:f+.016,b=Math.cos(_a)*_r,E=Math.sin(_a)*_r;"),
+    ("m.position.set(b,D,E),m.rotation.set(0,Math.random()*Math.PI*2,0)}", "m.position.set(b,D,E),m.rotation.set(0,_a*1.7,0)}"),
+]
+TRANSLASI_GLB_HELPER = (
+    'window.__arGlb=window.__arGlb||function(L,url){window.__arGlbC=window.__arGlbC||{};'
+    'return window.__arGlbC[url]||(window.__arGlbC[url]=new Promise((res,rej)=>new L().load(url,g=>res(g.scene),void 0,rej)))};'
+)
+TRANSLASI_TREE = ('createTree(e=0){/*ar-palm*/let t=new Yt;' + TRANSLASI_GLB_HELPER +
+    'window.__arGlb(dm,"../rotasi/Palm.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.38);t.add(c)}).catch(()=>{});return t}')
+TRANSLASI_HOUSE = ('createHouse(){/*ar-cottage*/let e=new Yt;' + TRANSLASI_GLB_HELPER +
+    'window.__arGlb(dm,"../rotasi/Cottage.glb").then(sc=>{const c=sc.clone(!0);c.scale.setScalar(.3);e.add(c)}).catch(()=>{});return e}')
+
+
+def _replace_method(js, sig, new):
+    st = js.find(sig)
+    if st < 0:
+        return js, False
+    # akhir method: cari "}" penutup dengan menghitung kurung kurawal
+    i = js.find("{", st); depth = 0
+    while True:
+        ch = js[i]
+        if ch == "{": depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0: break
+        i += 1
+    if js[st:i + 1] == new:
+        return js, False
+    return js[:st] + new + js[i + 1:], True
+
+
+def patch_translasi_scene() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "translasi", "main-*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        changed = False
+        for old, new in TRANSLASI_PATCHES:
+            if old in js:
+                js = js.replace(old, new); changed = True
+        for sig, new in (("createTree(e=0){", TRANSLASI_TREE), ("createHouse(){", TRANSLASI_HOUSE)):
+            js, ch = _replace_method(js, sig, new); changed |= ch
+        if changed:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(js)
+            print("[3d]   translasi: guncangan lembut, rumah & palem dipasang")
+        else:
+            print("[3d]   translasi: adegan sudah diperbarui")
+
+
+# --- Refleksi: rumah desa = cottage, pohon = palem ---
+REFLEKSI_GLB_COMP = (
+    'function __ArGlbR({url:u,position:p,scale:s,rot:r}){/*ar-glb-r*/const g=ue.useRef(null);'
+    'ue.useEffect(()=>{let dead=!1,inst=null;window.__arGlbC=window.__arGlbC||{};'
+    'const P=window.__arGlbC[u]||(window.__arGlbC[u]=new Promise((res,rej)=>new FF().load(u,x=>res(x.scene),void 0,rej)));'
+    'P.then(sc=>{if(dead||!g.current)return;inst=sc.clone(!0);g.current.add(inst)}).catch(()=>{});'
+    'return()=>{dead=!0;try{inst&&g.current&&g.current.remove(inst)}catch(e){}}},[u]);'
+    'return q.jsxDEV("group",{ref:g,position:p,scale:s,rotation:[0,r||0,0]},void 0,!1,void 0,this)}'
+)
+
+# --- Refleksi: gerbang soal & pagar desa dari model "Overgrown Brick Wall" ---
+REFLEKSI_WALL_GATE = (
+    'function __ArWallGate({x:x,y0:y0,w:w,h:h,d:dd,build:b,opacity:op,collapsed:col}){/*ar-wall-gate*/'
+    'const g=ue.useRef(null),inner=ue.useRef(null),mats=ue.useRef([]);'
+    'ue.useEffect(()=>{let dead=!1,inst=null;window.__arGlbC=window.__arGlbC||{};const u="./Wall.glb";'
+    'const P=window.__arGlbC[u]||(window.__arGlbC[u]=new Promise((res,rej)=>new FF().load(u,z=>res(z.scene),void 0,rej)));'
+    'P.then(sc=>{if(dead||!inner.current)return;inst=sc.clone(!0);const ms=[];inst.traverse(m=>{if(m.isMesh){m.material=m.material.clone();ms.push(m.material)}});'
+    'mats.current=ms;inner.current.add(inst);ap()}).catch(()=>{});'
+    'return()=>{dead=!0;try{inst&&inner.current&&inner.current.remove(inst)}catch(e){}}},[]);'
+    'const ap=()=>mats.current.forEach(m=>{m.transparent=op<.99;m.opacity=op;m.depthWrite=op>=.99;m.needsUpdate=!0});'
+    'ue.useEffect(ap,[op]);'
+    'Gi((st,dt)=>{if(!g.current)return;const k=Math.min(1,(dt||.016)*6),tb=Math.max(.001,b);'
+    'g.current.scale.y+=(tb-g.current.scale.y)*k;g.current.visible=b>.001||g.current.scale.y>.02;'
+    'const tr=col?-1.35:0;g.current.rotation.x+=(tr-g.current.rotation.x)*Math.min(1,(dt||.016)*3)});'
+    'return q.jsxDEV("group",{ref:g,position:[x,y0,0],scale:[1,.001,1],children:q.jsxDEV("group",{ref:inner,scale:[w/1.822,h/1.534,dd/.67]},void 0,!1,void 0,this)},void 0,!1,void 0,this)}'
+)
+REFLEKSI_GATE_OLD = 'q.jsxDEV("group",{children:O.map((X,Z)=>q.jsxDEV(wJ,{position:X.position,args:X.args,materialProps:F,isLeft:e,isActive:e||X.yIndex<P/4*t,yIndex:X.yIndex,totalY:P,isCollapsed:s},Z,!1,{},this))},void 0,!1,{},this)'
+REFLEKSI_GATE_NEW = 'q.jsxDEV(__ArWallGate,{x:R,y0:S,w:C,h:T,d:h,build:e?1:Math.min(1,t/4),opacity:e?1:Math.max(i,.35),collapsed:s},void 0,!1,void 0,this)'
+
+
+# Bata satuan untuk gerbang soal (refleksi/Brick.glb, 1.200 segitiga)
+REFLEKSI_BRICK_HELPER = (
+    'function __arBrickInit(){/*ar-brick*/if(window.__arBrickP)return window.__arBrickP;'
+    'window.__arBrickP=new Promise(res=>new FF().load("./Brick.glb",gl=>{let m=null;gl.scene.traverse(o=>{o.isMesh&&!m&&(m=o)});'
+    'if(m){const g=m.geometry.clone();g.computeBoundingBox();const bb=g.boundingBox,cx=(bb.min.x+bb.max.x)/2,cy=(bb.min.y+bb.max.y)/2,cz=(bb.min.z+bb.max.z)/2;'
+    'g.translate(-cx,-cy,-cz);window.__arBrick={geo:g,size:[bb.max.x-bb.min.x,bb.max.y-bb.min.y,bb.max.z-bb.min.z],mat:m.material,gc:{},mc:{}}}res(window.__arBrick)},void 0,()=>res(null)));'
+    'return window.__arBrickP}'
+    'function __arBrickParts(e,t){const B=window.__arBrick;if(!B)return null;'
+    'const gk=e.map(v=>v.toFixed(3)).join(",");let g=B.gc[gk];if(!g){g=B.geo.clone();g.scale(e[0]/B.size[0],e[1]/B.size[1],e[2]/B.size[2]);B.gc[gk]=g}'
+    'const mk=(t.color||"")+"|"+(t.opacity==null?1:t.opacity);let m=B.mc[mk];if(!m){m=B.mat.clone();'
+    'if(t.color){const w=m.color.clone().set("#ffffff"),c=m.color.clone().set(t.color);m.color.copy(w.lerp(c,.32))}'
+    'm.transparent=!!t.transparent;m.opacity=t.opacity==null?1:t.opacity;m.depthWrite=!t.transparent;B.mc[mk]=m}'
+    'return [q.jsxDEV("primitive",{object:g,attach:"geometry"},"g"),q.jsxDEV("primitive",{object:m,attach:"material"},"m")]}'
+)
+REFLEKSI_BRICK_HOOK_OLD = 'function wJ({position:o,args:e,materialProps:t,isLeft:i,isActive:r,yIndex:s,totalY:f,isCollapsed:d}){'
+REFLEKSI_BRICK_HOOK_NEW = ('function wJ({position:o,args:e,materialProps:t,isLeft:i,isActive:r,yIndex:s,totalY:f,isCollapsed:d}){'
+    'const[__bv,__sbv]=ue.useState(window.__arBrick?1:0);ue.useEffect(()=>{window.__arBrick||__arBrickInit().then(()=>__sbv(1))},[]);')
+REFLEKSI_BRICK_RENDER_NEW = 'q.jsxDEV("mesh",{ref:h,castShadow:!0,children:__arBrickParts(e,t)||[q.jsxDEV("boxGeometry",{args:e},void 0,!1,void 0,this),q.jsxDEV("meshStandardMaterial",{...t},void 0,!1,void 0,this)]},void 0,!1,void 0,this)}'
+
+
+def patch_refleksi_wallgate() -> None:
+    """Soal Refleksi = tembok bata (Overgrown Brick Wall) yang direfleksikan; tanpa gapura."""
+    for path in glob.glob(os.path.join(PUBLIC, "refleksi", "assets", "index-D*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        changed = False
+        # komponen tembok soal
+        if "function __ArWallGate(" not in js:
+            a = js.find("function t4(")
+            js = js[:a] + REFLEKSI_WALL_GATE + js[a:]; changed = True
+        else:
+            a = js.find("function __ArWallGate("); b = js.find("function ", a + 20)
+            if js[a:b] != REFLEKSI_WALL_GATE:
+                js = js[:a] + REFLEKSI_WALL_GATE + js[b:]; changed = True
+        if REFLEKSI_GATE_OLD in js:
+            js = js.replace(REFLEKSI_GATE_OLD, REFLEKSI_GATE_NEW); changed = True
+        # gapura dihilangkan: pintu kayu & balok atas/bawah pada objek soal
+        for pat in ("q.jsxDEV(AJ,{position:[R,D,h/2+.02]", 'q.jsxDEV("mesh",{position:[R,M+.08,0]', 'q.jsxDEV("mesh",{position:[R,S-.08,0]'):
+            if pat in js and ("!1&&" + pat) not in js:
+                js = js.replace(pat, "!1&&" + pat, 1); changed = True
+        if changed:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(js)
+            print("[3d]   refleksi: soal tembok bata (tanpa gapura) dipasang")
+        else:
+            print("[3d]   refleksi: soal tembok bata sudah terpasang")
+
+# --- Refleksi: pekerja = model "Safety Supervisor" ber-rig (refleksi/Worker.glb) ---
+# Lengan mengikuti rotasi lengan dari logika permainan, kaki melangkah sesuai kecepatan.
+REFLEKSI_WORKER_COMP = 'function __ArWorker({armL:aL,armR:aR,body:bd}){/*ar-worker*/const g=ue.useRef(null),bn=ue.useRef(null),st=ue.useRef({ph:0,px:null});ue.useEffect(()=>{let dead=!1,sc=null;new FF().load("./Worker.glb",gl=>{if(dead||!g.current)return;sc=gl.scene;const b={};sc.traverse(o=>{o.isBone&&(b[o.name]=o);o.isMesh&&(o.castShadow=!0,o.frustumCulled=!1)});bn.current=b;g.current.add(sc)},void 0,()=>{});return()=>{dead=!0;try{sc&&g.current&&g.current.remove(sc)}catch(e){}}},[]);const Q=(o,a,c)=>{const sa=Math.sin(a/2),ca=Math.cos(a/2),sb=Math.sin(c/2),cb=Math.cos(c/2);o.quaternion.set(sa*cb,-sa*sb,ca*sb,ca*cb)};Gi((s0,dt)=>{const b=bn.current;if(!b)return;dt=Math.min(dt||.016,.05);const al=aL&&aL.current?aL.current.rotation.x:0,ar=aR&&aR.current?aR.current.rotation.x:0;Q(b.upperArmL,al,1.25);Q(b.upperArmR,ar,-1.25);Q(b.foreArmL,0,.12);Q(b.foreArmR,0,-.12);const S=st.current,p=bd&&bd.current?bd.current.position:null;let sp=0,fly=!1;if(p){if(S.px){sp=Math.hypot(p.x-S.px[0],p.z-S.px[2])/dt}S.px=[p.x,p.y,p.z];fly=p.y>.25}const walk=!fly&&sp>.25;S.ph+=walk?dt*Math.min(12,4+sp*3):0;S.w=(S.w||0)+((walk?1:0)-(S.w||0))*Math.min(1,dt*8);const w=S.w,ph=S.ph,lift=fly?.35:0;Q(b.thighL,(.55*Math.sin(ph))*w-lift,0);Q(b.thighR,(-.55*Math.sin(ph))*w-lift,0);Q(b.shinL,Math.max(0,-.9*Math.sin(ph+.6))*w+lift*1.4,0);Q(b.shinR,Math.max(0,.9*Math.sin(ph+.6))*w+lift*1.4,0)});return q.jsxDEV("group",{ref:g,scale:.95},void 0,!1,void 0,this)}'
+REFLEKSI_BUILDER_JSX2 = 'q.jsxDEV("group",{ref:e,position:[2.8,0,4.6],children:(()=>{/*ar-worker-jsx*/const J=(tt,pp,kk)=>q.jsxDEV(tt,pp,kk,!0),M=(gg,aa,pos,mat,xx)=>J("mesh",Object.assign({position:pos,children:[J(gg,{args:aa}),J(mat.basic?"meshBasicMaterial":"meshStandardMaterial",mat.p)]},xx||{}));return J("group",{scale:1.3,children:[M("circleGeometry",[.42,24],[0,.012,0],{basic:1,p:{color:"#000000",transparent:!0,opacity:.28,depthWrite:!1}},{rotation:[-Math.PI/2,0,0]}),J(__ArWorker,{armL:t,armR:i,body:e}),J("group",{ref:t,position:[-.23,1.3,-.07]}),J("group",{ref:i,position:[.23,1.3,-.07]}),d&&J("group",{position:[0,1.05,-.26],children:[M("cylinderGeometry",[.1,.1,.5,10],[-.14,0,0],{p:{color:"#475a7c",metalness:.6,roughness:.35}}),M("cylinderGeometry",[.1,.1,.5,10],[.14,0,0],{p:{color:"#475a7c",metalness:.6,roughness:.35}}),M("coneGeometry",[.1,.3,10],[-.14,-.32,0],{p:{color:"#ffae3d",emissive:"#f59a1b",emissiveIntensity:1.2}},{rotation:[Math.PI,0,0]}),M("coneGeometry",[.1,.3,10],[.14,-.32,0],{p:{color:"#ffae3d",emissive:"#f59a1b",emissiveIntensity:1.2}},{rotation:[Math.PI,0,0]})]}),J("mesh",{ref:r,position:[0,1.22,.5],visible:!1,children:[J("boxGeometry",{args:[.46,.2,.36]}),J("meshStandardMaterial",{color:"#b4553a",roughness:.85})]})].filter(Boolean)})})()})}'
+
+
+def patch_refleksi_worker() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "refleksi", "assets", "index-D*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        changed = False
+        if "function __ArWorker(" not in js:
+            a = js.find("function TJ({progress:o})")
+            js = js[:a] + REFLEKSI_WORKER_COMP + js[a:]; changed = True
+        else:
+            a = js.find("function __ArWorker("); b = js.find("function ", a + 20)
+            if js[a:b] != REFLEKSI_WORKER_COMP:
+                js = js[:a] + REFLEKSI_WORKER_COMP + js[b:]; changed = True
+        fn = js.find("function TJ({progress:o})")
+        st = js.find('q.jsxDEV("group",{ref:e,position:[2.8,0,4.6],children:(()=>{', fn)
+        en = js.find("function ", fn + 30)
+        if 0 <= st < en and js[st:en] != REFLEKSI_BUILDER_JSX2:
+            js = js[:st] + REFLEKSI_BUILDER_JSX2 + js[en:]; changed = True
+        if changed:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(js)
+            print("[3d]   refleksi: pekerja Safety Supervisor dipasang")
+        else:
+            print("[3d]   refleksi: pekerja Safety Supervisor sudah terpasang")
+
+# --- Koordinat: burung = model "Sunny Skybird" dengan kepakan sayap (bird/Bird.glb) ---
+# Bundel ini tidak memiliki GLTFLoader, jadi GLB dibaca langsung (pembaca kecil)
+# dan sayap digerakkan dengan skinning CPU (bahu & ujung sayap) mengikuti nilai
+# kepakan dari logika permainan (cepat saat terbang, diam saat hinggap, cepat saat marah).
+BIRD_MODEL_COMP = 'function __arParseGLB(buf){/*ar-bird-glb*/const dv=new DataView(buf);let off=12,json=null,bin=null;while(off<buf.byteLength){const ln=dv.getUint32(off,!0),ty=dv.getUint32(off+4,!0);if(ty===0x4E4F534A)json=JSON.parse(new TextDecoder().decode(new Uint8Array(buf,off+8,ln)));else bin=buf.slice(off+8,off+8+ln);off+=8+ln}const T={5126:Float32Array,5123:Uint16Array,5125:Uint32Array,5121:Uint8Array},N={SCALAR:1,VEC2:2,VEC3:3,VEC4:4};const A=i=>{const a=json.accessors[i],bv=json.bufferViews[a.bufferView],C=T[a.componentType],n=a.count*N[a.type];return new C(bin.slice((bv.byteOffset||0)+(a.byteOffset||0),(bv.byteOffset||0)+(a.byteOffset||0)+n*C.BYTES_PER_ELEMENT))};const pr=json.meshes[0].primitives[0],at=pr.attributes;const img=i=>new Promise((res,rej)=>{const im=json.images[i],bv=json.bufferViews[im.bufferView],u=URL.createObjectURL(new Blob([bin.slice(bv.byteOffset||0,(bv.byteOffset||0)+bv.byteLength)],{type:im.mimeType}));const I=new Image();I.onload=()=>res(I);I.onerror=rej;I.src=u});const mat=json.materials[pr.material]||{},pb=mat.pbrMetallicRoughness||{},ti=t=>t?json.textures[t.index].source:null;const bi=ti(pb.baseColorTexture),ni=ti(mat.normalTexture);return Promise.all([bi!=null?img(bi):null,ni!=null?img(ni):null]).then(([bc,nm])=>{const pos=A(at.POSITION),nor=A(at.NORMAL),J=A(at.JOINTS_0),W=A(at.WEIGHTS_0),n=pos.length/3;const wv=new Float32Array(n*4);for(let v=0;v<n;v++)for(let k=0;k<4;k++){const j=J[v*4+k],w=W[v*4+k];if(j>=2&&j<=5)wv[v*4+j-2]+=w}return{pos:pos,base:pos.slice(),nor:nor,nbase:nor.slice(),uv:A(at.TEXCOORD_0),idx:A(pr.indices),wv:wv,bc:bc,nm:nm,n:n}})}function __arBirdDeform(d,f){const a=f*1.35,a2=a*.55,P=[[-.30,.55,-a],[-.62,.62,-a2],[.30,.55,a],[.62,.62,a2]],pos=d.pos,b=d.base,nr=d.nor,nb=d.nbase,wv=d.wv;for(let side=0;side<2;side++){const p1=P[side*2],p2=P[side*2+1],c1=Math.cos(p1[2]),s1=Math.sin(p1[2]),c2=Math.cos(p2[2]),s2=Math.sin(p2[2]);for(let v=0;v<d.n;v++){const w1=wv[v*4+side*2],w2=wv[v*4+side*2+1];if(w1+w2<1e-4)continue;const x=b[v*3],y=b[v*3+1],z=b[v*3+2];let x1=x-p1[0],y1=y-p1[1];const v1x=c1*x1-s1*y1+p1[0],v1y=s1*x1+c1*y1+p1[1];let x2=x-p2[0],y2=y-p2[1];let t2x=c2*x2-s2*y2+p2[0]-p1[0],t2y=s2*x2+c2*y2+p2[1]-p1[1];const v2x=c1*t2x-s1*t2y+p1[0],v2y=s1*t2x+c1*t2y+p1[1];const w0=1-w1-w2;pos[v*3]=w0*x+w1*v1x+w2*v2x;pos[v*3+1]=w0*y+w1*v1y+w2*v2y;pos[v*3+2]=z;const ang=w1*p1[2]+w2*(p1[2]+p2[2]),ca=Math.cos(ang),sa=Math.sin(ang),nx=nb[v*3],ny=nb[v*3+1];nr[v*3]=ca*nx-sa*ny;nr[v*3+1]=sa*nx+ca*ny}}}function __ArBirdModel({wings:w,angry:ag}){const[d,sd]=He.useState(window.__arBirdD||null),geo=He.useRef(null);He.useEffect(()=>{if(d)return;let dead=!1;(window.__arBirdP||(window.__arBirdP=fetch("./Bird.glb").then(r=>r.arrayBuffer()).then(__arParseGLB))).then(x=>{window.__arBirdD=x;dead||sd(x)}).catch(e=>console.warn("Bird.glb gagal dimuat",e));return()=>{dead=!0}},[]);MA(()=>{if(!d||!geo.current)return;const f=w&&w.current&&w.current.children[0]?w.current.children[0].rotation.z:0;if(Math.abs(f-(d.lf||0))<1e-4&&d.lf!==void 0)return;d.lf=f;__arBirdDeform(d,f);const g=geo.current;g.attributes.position&&(g.attributes.position.needsUpdate=!0);g.attributes.normal&&(g.attributes.normal.needsUpdate=!0)});if(!d)return null;const mk=[K.jsxDEV("bufferAttribute",{attach:"attributes-position",args:[d.pos,3]},"p"),K.jsxDEV("bufferAttribute",{attach:"attributes-normal",args:[d.nor,3]},"n"),K.jsxDEV("bufferAttribute",{attach:"attributes-uv",args:[d.uv,2]},"u"),K.jsxDEV("bufferAttribute",{attach:"index",args:[d.idx,1]},"i")];const tx=[d.bc&&K.jsxDEV("texture",{attach:"map",image:d.bc,flipY:!1,colorSpace:"srgb",needsUpdate:!0},"m"),d.nm&&K.jsxDEV("texture",{attach:"normalMap",image:d.nm,flipY:!1,needsUpdate:!0},"nm")].filter(Boolean);return K.jsxDEV("mesh",{castShadow:!0,frustumCulled:!1,position:[0,-.55,0],scale:1.05,children:[K.jsxDEV("bufferGeometry",{ref:geo,children:mk},"g"),K.jsxDEV("meshStandardMaterial",{color:ag?"#ff9c9c":"#ffffff",roughness:.85,children:tx},"mt")]},void 0,!0,void 0,this)}'
+BIRD_INNER_START = 'K.jsxDEV("group",{scale:[.42,.42,.42],rotation:[0,Math.PI,0],children:['
+BIRD_INNER_NEW = ('K.jsxDEV("group",{rotation:[0,Math.PI,0],children:[K.jsxDEV("group",{ref:n,visible:!1,children:[K.jsxDEV("group",{},"a"),K.jsxDEV("group",{},"b")]},"w"),'
+    'K.jsxDEV("group",{ref:i,visible:!1},"k"),K.jsxDEV(__ArBirdModel,{wings:n,angry:e},"m")]},void 0,!0,void 0,this)')
+
+
+def _match_paren(js, start):
+    """Indeks penutup ')' untuk pemanggilan yang dimulai di start (melewati string)."""
+    i = js.find("(", start); depth = 0; q = None
+    while i < len(js):
+        ch = js[i]
+        if q:
+            if ch == "\\": i += 2; continue
+            if ch == q: q = None
+        elif ch in "\"'`": q = ch
+        elif ch == "(": depth += 1
+        elif ch == ")":
+            depth -= 1
+            if depth == 0: return i
+        i += 1
+    return -1
+
+
+def patch_bird_model() -> None:
+    for path in glob.glob(os.path.join(PUBLIC, "bird", "assets", "index-*.js")):
+        with open(path, encoding="utf-8") as fh:
+            js = fh.read()
+        changed = False
+        if "function __arParseGLB(" not in js:
+            a = js.find("function pj({targetPosition:r,isAngry:e})")
+            js = js[:a] + BIRD_MODEL_COMP + js[a:]; changed = True
+        else:
+            a = js.find("function __arParseGLB("); b = js.find("function pj({targetPosition:r,isAngry:e})")
+            if js[a:b] != BIRD_MODEL_COMP:
+                js = js[:a] + BIRD_MODEL_COMP + js[b:]; changed = True
+        st = js.find(BIRD_INNER_START)
+        if st >= 0:
+            en = _match_paren(js, st)
+            js = js[:st] + BIRD_INNER_NEW + js[en + 1:]; changed = True
+        if changed:
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write(js)
+            print("[3d]   bird: burung Sunny Skybird (kepak sayap) dipasang")
+        else:
+            print("[3d]   bird: burung Sunny Skybird sudah terpasang")
 
 MODULES = ["bird", "refleksi", "translasi", "rotasi", "dilatasi"]
 
@@ -638,6 +1102,15 @@ def main() -> int:
     patch_refleksi_builder()
     patch_refleksi_village()
     patch_rotasi_monkey()
+    patch_rotasi_wolf()
+    patch_rotasi_forest()
+    patch_rotasi_cottage()
+    patch_rotasi_palm()
+    patch_dilatasi_elephant()
+    patch_translasi_scene()
+    patch_refleksi_wallgate()
+    patch_refleksi_worker()
+    patch_bird_model()
     return 0
 
 

@@ -400,6 +400,8 @@
 
   function toggleAR() {
     try {
+      // Di aplikasi: saat AR belum aktif tampilkan pilihan (AR Kamera / Pindai QR di Buku)
+      if (hasAppControls() && !cameraActive() && window.AndroidBridge.chooseARMode) { window.AndroidBridge.chooseARMode(); return; }
       if (hasAppControls() && window.AndroidBridge.toggleCamera) { window.AndroidBridge.toggleCamera(); return; }
       if (window.__toggleARCamera) window.__toggleARCamera();
     } catch (e) {}

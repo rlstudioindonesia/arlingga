@@ -33,6 +33,12 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -144,6 +150,8 @@ fun HomeHubScreen(
 ) {
   val scrollState = rememberScrollState()
   val coroutineScope = rememberCoroutineScope()
+  // Posisi judul "Pilihan Topik" untuk tombol hero (pilih modul dulu, baru AR)
+  var topicsOffsetPx by remember { mutableIntStateOf(0) }
 
   Column(
     modifier = modifier
@@ -177,7 +185,11 @@ fun HomeHubScreen(
           .fillMaxHeight(0.38f)
           .padding(start = 12.dp, bottom = 36.dp)
           .clip(RoundedCornerShape(50))
-          .clickable(onClick = onStartWithCamera)
+          .clickable {
+            // AR dimulai dari dalam modul (tombol Mode AR), bukan langsung
+            // memindai QR di awal: arahkan siswa ke daftar modul.
+            coroutineScope.launch { scrollState.animateScrollTo(topicsOffsetPx) }
+          }
           .testTag("btn_hero_camera_ar")
       )
     }
@@ -296,7 +308,8 @@ fun HomeHubScreen(
     Row(
       modifier = Modifier
         .fillMaxWidth()
-        .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp),
+        .padding(start = 14.dp, end = 14.dp, top = 12.dp, bottom = 8.dp)
+        .onGloballyPositioned { topicsOffsetPx = it.positionInParent().y.toInt() },
       horizontalArrangement = Arrangement.SpaceBetween,
       verticalAlignment = Alignment.CenterVertically
     ) {
