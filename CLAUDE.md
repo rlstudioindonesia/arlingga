@@ -245,3 +245,7 @@ unicode-font-resolver v1.0.1.
   (`mixer.setTime(clock.elapsedTime % durasi)`), jadi geraknya serempak.
 - Koordinat: angka sasaran tidak ditulis di panel (siswa memperkirakan dari
   tanda sarang); hanya "Posisi" yang tampil (CSS di `ar-theme.css`).
+- **Alas tanah AR seragam** (`ARFLOOR`, `arBuildARFloor`): saat kamera AR aktif,
+  tanah bawaan modul disembunyikan dan diganti satu bidang rumput+tanah
+  tembus pandang 50% (`uArAlpha`) yang memudar melingkar (`uArFadeR`), datar,
+  bernama `arFloorAR` (tidak ikut mengukur diorama ARCore).
