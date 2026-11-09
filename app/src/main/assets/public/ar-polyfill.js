@@ -1688,7 +1688,7 @@
       if (o.name === 'arDeco') decos.push(o);
     });
     scene.traverseVisible(function(o) {
-      if (!o.isMesh || !o.geometry || o.name === 'arGround' || decoRoot(o)) return;
+      if (!o.isMesh || !o.geometry || o.name === 'arGround' || o.name === 'arFloorAR' || decoRoot(o)) return;
       var mt = Array.isArray(o.material) ? o.material[0] : o.material;
       if (mt && (mt.visible === false || (mt.transparent && mt.opacity < 0.05))) return;
       var g = o.geometry; if (!g.boundingBox && g.computeBoundingBox) g.computeBoundingBox();
@@ -1813,17 +1813,19 @@
     var F = GRASS.flat || { x: 0, y: 0, r: 0 };
     var u = { tArEarth: { value: earthTex }, uArPatch: { value: tile * 5.6 }, uArEarthRep: { value: 0.83 },
       uArFlat: { value: { x: F.x, y: F.y, z: F.r } }, uArHill: { value: { x: F.r * 0.3, y: F.r * 1.1 } },
-      uArRoot: { value: GRASS.rootInv }, uArUp: { value: GRASS.rootUp } };
+      uArRoot: { value: GRASS.rootInv }, uArUp: { value: GRASS.rootUp },
+      uArAlpha: { value: 1 }, uArFadeR: { value: 1e9 } };
     m.userData.__arMixU = u;
-    m.customProgramCacheKey = function() { return 'arGrassMix6'; };
+    m.customProgramCacheKey = function() { return 'arGrassMix7'; };
     m.onBeforeCompile = function(sh) {
       sh.uniforms.tArEarth = u.tArEarth; sh.uniforms.uArPatch = u.uArPatch; sh.uniforms.uArEarthRep = u.uArEarthRep;
       sh.uniforms.uArFlat = u.uArFlat; sh.uniforms.uArHill = u.uArHill; sh.uniforms.uArRoot = u.uArRoot; sh.uniforms.uArUp = u.uArUp;
+      sh.uniforms.uArAlpha = u.uArAlpha; sh.uniforms.uArFadeR = u.uArFadeR;
       sh.vertexShader = AR_GLSL_NOISE + sh.vertexShader.replace('#include <project_vertex>',
         'vec4 arWp = modelMatrix * vec4(transformed, 1.0);\n vArW = (uArRoot * arWp).xyz;\n' +
         ' float arHh = arHt(vArW.xz);\n arWp.xyz += uArUp * arHh;\n vArW.y += arHh;\n' +
         ' vec4 mvPosition = viewMatrix * arWp;\n gl_Position = projectionMatrix * mvPosition;');
-      sh.fragmentShader = AR_GLSL_NOISE + 'uniform sampler2D tArEarth;\nuniform float uArPatch;\nuniform float uArEarthRep;\n' +
+      sh.fragmentShader = AR_GLSL_NOISE + 'uniform sampler2D tArEarth;\nuniform float uArPatch;\nuniform float uArEarthRep;\nuniform float uArAlpha;\nuniform float uArFadeR;\n' +
         sh.fragmentShader.replace('#include <normal_fragment_maps>',
           '#include <normal_fragment_maps>\n' +
           // normal dari kemiringan bukit -> lereng terang/gelap, kontur terbaca
@@ -1881,6 +1883,7 @@
           // tepi rumput-tanah bergerigi seperti helai yang menjorok
           ' arM = smoothstep(0.508, 0.53, arR + (arBlade - 0.5) * 0.04 * arBn);\n' +
           ' diffuseColor.rgb = mix(diffuseColor.rgb * (1.0 - 0.1 * smoothstep(0.46, 0.52, arR)), arE.rgb, arM);\n' +
+          ' diffuseColor.a *= uArAlpha * (1.0 - smoothstep(uArFadeR * 0.7, uArFadeR, length(vArW.xz - uArFlat.xy)));\n' +
           '#endif');
     };
   }
@@ -1964,6 +1967,7 @@
       f.m.userData.__arGrass = true; f.m.needsUpdate = true;
     });
     try { arBuildBlades(found, minW, tile); } catch (e) {}
+    try { arBuildARFloor(found, minW, tile); } catch (e) {}
   }
 
   // --- Tinggi tanah (bukit) di JS, identik dengan arHt() di shader ---
@@ -2104,6 +2108,53 @@
     BLADES.mesh.visible = vis && !(ARC && ARC.on);
   }
 
+
+  // --- Alas tanah AR yang seragam di semua modul ---
+  // Saat kamera AR aktif, tanah bawaan tiap modul disembunyikan dan diganti satu
+  // alas rumput+tanah tembus pandang (±50%) dengan tepi memudar melingkar di
+  // sekitar papan (gaya Refleksi), datar tanpa bukit.
+  var ARFLOOR = { cfg: {
+    bird: { x: 0, z: 0, r: 19 }, dilatasi: { x: 2.5, z: -2.5, r: 19 }, refleksi: { x: 0, z: -0.5, r: 15.5 },
+    rotasi: { auto: 1.25 }, translasi: { auto: 1.35 }
+  }, mesh: null, grounds: [], alpha: 0.5 };
+  function arBuildARFloor(found, minW, tile) {
+    var mod = currentModuleId(), C = ARFLOOR.cfg[mod];
+    found.forEach(function(f) { if (ARFLOOR.grounds.indexOf(f.o) < 0) ARFLOOR.grounds.push(f.o); });
+    if (!C || ARFLOOR.mesh || !GRASS.ref || !GRASS.flat) return;
+    var ref = found.filter(function(f) { return f.w === minW; })[0];
+    var rs = GRASS.rootScale || 1, minL = minW / rs;
+    var me = ref.o.matrixWorld.elements, ri = GRASS.rootInv.elements;
+    var gy = ri[1] * me[12] + ri[5] * me[13] + ri[9] * me[14] + ri[13];
+    var cx = C.auto ? GRASS.flat.x : C.x, cz = C.auto ? GRASS.flat.y : C.z, R = C.auto ? minL * C.auto : C.r;
+    var g = new GRASS.Plane(R * 2, R * 2, 1, 1);
+    g.rotateX(-Math.PI / 2);
+    var t = new GRASS.Tex(GRASS.img);
+    t.wrapS = t.wrapT = 1000; t.repeat.set(R * 2 / tile, R * 2 / tile);
+    t.colorSpace = 'srgb'; t.anisotropy = 16; t.needsUpdate = true;
+    var te = new GRASS.Tex(GRASS.earth);
+    te.wrapS = te.wrapT = 1000; te.colorSpace = 'srgb'; te.anisotropy = 16; te.needsUpdate = true;
+    var m = new ref.m.constructor({ map: t, roughness: 1, metalness: 0, transparent: true, depthWrite: false });
+    grassMixShader(m, te, tile);
+    var u = m.userData.__arMixU;
+    u.uArFlat.value = { x: cx, y: cz, z: 0 };
+    u.uArHill.value = { x: 0, y: 1 };                        // datar: lantai nyata rata
+    u.uArAlpha.value = ARFLOOR.alpha; u.uArFadeR.value = R;
+    m.customProgramCacheKey = function() { return 'arFloorAR1'; };
+    var mesh = new ref.o.constructor(g, m);
+    mesh.name = 'arFloorAR'; mesh.position.set(cx, gy + 0.0005 * R, cz);
+    mesh.renderOrder = -1; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.visible = false;
+    GRASS.ref.add(mesh);
+    ARFLOOR.mesh = mesh;
+  }
+  function arFloorTick() {
+    if (!ARFLOOR.mesh) return;
+    var on = !!window.__arCameraActive;
+    ARFLOOR.mesh.visible = on;
+    ARFLOOR.grounds.forEach(function(o) {
+      if (on) { if (o.userData.__arFloorHid !== true) { o.userData.__arFloorWas = o.visible; o.userData.__arFloorHid = true; } o.visible = false; }
+      else if (o.userData.__arFloorHid) { o.visible = o.userData.__arFloorWas !== false; o.userData.__arFloorHid = false; }
+    });
+  }
   // --- Tulisan 3D mencolok (angka koordinat mudah dihitung) ---
   // Teks troika: tepi hitam tebal; angka dicetak tebal & selalu di atas rumput.
   // Angka berwarna pucat/gelap -> putih; warna sumbu yang sudah cerah dipertahankan.
@@ -2144,6 +2195,7 @@
     try { if (!renderer || !renderer.getRenderTarget || renderer.getRenderTarget() === null) perfHook(renderer); } catch (e) {}
     try { if (scene && scene.isScene && (!renderer || !renderer.getRenderTarget || renderer.getRenderTarget() === null)) arGrassFloor(scene); } catch (e) {}
     try { arBladesTick(); } catch (e) {}
+    try { arFloorTick(); } catch (e) {}
     try { if (scene && scene.isScene) arTextPop(scene); } catch (e) {}
     try { if (GRASS.ref && GRASS.rootInv) { GRASS.ref.updateWorldMatrix(true, false); GRASS.rootInv.copy(GRASS.ref.matrixWorld).invert(); var ue = GRASS.ref.matrixWorld.elements; GRASS.rootUp.x = ue[4]; GRASS.rootUp.y = ue[5]; GRASS.rootUp.z = ue[6]; } } catch (e) {}
     try {
